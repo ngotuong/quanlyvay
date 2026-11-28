@@ -2,7 +2,7 @@
 
 Ngày triển khai: 28/11/2026
 
-Trạng thái: `IN_PROGRESS`; local gate đạt, rollout remote đang thực hiện
+Trạng thái: `COMPLETED` ngày 28/11/2026
 
 ## Kết quả local
 
@@ -74,14 +74,46 @@ phát hiện fixture C123 đã commit còn một profile trước Auth integrati
 phạm vi UUID giả; chuỗi local giống CI `supabase test db` rồi `AUTH_DATABASE_PREPARED=true
 pnpm test:auth` đạt `651 + 6`, không thay migration hay runtime code.
 
+Source chốt `7e594c62057bbcdce66f2f979f7fd4812c73a513` đã push fast-forward. Required CI mới
+`46150729582` đạt đủ secret/dependency scan, workflow policy, quality/build, hai shard integration
+và required gate. Shard 1 xác nhận pgTAP 651 và Auth integration chạy nối tiếp đều đạt.
+
 ## Backup, rollout và rollback
 
 Backup Production `qlv-prod-20261128T123003Z` đã đạt 6 tệp mã hóa, checksum, GCM và SQL-shape;
 migration snapshot `20261124100000`. Retention chỉ dry-run, không xóa bản sao lưu.
 
 Trước rollout, remote migration history khớp local đến `20261124100000`; C123 là migration duy
-nhất chưa áp. Schema dump Production read-only khớp permission matrix trên. Các bước migration,
-Preview/Production, Auth/runtime smoke và deployment rollback sẽ được bổ sung sau khi hoàn tất.
+nhất chưa áp. Schema dump Production read-only khớp permission matrix trên. Migration
+`20261128130000` sau đó đã áp thành công; cảnh báo cache pg-delta thiếu CA file xuất hiện sau commit
+như các release trước, nhưng history remote, db lint public/private và schema dump độc lập đều đạt.
+Ba bảng chỉ còn `authenticated:SELECT`, không có grant `anon`; cả năm RPC chứa khóa và helper không
+có public grant.
+
+Root Preview create gate đạt lại `107 PASS / 18 SKIP / 0 FAIL` trên 125 ca trong 27,3 phút; upload
+guard 255 tệp đạt. Candidate `dpl_99FJVZ1RExU2cBkgQ5EzAH7ErMqk`, immutable
+`https://quan-ly-vay-ca-nhan-8x8fm9vwe-ngotuong2105.vercel.app`, đúng project/Preview/Ready/
+Functions `sin1`. Root/login/manifest/SW trả 200; Google Sync/notification runner bảo vệ trả 401;
+connectivity trả 204/no-store và runtime error log trống. Browser chat không khả dụng; OWNER đã
+đăng nhập và xác nhận Auth smoke trên immutable origin. Root resume đạt lại `107 PASS / 18 SKIP /
+0 FAIL` trong 27,6 phút, chuyển `tindung-preview.vercel.app` sang đúng candidate; public/CSP/
+connectivity hậu kiểm đạt và runtime error/HTTP 500 bằng 0.
+
+Production upload metadata guard đạt 255 tệp. Candidate tạo từ repository root bằng
+`--prod --skip-domain`: `dpl_3d4kHuDVC6brikFPe2mV6pUewYqs`, immutable
+`https://quan-ly-vay-ca-nhan-44op6pq0t-ngotuong2105.vercel.app`, đúng Production/Ready/Functions
+`sin1`. Root/login/manifest/SW trả 200, hai API bảo vệ trả 401, connectivity 204/no-store, CSP nonce
+theo request; runtime level-error và HTTP 500 bằng 0. Hai alias Production vẫn trỏ rollback C122
+`dpl_5YNAdxrxHVuNkgHMuxF8deBFKmxW` cho đến khi OWNER xác nhận Auth smoke trên immutable URL.
+Candidate và rollback sau đó được re-inspect đúng project/target/Ready; runtime error/HTTP 500 vẫn
+bằng 0. `vercel promote` thành công. `tindung.vercel.app` và alias mặc định cùng trỏ
+`dpl_3d4kHuDVC6brikFPe2mV6pUewYqs`; trên cả hai origin root/login/manifest/SW đạt 200, hai API bảo
+vệ đạt 401, connectivity 204/no-store, CSP nonce xoay và không có script unsafe-inline. Runtime
+error/HTTP 500 bằng 0 sau promote. OWNER xác nhận Auth smoke trên `tindung.vercel.app`: Tổng quan
+tải dữ liệu bình thường, không có cảnh báo kết nối hoặc loading treo. Log hậu Auth tiếp tục không
+có level-error/HTTP 500.
+C123 hoàn tất; C122 giữ làm rollback và chưa kích hoạt. Checkpoint C124 Auth hardening được đặt
+`AWAITING_APPROVAL`, chưa triển khai.
 
 Rollback database không tự động thu hồi các mutation đã commit (C123 không tạo mutation nghiệp vụ).
 Nếu cần quay lui ACL/RPC, trước hết rollback web alias về deployment tốt trước đó, sau đó dùng

@@ -98,7 +98,8 @@ không dùng lịch sử đó làm yêu cầu đang chờ.
 | C120 | Sửa cảnh báo mất kết nối sai và tự phục hồi theo kết nối thực tế | `COMPLETED` |
 | C121 | Vá Next.js và phát hành bản sửa cảnh báo qua Preview/Production | `COMPLETED` |
 | C122 | Tăng độ tin cậy Push/badge iPhone và phân biệt gửi với xử lý trên thiết bị | `COMPLETED` |
-| C123 | Siết quyền bảng bất biến và idempotency dưới request đồng thời | `IN_PROGRESS` |
+| C123 | Siết quyền bảng bất biến và idempotency dưới request đồng thời | `COMPLETED` |
+| C124 | Hardening Auth, session và Server Actions quản trị | `AWAITING_APPROVAL` |
 
 ## 3. Checkpoint đã hoàn tất: C47
 
@@ -3263,9 +3264,14 @@ thành bằng chứng người dùng đã thấy trong mọi lần gửi.
 
 ### C123 — Quyền bảng bất biến và idempotency đồng thời
 
-Trạng thái: `IN_PROGRESS` ngày 28/11/2026; OWNER đã phê duyệt trực tiếp. Migration đã áp local,
-permission/two-session test và toàn bộ local gate đạt; backup mới và remote preflight đạt. Chưa áp
-C123 remote; đang thực hiện source/CI/Preview/Production. [Report](integrity-c123/report.md).
+Trạng thái: `COMPLETED` ngày 28/11/2026; OWNER đã phê duyệt trực tiếp. Migration đã áp local,
+permission/two-session test và toàn bộ local gate đạt; backup mới, source/Required CI và migration
+remote hậu kiểm đạt. OWNER đã xác nhận Auth immutable Preview; root resume đạt lại toàn bộ gate,
+stable Preview đã chuyển và hậu kiểm đạt. Production candidate đã qua provenance/public/runtime
+gate bằng `--skip-domain`; OWNER xác nhận Auth immutable, candidate/rollback được re-inspect rồi
+promote. Hai alias cùng trỏ C123, public/CSP/connectivity/runtime đạt; OWNER xác nhận Auth trên
+alias chính và log hậu Auth không có level-error/HTTP 500. C122 giữ làm rollback, chưa kích hoạt.
+[Report](integrity-c123/report.md).
 
 Phạm vi/acceptance đề xuất:
 
@@ -3282,6 +3288,32 @@ Phạm vi/acceptance đề xuất:
    smoke, Production/rollback và hậu kiểm. Dừng nếu catalog remote khác giả định hoặc cần đổi kiến trúc.
 5. Khi C123 hoàn tất, cập nhật context/roadmap/report và đặt checkpoint auth hardening kế tiếp
    `AWAITING_APPROVAL`; không tự chuyển checkpoint.
+
+### C124 — Hardening Auth, session và Server Actions quản trị
+
+Trạng thái: `AWAITING_APPROVAL` ngày 28/11/2026. Đây là defense-in-depth kế tiếp sau C123; chưa có
+P0/P1 Auth mới được xác nhận và chưa có thay đổi local/remote nào thuộc checkpoint này.
+
+Phạm vi/acceptance đề xuất:
+
+1. Lập ma trận cấu hình Auth local/remote bằng kiểm tra read-only: public signup/provider, giới hạn
+   đăng nhập/token refresh, password policy, secure password change, refresh rotation/reuse và URL
+   allowlist. Dừng nếu remote khác tài liệu hoặc thay đổi có thể khóa tài khoản hiện hữu.
+2. Chống lạm dụng login theo fail-closed và không tạo account-lockout DoS: thông báo lỗi không lộ
+   username tồn tại, rate limit có bằng chứng, retry UX/accessibility rõ; chỉ thêm CAPTCHA khi threat
+   model và khả năng vận hành chứng minh cần thiết.
+3. Đề xuất rồi kiểm chứng chính sách mật khẩu/reauth phù hợp tài khoản nội bộ; bảo toàn luồng mật
+   khẩu tạm, generation marker và recovery C114. Không ép đổi mật khẩu hàng loạt hoặc vô hiệu session
+   thật nếu chưa có kế hoạch rollout/rollback được OWNER duyệt.
+4. Kiểm vòng đời session khi logout, đổi/reset mật khẩu, vô hiệu hóa profile và token cũ; RLS/RPC
+   tiếp tục từ chối ngay. Kiểm Server Actions quản trị với Origin/CSRF, quyền OWNER, schema validation,
+   cache/replay và audit redaction; không log password, token, cookie hoặc username nhạy cảm.
+5. Bổ sung unit/Auth integration/E2E và pgTAP khi có schema/RPC; chạy diff-check, lint, typecheck,
+   unit, build, Auth, DB và full E2E phù hợp. Mọi migration/secret/Auth remote/Preview/Production cần
+   backup, parity, rollout và rollback theo runbook trong chính checkpoint đã duyệt.
+6. Hoàn tất bằng báo cáo nêu rõ mục đã kiểm chứng, giới hạn còn lại và tác động tới tài khoản hiện
+   hữu. Không gộp MFA/SSO, tạo tài khoản, đổi credential thật hoặc thay kiến trúc identity nếu chưa
+   có phê duyệt mở rộng riêng.
 
 ### C121 — Vá Next.js và phát hành sửa cảnh báo kết nối
 
