@@ -171,3 +171,55 @@ select is((select count(*) from public.audit_logs where table_name in ('loan_ter
 
 select * from finish();
 rollback;
+
+-- The two independent sessions must commit so each can observe the other's replay result.
+-- Remove only this test's synthetic graph afterwards so the following Auth integration gate
+-- still receives the empty database contract promised by AUTH_DATABASE_PREPARED=true.
+begin;
+set local session_replication_role = replica;
+
+delete from public.audit_logs
+where actor_user_id = '10000000-0000-0000-0000-000000000123'
+   or record_id in (
+     '10000000-0000-0000-0000-000000000123',
+     '20000000-0000-0000-0000-000000000123',
+     '30000000-0000-0000-0000-000000000123',
+     '30000000-0000-0000-0000-000000000124',
+     '40000000-0000-0000-0000-000000000123',
+     '40000000-0000-0000-0000-000000000124'
+   );
+delete from private.legacy_onboarding_transactions
+where transaction_id in (
+  select id from public.transactions
+  where created_by = '10000000-0000-0000-0000-000000000123'
+)
+or onboarding_id in (
+  select id from public.legacy_loan_onboardings
+  where created_by = '10000000-0000-0000-0000-000000000123'
+);
+delete from public.expenses
+where transaction_id in (
+  select id from public.transactions
+  where created_by = '10000000-0000-0000-0000-000000000123'
+);
+delete from public.interest_periods
+where loan_id in (
+  select id from public.loans
+  where created_by = '10000000-0000-0000-0000-000000000123'
+);
+delete from public.loan_term_corrections
+where created_by = '10000000-0000-0000-0000-000000000123';
+delete from public.legacy_loan_onboardings
+where created_by = '10000000-0000-0000-0000-000000000123';
+delete from public.transactions
+where created_by = '10000000-0000-0000-0000-000000000123';
+delete from public.loans
+where created_by = '10000000-0000-0000-0000-000000000123';
+delete from public.counterparties
+where id = '20000000-0000-0000-0000-000000000123';
+delete from public.profiles
+where user_id = '10000000-0000-0000-0000-000000000123';
+delete from auth.users
+where id = '10000000-0000-0000-0000-000000000123';
+
+commit;

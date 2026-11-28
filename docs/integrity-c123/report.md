@@ -53,6 +53,8 @@ giữ advisory lock ở phiên điều phối để bảo đảm hai request th�
 - quyền đọc cần thiết còn nguyên, capability nguy hiểm và quyền gọi helper đều bị từ chối.
 
 Test chạy lặp vẫn đạt; fixture dùng dữ liệu giả cố định và không chạm dữ liệu remote.
+Vì hai session cần commit, test xóa đúng graph UUID giả sau `finish()` bằng quyền postgres test
+runner; việc này không tạo API xóa trong ứng dụng và không làm yếu immutable trigger Production.
 
 ## Gate local
 
@@ -65,6 +67,12 @@ Test chạy lặp vẫn đạt; fixture dùng dữ liệu giả cố định và
 - `supabase test db`: `651 PASS / 30 file`.
 - `supabase db lint --local --level warning`: sạch.
 - `pnpm test:e2e`: `107 PASS / 18 SKIP / 0 FAIL`, 125 case discovery, 27,6 phút.
+
+CI run đầu `46145238076` trên source `bd6dc30` có shard 2, quality/build, policy và secret scan đạt.
+Shard 1 lần đầu bị runner chiếm port Mailpit `54324`; rerun qua migration/db lint/pgTAP 651 nhưng
+phát hiện fixture C123 đã commit còn một profile trước Auth integration. Test được bổ sung cleanup
+phạm vi UUID giả; chuỗi local giống CI `supabase test db` rồi `AUTH_DATABASE_PREPARED=true
+pnpm test:auth` đạt `651 + 6`, không thay migration hay runtime code.
 
 ## Backup, rollout và rollback
 
