@@ -10,6 +10,10 @@ const securityHeaders = [
 
 const nextConfig: NextConfig = {
   allowedDevOrigins: ["127.0.0.1"],
+  experimental: {
+    // Keep Next.js' default same-origin Server Action CSRF check; add no cross-origin bypass.
+    serverActions: { bodySizeLimit: "64kb" },
+  },
   async headers() {
     return [
       { source: "/:path*", headers: securityHeaders },

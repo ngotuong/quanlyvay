@@ -36,12 +36,12 @@ async function login(page: Page) {
 
 test.beforeAll(async () => {
   test.setTimeout(180_000);
-  let signed = await owner.auth.signInWithPassword({ email: "c6_owner_e2e@auth.local", password: "123456" });
+  let signed = await owner.auth.signInWithPassword({ email: "c6_owner_e2e@auth.local", password: "OwnerE2eSecure123!" });
   if (signed.error) {
     ownerPassword = initialPassword;
     signed = await owner.auth.signInWithPassword({ email: "c6_owner_e2e@auth.local", password: ownerPassword });
   } else {
-    ownerPassword = "123456";
+    ownerPassword = "OwnerE2eSecure123!";
   }
   expect(signed.error).toBeNull();
   expect((await admin.from("profiles").update({ must_change_password: false }).eq("user_id", signed.data.user!.id)).error).toBeNull();

@@ -12,7 +12,7 @@ test.beforeAll(async () => {
   const owner = createClient(local.API_URL, local.PUBLISHABLE_KEY || local.ANON_KEY, { auth: { persistSession: false } });
   let signIn = await owner.auth.signInWithPassword({ email: "c6_owner_e2e@auth.local", password: credentials.password });
   if (signIn.error) {
-    credentials.password = "123456";
+    credentials.password = "OwnerE2eSecure123!";
     signIn = await owner.auth.signInWithPassword({ email: "c6_owner_e2e@auth.local", password: credentials.password });
   }
   if (signIn.error || !signIn.data.user) throw signIn.error || new Error("C64 owner session was not created.");

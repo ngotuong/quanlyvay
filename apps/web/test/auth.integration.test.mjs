@@ -93,6 +93,12 @@ test("local Auth session and application roles", async (t) => {
       must_change_password: true,
       is_active: true,
     });
+
+    const { data: blockedData, error: blockedError } = await ownerClient
+      .from("counterparties")
+      .select("id");
+    assert.ifError(blockedError);
+    assert.deepEqual(blockedData, [], "Tài khoản chưa đổi mật khẩu không được đọc dữ liệu ứng dụng.");
   });
 
   await t.test("wrong password does not create a session", async () => {
@@ -106,6 +112,8 @@ test("local Auth session and application roles", async (t) => {
     assert.ok(error);
     assert.equal(data.session, null);
   });
+
+  assert.ifError((await admin.from("profiles").update({ must_change_password: false }).in("user_id", [owner.id, viewer.id])).error);
 
   await t.test("deactivated viewer keeps no application data access", async () => {
     const ownerClient = createClient(apiUrl, publishableKey, {
@@ -150,7 +158,7 @@ test("local Auth session and application roles", async (t) => {
     assert.deepEqual(counterparties, []);
   });
 
-  await t.test("owner can complete first-login change with a six-digit password", async () => {
+  await t.test("short passwords are rejected and direct clients cannot clear the reset gate", async () => {
     const ownerClient = createClient(apiUrl, publishableKey, {
       auth: { autoRefreshToken: false, detectSessionInUrl: false, persistSession: false },
     });
@@ -158,7 +166,24 @@ test("local Auth session and application roles", async (t) => {
       email: ownerCredentials.email,
       password: ownerCredentials.password,
     })).error);
-    assert.ifError((await ownerClient.auth.updateUser({ password: "123456" })).error);
+    assert.ifError((await admin.from("profiles").update({ must_change_password: true }).eq("user_id", owner.id)).error);
+
+    const { data: staleSessionRows, error: staleSessionReadError } = await ownerClient
+      .from("counterparties")
+      .select("id");
+    assert.ifError(staleSessionReadError);
+    assert.deepEqual(
+      staleSessionRows,
+      [],
+      "An already-issued session loses application data access as soon as a reset is required",
+    );
+
+    const shortPassword = await ownerClient.auth.updateUser({ password: "123456" });
+    assert.ok(shortPassword.error, "Auth must reject a password below the configured minimum");
+    assert.equal(shortPassword.error.status, 422);
+
+    const newPassword = "OwnerLocalSecure456!";
+    assert.ifError((await ownerClient.auth.updateUser({ password: newPassword })).error);
     const deniedCompletion = await ownerClient.rpc("complete_password_change");
     assert.equal(deniedCompletion.error?.code, "42501");
 
@@ -173,7 +198,7 @@ test("local Auth session and application roles", async (t) => {
     await ownerClient.auth.signOut();
     const { data: login, error: loginError } = await ownerClient.auth.signInWithPassword({
       email: ownerCredentials.email,
-      password: "123456",
+      password: newPassword,
     });
     assert.ifError(loginError);
     assert.equal(login.user.id, owner.id);

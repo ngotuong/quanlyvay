@@ -18,7 +18,7 @@ test.beforeAll(async () => {
   const local = localSupabaseEnvironment();
   const owner = createClient(local.API_URL, local.PUBLISHABLE_KEY || local.ANON_KEY, { auth: { persistSession: false } });
   let signed = await owner.auth.signInWithPassword({ email: "c6_owner_e2e@auth.local", password });
-  if (signed.error) { password = "123456"; signed = await owner.auth.signInWithPassword({ email: "c6_owner_e2e@auth.local", password }); }
+  if (signed.error) { password = "OwnerE2eSecure123!"; signed = await owner.auth.signInWithPassword({ email: "c6_owner_e2e@auth.local", password }); }
   if (signed.error || !signed.data.user) throw signed.error || new Error("Missing synthetic owner");
   const admin = createClient(local.API_URL, local.SECRET_KEY || local.SERVICE_ROLE_KEY, { auth: { persistSession: false } });
   const updated = await admin.from("profiles").update({ must_change_password: false }).eq("user_id", signed.data.user.id);

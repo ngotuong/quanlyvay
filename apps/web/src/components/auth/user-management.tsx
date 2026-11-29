@@ -3,7 +3,7 @@
 import { createContext, useCallback, useContext, useEffect, useId, useMemo, useRef, useState, type ReactNode } from "react";
 import { createManagedUser, manageUserProfile, resetManagedUserPassword, type UserAdminResult } from "@/app/actions/user-admin";
 import type { AppProfile } from "@/lib/auth/types";
-import { PASSWORD_MIN_LENGTH, PASSWORD_PATTERN, PASSWORD_REQUIREMENTS } from "@/lib/auth/password-policy.mjs";
+import { PASSWORD_MAX_LENGTH, PASSWORD_MIN_LENGTH, PASSWORD_PATTERN, PASSWORD_REQUIREMENTS } from "@/lib/auth/password-policy.mjs";
 import { BusinessForm, ActionMessage } from "@/components/business/form-parts";
 import { useBusinessAction } from "@/components/business/use-business-action";
 import { initialBusinessActionState } from "@/lib/business/action-state";
@@ -83,7 +83,7 @@ function ProfileCard({ managed }: { managed: AppProfile }) {
       <AccountDetails className="managed-password-details" label="Đặt lại mật khẩu tạm">
         <AccountForm submit={data => resetManagedUserPassword({ userId: data.get("userId"), temporaryPassword: data.get("temporaryPassword") })} success="Đã đặt mật khẩu tạm; người dùng phải đổi ở lần đăng nhập sau." button="Đặt mật khẩu tạm" className="secondary-button">
           <input name="userId" type="hidden" value={managed.user_id} />
-          <div className="field-group"><label htmlFor={`reset-password-${fieldSuffix}`}>Mật khẩu tạm mới</label><input id={`reset-password-${fieldSuffix}`} name="temporaryPassword" type="password" minLength={PASSWORD_MIN_LENGTH} pattern={PASSWORD_PATTERN} autoComplete="new-password" required /><p className="field-hint">{PASSWORD_REQUIREMENTS}</p></div>
+          <div className="field-group"><label htmlFor={`reset-password-${fieldSuffix}`}>Mật khẩu tạm mới</label><input id={`reset-password-${fieldSuffix}`} name="temporaryPassword" type="password" minLength={PASSWORD_MIN_LENGTH} maxLength={PASSWORD_MAX_LENGTH} pattern={PASSWORD_PATTERN} autoComplete="new-password" required /><p className="field-hint">{PASSWORD_REQUIREMENTS}</p></div>
         </AccountForm>
       </AccountDetails>
     </AccountDetails>
@@ -104,7 +104,7 @@ export function UserManagement({ profiles, ownerId }: { profiles: AppProfile[]; 
           <div className="field-group"><label htmlFor="managed-username">Tên đăng nhập</label><input id="managed-username" name="username" minLength={3} maxLength={32} required /></div>
           <div className="field-group"><label htmlFor="managed-display-name">Tên hiển thị</label><input id="managed-display-name" name="displayName" maxLength={80} required /></div>
           <div className="field-group"><label htmlFor="managed-role">Vai trò</label><select id="managed-role" name="role" defaultValue="EDITOR"><option value="EDITOR">Biên tập</option><option value="VIEWER">Chỉ xem</option></select></div>
-          <div className="field-group"><label htmlFor="managed-password">Mật khẩu tạm</label><input id="managed-password" name="temporaryPassword" type="password" minLength={PASSWORD_MIN_LENGTH} pattern={PASSWORD_PATTERN} autoComplete="new-password" required /><p className="field-hint">{PASSWORD_REQUIREMENTS}</p></div>
+          <div className="field-group"><label htmlFor="managed-password">Mật khẩu tạm</label><input id="managed-password" name="temporaryPassword" type="password" minLength={PASSWORD_MIN_LENGTH} maxLength={PASSWORD_MAX_LENGTH} pattern={PASSWORD_PATTERN} autoComplete="new-password" required /><p className="field-hint">{PASSWORD_REQUIREMENTS}</p></div>
         </AccountForm>
       </AccountDetails>
       <div className="managed-user-list" aria-label="Tài khoản phụ đang hoạt động">

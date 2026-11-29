@@ -33,6 +33,9 @@ insert into public.transactions (
   ('30000000-0000-0000-0000-000000000047', 'DISBURSEMENT', date '2026-08-13', 400000000, 'Giải ngân', 'c47-disbursement'),
   ('30000000-0000-0000-0000-000000000047', 'INTEREST_PAYMENT', date '2026-09-11', 8400000, 'Đóng kỳ đầu', 'c47-first-interest');
 
+-- C124: legacy fixtures represent accounts that completed the required password change.
+update public.profiles set must_change_password = false;
+
 select set_config('request.jwt.claim.sub', '10000000-0000-0000-0000-000000000047', true);
 set local role authenticated;
 

@@ -29,8 +29,9 @@ test("owner creates a counterparty, loan, payment and bad-debt event", async ({ 
   await page.getByRole("button", { name: "Đăng nhập" }).click();
 
   await expect(page).toHaveURL(/change-password/);
-  await page.getByLabel("Mật khẩu mới", { exact: true }).fill("123456");
-  await page.getByLabel("Nhập lại mật khẩu mới").fill("123456");
+  await page.getByLabel("Mật khẩu hiện tại", { exact: true }).fill("OwnerE2eTemp123");
+  await page.getByLabel("Mật khẩu mới", { exact: true }).fill("OwnerE2eSecure123!");
+  await page.getByLabel("Nhập lại mật khẩu mới").fill("OwnerE2eSecure123!");
   await page.getByRole("button", { name: "Lưu mật khẩu mới" }).click();
   await expect(page.getByRole("heading", { name: "Tổng quan" })).toBeVisible();
 
@@ -140,7 +141,7 @@ test("owner creates a counterparty, loan, payment and bad-debt event", async ({ 
 test("owner settles and reverses the whole settlement without deleting history", async ({ page }) => {
   await page.goto("/login");
   await page.getByLabel("Tên đăng nhập").fill("c6_owner_e2e");
-  await page.getByLabel("Mật khẩu", { exact: true }).fill("123456");
+  await page.getByLabel("Mật khẩu", { exact: true }).fill("OwnerE2eSecure123!");
   await page.getByRole("button", { name: "Đăng nhập" }).click();
 
   await page.getByRole("link", { name: "Khoản vay" }).first().click();
@@ -186,7 +187,7 @@ test("owner reduces principal and starts a new interest cycle without overlappin
 
   await page.goto("/login");
   await page.getByLabel("Tên đăng nhập").fill("c6_owner_e2e");
-  await page.getByLabel("Mật khẩu", { exact: true }).fill("123456");
+  await page.getByLabel("Mật khẩu", { exact: true }).fill("OwnerE2eSecure123!");
   await page.getByRole("button", { name: "Đăng nhập" }).click();
   await page.getByRole("link", { name: "Khoản vay" }).first().click();
   await page.getByRole("link", { name: "Tạo khoản vay" }).first().click();
@@ -248,7 +249,7 @@ test("business pages remain usable at 375px", async ({ page }) => {
   await page.setViewportSize({ width: 375, height: 812 });
   await page.goto("/login");
   await page.getByLabel("Tên đăng nhập").fill("c6_owner_e2e");
-  await page.getByLabel("Mật khẩu", { exact: true }).fill("123456");
+  await page.getByLabel("Mật khẩu", { exact: true }).fill("OwnerE2eSecure123!");
   await page.getByRole("button", { name: "Đăng nhập" }).click();
   await expect(page.locator(".mobile-module-title")).toContainText("Tổng quan");
   await expect(page.getByRole("heading", { name: "Tổng quan" })).toBeVisible();
@@ -369,8 +370,9 @@ test("editor can use personal settings but remains blocked from owner-only pages
   await page.getByLabel("Mật khẩu", { exact: true }).fill("EditorE2eTemp123");
   await page.getByRole("button", { name: "Đăng nhập" }).click();
   await expect(page).toHaveURL(/change-password/);
-  await page.getByLabel("Mật khẩu mới", { exact: true }).fill("abcdef");
-  await page.getByLabel("Nhập lại mật khẩu mới").fill("abcdef");
+  await page.getByLabel("Mật khẩu hiện tại", { exact: true }).fill("EditorE2eTemp123");
+  await page.getByLabel("Mật khẩu mới", { exact: true }).fill("EditorE2eSecure123!");
+  await page.getByLabel("Nhập lại mật khẩu mới").fill("EditorE2eSecure123!");
   await page.getByRole("button", { name: "Lưu mật khẩu mới" }).click();
   await expect(page.getByRole("heading", { name: "Tổng quan" })).toBeVisible();
   expect(await page.evaluate(() => getComputedStyle(document.body).fontFamily)).toContain("Inter");
@@ -387,7 +389,7 @@ test("editor can use personal settings but remains blocked from owner-only pages
 test("owner can manage more than one additional account", async ({ page }) => {
   await page.goto("/login");
   await page.getByLabel("Tên đăng nhập").fill("c6_owner_e2e");
-  await page.getByLabel("Mật khẩu", { exact: true }).fill("123456");
+  await page.getByLabel("Mật khẩu", { exact: true }).fill("OwnerE2eSecure123!");
   await page.getByRole("button", { name: "Đăng nhập" }).click();
   await expect(page.getByRole("heading", { name: "Tổng quan" })).toBeVisible();
   await page.goto("/settings");
@@ -397,7 +399,7 @@ test("owner can manage more than one additional account", async ({ page }) => {
   await page.getByLabel("Tên đăng nhập").fill("c16_viewer_e2e");
   await page.getByLabel("Tên hiển thị").first().fill("C16 Viewer E2E");
   await page.getByLabel("Vai trò").first().selectOption("VIEWER");
-  await page.getByLabel("Mật khẩu tạm", { exact: true }).fill("Viewer123");
+  await page.getByLabel("Mật khẩu tạm", { exact: true }).fill("ViewerE2eTemp123!");
   await page.getByRole("button", { name: "Tạo tài khoản" }).click();
 
   await expect(page.locator("#main-content").getByText("Đã tạo tài khoản.", { exact: true })).toBeVisible();
@@ -419,7 +421,7 @@ test("dashboard is responsive and readable in light and dark modes", async ({ pa
   });
   await page.goto("/login");
   await page.getByLabel("Tên đăng nhập").fill("c6_owner_e2e");
-  await page.getByLabel("Mật khẩu", { exact: true }).fill("123456");
+  await page.getByLabel("Mật khẩu", { exact: true }).fill("OwnerE2eSecure123!");
   await page.getByRole("button", { name: "Đăng nhập" }).click();
   await expect(page.getByRole("heading", { name: "Tổng quan" })).toBeVisible();
 
@@ -500,7 +502,7 @@ test("dashboard is responsive and readable in light and dark modes", async ({ pa
 test("owner customizes the preview-only dashboard playground without financial data", async ({ page }) => {
   await page.goto("/login");
   await page.getByLabel("Tên đăng nhập").fill("c6_owner_e2e");
-  await page.getByLabel("Mật khẩu", { exact: true }).fill("123456");
+  await page.getByLabel("Mật khẩu", { exact: true }).fill("OwnerE2eSecure123!");
   await page.getByRole("button", { name: "Đăng nhập" }).click();
   await expect(page.getByRole("heading", { name: "Tổng quan" })).toBeVisible();
 
@@ -556,7 +558,7 @@ test("dashboard periods and loan filters are deep-linkable", async ({ page }, te
   const previousMonth = previousMonthRangeInHoChiMinh();
   await page.goto("/login");
   await page.getByLabel("Tên đăng nhập").fill("c6_owner_e2e");
-  await page.getByLabel("Mật khẩu", { exact: true }).fill("123456");
+  await page.getByLabel("Mật khẩu", { exact: true }).fill("OwnerE2eSecure123!");
   await page.getByRole("button", { name: "Đăng nhập" }).click();
 
   const periodFilter = page.locator(".dashboard-period-bar");
@@ -693,7 +695,7 @@ test("PWA manifest, service worker and notification center are available", async
   });
   await page.goto("/login");
   await page.getByLabel("Tên đăng nhập").fill("c6_owner_e2e");
-  await page.getByLabel("Mật khẩu", { exact: true }).fill("123456");
+  await page.getByLabel("Mật khẩu", { exact: true }).fill("OwnerE2eSecure123!");
   await page.getByRole("button", { name: "Đăng nhập" }).click();
   await expect(page.getByRole("heading", { name: "Tổng quan" })).toBeVisible();
 

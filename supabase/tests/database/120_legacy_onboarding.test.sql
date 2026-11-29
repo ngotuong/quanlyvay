@@ -14,6 +14,9 @@ values (
   '{"provisioned_by_app":"true","username":"legacy_owner","display_name":"Legacy Owner","app_role":"OWNER"}'::jsonb
 );
 
+-- C124: legacy fixtures represent accounts that completed the required password change.
+update public.profiles set must_change_password = false;
+
 select set_config('request.jwt.claim.sub', '20000000-0000-0000-0000-000000000120', true);
 set local role authenticated;
 

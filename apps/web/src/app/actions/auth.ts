@@ -8,6 +8,7 @@ import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { passwordChangeCompletionMetadata } from "@/lib/auth/password-change.mjs";
 import { reconcileCompletedPasswordChange } from "@/lib/auth/password-change-recovery";
+import { isAuthRateLimitError, loginErrorMessage } from "@/lib/auth/error-message.mjs";
 
 export async function loginAction(
   _previousState: AuthActionState,
@@ -38,7 +39,7 @@ export async function loginAction(
   if (signInError || !user) {
     return {
       status: "error",
-      message: "Tên đăng nhập hoặc mật khẩu không đúng. Vui lòng thử lại.",
+      message: loginErrorMessage(signInError),
     };
   }
 
@@ -65,6 +66,7 @@ export async function changePasswordAction(
   formData: FormData,
 ): Promise<AuthActionState> {
   const parsed = changePasswordSchema.safeParse({
+    currentPassword: formData.get("currentPassword"),
     password: formData.get("password"),
     confirmPassword: formData.get("confirmPassword"),
   });
@@ -93,6 +95,21 @@ export async function changePasswordAction(
     .single();
   if (profileReadError || !profile?.is_active) {
     return { status: "error", message: "Không thể xác minh hồ sơ tài khoản. Vui lòng đăng nhập lại." };
+  }
+
+  const { data: reauthenticated, error: reauthenticationError } = await supabase.auth.signInWithPassword({
+    email: user.email ?? "",
+    password: parsed.data.currentPassword,
+  });
+  if (reauthenticationError || reauthenticated.user?.id !== user.id) {
+    const rateLimited = isAuthRateLimitError(reauthenticationError);
+    return {
+      status: "error",
+      message: rateLimited
+        ? "Có quá nhiều lần xác minh. Vui lòng chờ vài phút rồi thử lại."
+        : "Mật khẩu hiện tại không đúng. Vui lòng thử lại.",
+      fieldErrors: rateLimited ? undefined : { currentPassword: ["Mật khẩu hiện tại không đúng."] },
+    };
   }
 
   const admin = createAdminClient();

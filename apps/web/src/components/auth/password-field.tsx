@@ -8,6 +8,7 @@ type PasswordFieldProps = {
   label: string;
   autoComplete: "current-password" | "new-password";
   minLength?: number;
+  maxLength?: number;
   pattern?: string;
   error?: string;
 };
@@ -18,6 +19,7 @@ export function PasswordField({
   label,
   autoComplete,
   minLength,
+  maxLength,
   pattern,
   error,
 }: PasswordFieldProps) {
@@ -34,6 +36,7 @@ export function PasswordField({
           type={visible ? "text" : "password"}
           autoComplete={autoComplete}
           minLength={minLength}
+          maxLength={maxLength}
           pattern={pattern}
           required
           aria-invalid={Boolean(error)}

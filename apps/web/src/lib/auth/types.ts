@@ -15,5 +15,5 @@ export type AppProfile = {
 export type AuthActionState = {
   status: "idle" | "error" | "success";
   message?: string;
-  fieldErrors?: Partial<Record<"username" | "password" | "confirmPassword", string[]>>;
+  fieldErrors?: Partial<Record<"username" | "currentPassword" | "password" | "confirmPassword", string[]>>;
 };

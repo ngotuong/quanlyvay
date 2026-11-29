@@ -8,7 +8,7 @@ const local = localSupabaseEnvironment();
 const admin = createClient(local.API_URL, local.SECRET_KEY || local.SERVICE_ROLE_KEY, { auth: { persistSession: false } });
 const owner = createClient(local.API_URL, local.PUBLISHABLE_KEY || local.ANON_KEY, { auth: { persistSession: false } });
 let loanId: string;
-async function login(page: Page, username = "c6_owner_e2e", password = "123456") {
+async function login(page: Page, username = "c6_owner_e2e", password = "OwnerE2eSecure123!") {
   await page.goto("/login");
   await page.getByLabel("Tên đăng nhập").fill(username);
   await page.getByLabel("Mật khẩu", { exact: true }).fill(password);
@@ -34,15 +34,15 @@ test.beforeEach(async ({ context }) => {
   await context.addCookies([{ name: "qlv_privacy_mode", value: "false", url: "http://127.0.0.1:3101" }]);
 });
 test.beforeAll(async () => {
-  let signed = await owner.auth.signInWithPassword({ email: "c6_owner_e2e@auth.local", password: "123456" });
+  let signed = await owner.auth.signInWithPassword({ email: "c6_owner_e2e@auth.local", password: "OwnerE2eSecure123!" });
   if (signed.error || !signed.data.user) {
     const initial = await owner.auth.signInWithPassword({ email: "c6_owner_e2e@auth.local", password: "OwnerE2eTemp123" });
     if (initial.error || !initial.data.user) throw new Error("C20 owner fixture unavailable");
-    const updated = await admin.auth.admin.updateUserById(initial.data.user.id, { password: "123456" });
+    const updated = await admin.auth.admin.updateUserById(initial.data.user.id, { password: "OwnerE2eSecure123!" });
     if (updated.error) throw updated.error;
     const profile = await admin.from("profiles").update({ must_change_password: false }).eq("user_id", initial.data.user.id);
     if (profile.error) throw profile.error;
-    signed = await owner.auth.signInWithPassword({ email: "c6_owner_e2e@auth.local", password: "123456" });
+    signed = await owner.auth.signInWithPassword({ email: "c6_owner_e2e@auth.local", password: "OwnerE2eSecure123!" });
   }
   if (signed.error || !signed.data.user) throw new Error("C20 owner fixture unavailable");
   const existing = await admin.from("loans").select("id").eq("name","C20 khoản 9.007.199.254.740.993").maybeSingle();
@@ -129,10 +129,10 @@ test("old unread beyond 100 notices remains reachable and export changes with re
 });
 
 test("settings includes personal account for all roles, mobile menu Escape/outside and logout", async ({page}) => {
-  for(const [username,password] of [["c6_owner_e2e","123456"],["c13_editor_e2e","abcdef"],["c16_viewer_e2e","Viewer123"]]){
+  for(const [username,password] of [["c6_owner_e2e","OwnerE2eSecure123!"],["c13_editor_e2e","EditorE2eSecure123!"],["c16_viewer_e2e","ViewerE2eTemp123!"]]){
     await page.setViewportSize({width:375,height:812}); await login(page,username,password);
     if(page.url().includes("change-password")){
-      await page.getByLabel("Mật khẩu mới",{exact:true}).fill("Viewer456");await page.getByLabel("Nhập lại mật khẩu mới").fill("Viewer456");await page.getByRole("button",{name:"Lưu mật khẩu mới"}).click();
+      await page.getByLabel("Mật khẩu hiện tại",{exact:true}).fill(password);await page.getByLabel("Mật khẩu mới",{exact:true}).fill("ViewerE2eSecure123!");await page.getByLabel("Nhập lại mật khẩu mới").fill("ViewerE2eSecure123!");await page.getByRole("button",{name:"Lưu mật khẩu mới"}).click();
     }
     const menu=page.locator(".mobile-more-nav:visible");const menuButton=menu.getByRole("button",{name:"Thêm",exact:true});
     await menuButton.click();const menuDialog=page.getByRole("dialog",{name:"Tiện ích khác"});await expect(menuDialog).toBeVisible();await page.keyboard.press("Escape");await expect(menuDialog).toBeHidden();

@@ -18,7 +18,8 @@ async function login(page: Page, password: string) {
   await page.getByRole("button", { name: "Đăng nhập", exact: true }).click();
 }
 
-async function changePassword(page: Page, password: string) {
+async function changePassword(page: Page, currentPassword: string, password: string) {
+  await page.getByLabel("Mật khẩu hiện tại", { exact: true }).fill(currentPassword);
   await page.getByLabel("Mật khẩu mới", { exact: true }).fill(password);
   await page.getByLabel("Nhập lại mật khẩu mới", { exact: true }).fill(password);
   await page.getByRole("button", { name: "Lưu mật khẩu mới", exact: true }).click();
@@ -94,7 +95,10 @@ test("C114 production responses use unique Next.js nonces and keep the PWA boot 
 test("C114 password completion recovers by exact server generation and rejects stale proof", async ({ page }) => {
   await login(page, temporaryPassword);
   await expect(page).toHaveURL(/\/change-password$/);
-  await changePassword(page, firstPassword);
+  await changePassword(page, "WrongCurrentPassword123!", firstPassword);
+  await expect(page).toHaveURL(/\/change-password$/);
+  await expect(page.getByText("Mật khẩu hiện tại không đúng.", { exact: true })).toBeVisible();
+  await changePassword(page, temporaryPassword, firstPassword);
   await expect(page).toHaveURL(/\/dashboard$/);
 
   const completed = await admin.from("profiles")
@@ -130,7 +134,7 @@ test("C114 password completion recovers by exact server generation and rejects s
   expect((await managed.auth.signInWithPassword({ email, password: resetPassword })).error).toBeNull();
   expect((await managed.from("profiles").update({ must_change_password: false }).eq("user_id", userId)).error).not.toBeNull();
 
-  await changePassword(page, finalPassword);
+  await changePassword(page, resetPassword, finalPassword);
   await expect(page).toHaveURL(/\/dashboard$/);
   const final = await admin.from("profiles")
     .select("must_change_password,password_reset_generation")

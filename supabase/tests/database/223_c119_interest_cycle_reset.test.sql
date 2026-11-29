@@ -7,6 +7,9 @@ values('10000000-0000-0000-0000-000000000119','c119_owner','C119 Owner','OWNER',
 insert into public.counterparties(id,name) values('20000000-0000-0000-0000-000000000119','C119 synthetic');
 insert into public.loans(id,counterparty_id,name,direction,original_principal_vnd,disbursement_date,term_days,interest_cycle_days,interest_reminder_offset_days,initial_daily_rate_percent)
 values('30000000-0000-0000-0000-000000000119','20000000-0000-0000-0000-000000000119','C119 synthetic','LENDING',1000000,'2026-09-01',null,15,1,0.2);
+-- C124: legacy fixtures represent accounts that completed the required password change.
+update public.profiles set must_change_password = false;
+
 select set_config('request.jwt.claim.sub','10000000-0000-0000-0000-000000000119',true);
 set local role authenticated;
 select public.record_lifecycle_event_v2('30000000-0000-0000-0000-000000000119','RATE_CHANGE','2026-09-27','c119-zero',0);

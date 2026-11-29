@@ -3,6 +3,9 @@ create extension if not exists pgtap with schema extensions;
 select no_plan();
 insert into auth.users(id,email,email_confirmed_at,raw_user_meta_data) values
 ('20000000-0000-0000-0000-000000000160','c20_owner@auth.local',now(),'{"provisioned_by_app":"true","username":"c20_owner","display_name":"C20 fake owner","app_role":"OWNER"}');
+-- C124: legacy fixtures represent accounts that completed the required password change.
+update public.profiles set must_change_password = false;
+
 select set_config('request.jwt.claim.sub','20000000-0000-0000-0000-000000000160',true);
 insert into public.counterparties(name) select 'C20 fake ' || lpad(n::text,4,'0') from generate_series(1,1005) n;
 insert into public.transactions(type,transaction_date,amount_vnd,idempotency_key,note)

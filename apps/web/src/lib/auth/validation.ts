@@ -1,6 +1,7 @@
 import { z } from "zod";
 import {
   PASSWORD_MIN_LENGTH,
+  PASSWORD_MAX_LENGTH,
   PASSWORD_PATTERN,
 } from "@/lib/auth/password-policy.mjs";
 
@@ -24,12 +25,18 @@ export const loginSchema = z.object({
 const accountPassword = z
   .string()
   .min(PASSWORD_MIN_LENGTH, `Mật khẩu cần ít nhất ${PASSWORD_MIN_LENGTH} ký tự.`)
-  .regex(new RegExp(`^${PASSWORD_PATTERN}$`), "Mật khẩu chỉ được gồm chữ hoặc số.");
+  .max(PASSWORD_MAX_LENGTH, `Mật khẩu tối đa ${PASSWORD_MAX_LENGTH} ký tự.`)
+  .regex(new RegExp(`^${PASSWORD_PATTERN}$`), "Mật khẩu không được chứa ký tự điều khiển.");
 
 export const changePasswordSchema = z
   .object({
+    currentPassword: z.string().min(1, "Vui lòng nhập mật khẩu hiện tại."),
     password: accountPassword,
     confirmPassword: z.string(),
+  })
+  .refine((value) => value.currentPassword !== value.password, {
+    message: "Mật khẩu mới phải khác mật khẩu hiện tại.",
+    path: ["password"],
   })
   .refine((value) => value.password === value.confirmPassword, {
     message: "Mật khẩu xác nhận chưa khớp.",

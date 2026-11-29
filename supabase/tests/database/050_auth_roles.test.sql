@@ -45,6 +45,11 @@ select throws_ok(
   'profiles cannot be physically deleted'
 );
 
+-- C124: the owner completed first login; the viewer below intentionally remains pending.
+update public.profiles
+set must_change_password = false
+where user_id = '10000000-0000-0000-0000-000000000051';
+
 select set_config('request.jwt.claim.sub', '10000000-0000-0000-0000-000000000052', true);
 set local role authenticated;
 

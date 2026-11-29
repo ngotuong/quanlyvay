@@ -14,8 +14,9 @@ test('C62 evidence capture on isolated synthetic database', async ({page, contex
  await page.getByLabel('Mật khẩu',{exact:true}).fill('OwnerE2eTemp123');
  await page.getByRole('button',{name:'Đăng nhập',exact:true}).click();
  await expect(page).toHaveURL(/change-password/);
- await page.getByLabel('Mật khẩu mới',{exact:true}).fill('123456');
- await page.getByLabel('Nhập lại mật khẩu mới').fill('123456');
+ await page.getByLabel('Mật khẩu hiện tại',{exact:true}).fill('OwnerE2eTemp123');
+ await page.getByLabel('Mật khẩu mới',{exact:true}).fill('OwnerE2eSecure123!');
+ await page.getByLabel('Nhập lại mật khẩu mới').fill('OwnerE2eSecure123!');
  await page.getByRole('button',{name:'Lưu mật khẩu mới'}).click();
  await expect(page).toHaveURL(/dashboard/);
  for(const width of [375,390,768,1024,1440]) {

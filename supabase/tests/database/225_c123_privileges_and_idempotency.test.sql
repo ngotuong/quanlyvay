@@ -9,6 +9,10 @@ on conflict do nothing;
 insert into public.profiles (user_id,username,display_name,role,is_active) values
   ('10000000-0000-0000-0000-000000000123','c123_owner','C123 Owner','OWNER',true)
 on conflict do nothing;
+-- C124: the committed concurrency fixture represents an account that completed its password change.
+update public.profiles
+set must_change_password = false
+where user_id = '10000000-0000-0000-0000-000000000123';
 insert into public.counterparties (id,name) values
   ('20000000-0000-0000-0000-000000000123','C123 Counterparty')
 on conflict do nothing;

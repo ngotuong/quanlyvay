@@ -44,6 +44,11 @@ export default async function globalSetup() {
   });
   const { error: signInError } = await owner.auth.signInWithPassword({ email: "c6_owner_e2e@auth.local", password: "OwnerE2eTemp123" });
   if (signInError) throw signInError;
+  const { error: fixtureAccessError } = await admin
+    .from("profiles")
+    .update({ must_change_password: false })
+    .eq("user_id", data.user.id);
+  if (fixtureAccessError) throw fixtureAccessError;
   const { data: counterpartyId, error: counterpartyError } = await owner.rpc("create_counterparty", {
     p_name: "Đối tác thông báo E2E",
     p_notes: null,
@@ -96,4 +101,9 @@ export default async function globalSetup() {
     })),
   );
   if (auditFixtureError) throw auditFixtureError;
+  const { error: restoreFirstLoginError } = await admin
+    .from("profiles")
+    .update({ must_change_password: true })
+    .eq("user_id", data.user.id);
+  if (restoreFirstLoginError) throw restoreFirstLoginError;
 }

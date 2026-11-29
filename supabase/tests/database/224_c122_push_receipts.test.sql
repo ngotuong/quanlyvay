@@ -15,6 +15,9 @@ select ok(not has_table_privilege('anon','public.push_receipts','SELECT'),'anon 
 select ok(not has_table_privilege('authenticated','public.push_receipts','INSERT'),'users cannot forge diagnostics directly');
 select ok(not has_function_privilege('anon','public.record_push_receipt(text,text,text,text)','EXECUTE'),'anonymous Data API cannot use privileged RPC');
 select ok(not has_function_privilege('authenticated','public.prepare_push_receipt(uuid,uuid)','EXECUTE'),'users cannot mint receipt tokens');
+-- C124: legacy fixtures represent accounts that completed the required password change.
+update public.profiles set must_change_password = false;
+
 select set_config('request.jwt.claim.sub','20000000-0000-0000-0000-000000000122',true);
 set local role authenticated;
 select is(public.set_push_subscription_origin('30000000-0000-0000-0000-000000000122','https://tindung-preview.vercel.app'),true,'own origin can be recorded');

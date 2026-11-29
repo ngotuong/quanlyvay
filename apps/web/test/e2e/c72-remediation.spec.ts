@@ -27,7 +27,7 @@ test.beforeAll(async () => {
   }
   const owner = createClient(local.API_URL, local.PUBLISHABLE_KEY || local.ANON_KEY, { auth: { persistSession: false } });
   let sign = await owner.auth.signInWithPassword({ email: "c6_owner_e2e@auth.local", password });
-  if (sign.error) { password = "123456"; sign = await owner.auth.signInWithPassword({ email: "c6_owner_e2e@auth.local", password }); }
+  if (sign.error) { password = "OwnerE2eSecure123!"; sign = await owner.auth.signInWithPassword({ email: "c6_owner_e2e@auth.local", password }); }
   if (sign.error || !sign.data.user) throw sign.error || new Error("Missing local fixture owner");
   const updated = await admin.from("profiles").update({ must_change_password: false }).eq("user_id", sign.data.user.id);
   if (updated.error) throw updated.error;

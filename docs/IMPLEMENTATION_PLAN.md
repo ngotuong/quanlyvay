@@ -99,7 +99,7 @@ không dùng lịch sử đó làm yêu cầu đang chờ.
 | C121 | Vá Next.js và phát hành bản sửa cảnh báo qua Preview/Production | `COMPLETED` |
 | C122 | Tăng độ tin cậy Push/badge iPhone và phân biệt gửi với xử lý trên thiết bị | `COMPLETED` |
 | C123 | Siết quyền bảng bất biến và idempotency dưới request đồng thời | `COMPLETED` |
-| C124 | Hardening Auth, session và Server Actions quản trị | `AWAITING_APPROVAL` |
+| C124 | Hardening Auth, session và Server Actions quản trị | `IN_PROGRESS` |
 
 ## 3. Checkpoint đã hoàn tất: C47
 
@@ -3291,8 +3291,14 @@ Phạm vi/acceptance đề xuất:
 
 ### C124 — Hardening Auth, session và Server Actions quản trị
 
-Trạng thái: `AWAITING_APPROVAL` ngày 28/11/2026. Đây là defense-in-depth kế tiếp sau C123; chưa có
-P0/P1 Auth mới được xác nhận và chưa có thay đổi local/remote nào thuộc checkpoint này.
+Trạng thái: `IN_PROGRESS` ngày 29/11/2026; OWNER đã phê duyệt trực tiếp. Đây là defense-in-depth
+kế tiếp sau C123; chưa có P0/P1 Auth mới được xác nhận. Inventory read-only Production đã hoàn tất;
+implementation local và toàn bộ gate đã đạt trước backup/rollout. Mật khẩu mới dùng policy 12–128,
+đổi mật khẩu bắt buộc reauth, Server Action body giới hạn 64 KiB và database từ chối quyền ứng dụng
+ngay khi profile chờ đổi mật khẩu/vô hiệu hóa kể cả session cũ. Gate: 149 unit, Auth 6/6, pgTAP
+664/31 tệp, full E2E `107 PASS / 18 SKIP / 0 FAIL`, lint/typecheck/build/db lint/CI validate/prod
+audit/Gitleaks phần thay đổi đều đạt. Chưa backup, áp remote hoặc deploy.
+[Báo cáo](security-c124/report.md).
 
 Phạm vi/acceptance đề xuất:
 

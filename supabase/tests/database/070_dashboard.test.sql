@@ -11,6 +11,9 @@ values (
   '{"provisioned_by_app":"true","username":"dashboard_owner","display_name":"Dashboard Owner","app_role":"OWNER"}'::jsonb
 );
 
+-- C124: legacy fixtures represent accounts that completed the required password change.
+update public.profiles set must_change_password = false;
+
 select set_config('request.jwt.claim.sub', '20000000-0000-0000-0000-000000000070', true);
 set local role authenticated;
 
@@ -68,6 +71,9 @@ values (
   now(),
   '{"provisioned_by_app":"true","username":"dashboard_viewer","display_name":"Dashboard Viewer","app_role":"VIEWER"}'::jsonb
 );
+update public.profiles
+set must_change_password = false
+where user_id = '20000000-0000-0000-0000-000000000071';
 select set_config('request.jwt.claim.sub', '20000000-0000-0000-0000-000000000071', true);
 set local role authenticated;
 

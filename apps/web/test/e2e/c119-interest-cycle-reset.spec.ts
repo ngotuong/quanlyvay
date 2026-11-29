@@ -8,7 +8,7 @@ test("C119 attaches a new cycle to an existing rate event through the form", asy
   const local = localSupabaseEnvironment();
   const admin = createClient(local.API_URL, local.SECRET_KEY || local.SERVICE_ROLE_KEY, { auth: { persistSession: false } });
   const owner = createClient(local.API_URL, local.PUBLISHABLE_KEY || local.ANON_KEY, { auth: { persistSession: false } });
-  let password = "123456";
+  let password = "OwnerE2eSecure123!";
   let signed = await owner.auth.signInWithPassword({ email: "c6_owner_e2e@auth.local", password });
   if (signed.error) {
     password = "OwnerE2eTemp123";
