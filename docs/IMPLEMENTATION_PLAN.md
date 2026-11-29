@@ -102,7 +102,9 @@ không dùng lịch sử đó làm yêu cầu đang chờ.
 | C124 | Hardening Auth, session và Server Actions quản trị | `COMPLETED` |
 | C125 | Tổng hợp ma trận audit và phần kiểm chứng còn thiếu sau C123–C124 | `COMPLETED` |
 | C126 | Backup snapshot nhất quán và restore rehearsal local với dữ liệu giả | `COMPLETED` |
-| C127 | Bảo toàn workbook khi reinstall và phát hiện tab thiếu trước unchanged | `AWAITING_APPROVAL` |
+| C127 | Bảo toàn workbook khi reinstall và phát hiện tab thiếu trước unchanged | `COMPLETED` |
+| C128 | Adapter và rollout backup snapshot nhất quán C126 | `AWAITING_APPROVAL` |
+| C129 | Rollout Apps Script bảo toàn workbook và repair C127 | `NOT_STARTED` |
 
 ## 3. Checkpoint đã hoàn tất: C47
 
@@ -3391,7 +3393,14 @@ Phạm vi/acceptance đề xuất:
 
 ### C127 — Bảo toàn workbook và kiểm structural drift
 
-Trạng thái: `AWAITING_APPROVAL`; đề xuất xử lý C125-02/03 sau C126, không được tự bắt đầu.
+Trạng thái: `COMPLETED` local ngày 29/11/2026; OWNER đã phê duyệt trực tiếp phạm vi C125-02/03.
+
+Kết quả: [báo cáo C127](sync-c127/report.md). Installer/refresh giữ ScriptLock, không clear data/
+cursor/Tổng quan hiện hữu. Structural drift đánh dấu IN_PROGRESS trước network, buộc full fetch;
+unchanged phải khớp cursor và cấu trúc sau fetch. Snapshot không được tạo trước canonical recovery.
+Test-before-fix19PASS/8FAIL; sau sửa30Sync/165unitPASS, lint/typecheck/buildSync/syntax/diff-check
+đạt. Không web/database/remote/clasp/push/deploy. Rủi ro vận hành còn đến rollout C129 riêng;
+C128 backup rollout chờ duyệt theo ưu tiên nguồn chuẩn. C100 vẫn chờ số đo.
 
 Phạm vi/acceptance đề xuất:
 
@@ -3404,6 +3413,39 @@ Phạm vi/acceptance đề xuất:
 4. Giữ Supabase authoritative, không write-back hoặc thêm content hash ngoài phạm vi structural
    drift. Chỉ sửa/test local và cập nhật báo cáo/context/roadmap; không gọi clasp, Google Sheet,
    remote, đổi trigger vận hành, deploy hoặc push. Rollout Apps Script thật cần checkpoint riêng.
+
+### C128 — Adapter và rollout backup nhất quán C126
+
+Trạng thái: `AWAITING_APPROVAL`. Đây là checkpoint vận hành riêng, chưa được duyệt.
+
+Phạm vi/acceptance đề xuất:
+
+1. Preflight read-only đúng máy/lịch/entrypoint, project Supabase, runtime/CLI và secret store hiện
+   hữu. Xác định transport pg_dump phù hợp cho candidate C126; tái sử dụng credential đã có, không
+   đưa connection URL/password/token/khóa vào log hoặc Git. Dừng nếu cần secret/quyền mới ngoài
+   phạm vi hoặc thay kiến trúc.
+2. Hoàn thiện adapter và regression local trước đổi entrypoint vận hành. Giữ layout cũ đọc được,
+   phân biệt single-dump mới trong manifest/restore reader. Unit/lint/typecheck và synthetic
+   rehearsal phải đạt; không sửa phép tính/RLS/schema Production.
+3. Sau gate local, chuyển có kiểm soát entrypoint lịch backup hiện hữu sang engine nhất quán;
+   giữ bản entrypoint tốt trước đó để rollback. Tạo full backup mới đúng project, kiểm GCM/SQL/
+   checksum/metadata snapshot, RPO và trạng thái lịch sau thay đổi. Không xóa backup cũ, không đổi
+   secret, IAM, tài nguyên remote hoặc lịch nhận Push/Google Sync.
+4. Restore backup mới vào database local cô lập theo runbook, đối chiếu metadata/FK/Auth-profile/
+   RLS/calculation và thời gian. Không lưu dữ liệu/ảnh/định danh tài chính thật trong report/Git;
+   không restore vào Production. Dọn đúng database rehearsal và plaintext tạm nếu có theo quy tắc
+   an toàn, không xóa backup nguồn. Hậu kiểm lỗi thì rollback entrypoint đã xác minh.
+5. Cập nhật report/context/roadmap, chỉ push source nếu nêu và được duyệt bổ sung; C128 này không
+   bao gồm git push, Vercel deploy hoặc thao tác Google. Kết thúc rồi dừng trước C129.
+
+### C129 — Rollout Google Sync C127
+
+Trạng thái: `NOT_STARTED`; chỉ là đề xuất sau backup rollout, không được tự thực hiện.
+
+Phạm vi dự kiến: kiểm đúng Apps Script/workbook/trigger và revision hiện hữu, giữ bản rollback và
+bản đối chiếu trước rollout; đẩy gói C127 sau gate, full canonical sync/đối chiếu metadata, nghiệm
+thu trigger/snapshot và rollback khi lỗi. Không ghi ngược Supabase, không tạo/xóa tài nguyên Google
+ngoài đích đã xác minh. Acceptance chi tiết cần được chốt khi xin duyệt checkpoint.
 
 ### C121 — Vá Next.js và phát hành sửa cảnh báo kết nối
 

@@ -49,23 +49,29 @@ function getGoogleSyncStatus() {
  * Creates only local Google resources; it never writes to Supabase.
  */
 function installGoogleSyncInfrastructure() {
+  const lock = LockService.getScriptLock();
+  lock.waitLock(30000);
+  try {
   const spreadsheet = SpreadsheetApp.getActive();
+  const properties = PropertiesService.getScriptProperties();
   const initialSheets = spreadsheet.getSheets();
   const placeholder = initialSheets.length === 1 &&
     SYNC_SHEETS.every(function (definition) { return definition.name !== initialSheets[0].getName(); }) &&
     initialSheets[0].getName() !== "Tổng quan" && initialSheets[0].getDataRange().isBlank()
     ? initialSheets[0] : null;
 
-  applyPayloadToSpreadsheet_(spreadsheet, {
-    schemaVersion: 3,
-    generatedAt: new Date().toISOString(),
-    sourceVersion: "not-synced",
-    unchanged: false,
-    tables: {},
+  // Inspect before repairing headers/tabs: structural repair is not a canonical sync.
+  if (!hasSpreadsheetContract_(spreadsheet)) properties.setProperty("SYNC_WRITE_STATE", "IN_PROGRESS");
+  ensureSpreadsheetContract_(spreadsheet);
+  SYNC_SHEETS.forEach(function (definition) {
+    const sheet = spreadsheet.getSheetByName(definition.name);
+    if (sheet) formatDataSheet_(sheet, definition, Math.max(0, sheet.getLastRow() - 1));
   });
+  if (!spreadsheet.getSheetByName("Tổng quan")) {
+    writeOverview_(spreadsheet, { sourceVersion: "not-synced", generatedAt: new Date().toISOString(), tables: {} });
+  }
   if (placeholder) spreadsheet.deleteSheet(placeholder);
 
-  const properties = PropertiesService.getScriptProperties();
   let folderId = properties.getProperty("BACKUP_FOLDER_ID");
   if (!folderId) {
     const folder = DriveApp.createFolder(BACKUP_FOLDER_NAME);
@@ -86,6 +92,7 @@ function installGoogleSyncInfrastructure() {
     triggerCount: syncReady ? 2 : 1,
     syncTriggerInstalled: syncReady,
   };
+  } finally { lock.releaseLock(); }
 }
 
 /** @param {boolean=} forceFull */
@@ -95,6 +102,11 @@ function runGoogleSheetSync(forceFull) {
   try {
     const properties = PropertiesService.getScriptProperties();
     if (forceFull === true) properties.deleteProperty("SYNC_CURSOR");
+    const spreadsheet = SpreadsheetApp.getActive();
+    if (forceFull === true || !hasSpreadsheetContract_(spreadsheet)) {
+      // Persist before fetching so an API failure cannot leave a broken workbook snapshot-ready.
+      properties.setProperty("SYNC_WRITE_STATE", "IN_PROGRESS");
+    }
     const baseUrl = properties.getProperty("SYNC_API_URL");
     const secret = properties.getProperty("SYNC_API_SECRET");
     const protectionBypass = properties.getProperty("VERCEL_PROTECTION_BYPASS_SECRET");
@@ -110,9 +122,13 @@ function runGoogleSheetSync(forceFull) {
     });
     if (response.getResponseCode() !== 200) throw new Error("Export API trả về HTTP " + response.getResponseCode() + ".");
     const payload = validatePayload_(JSON.parse(response.getContentText()));
-    const spreadsheet = SpreadsheetApp.getActive();
-    ensureSpreadsheetContract_(spreadsheet);
     if (payload.unchanged) {
+      // Reject unchanged for a full/repair request and recheck drift introduced during the fetch.
+      if (!cursor || payload.sourceVersion !== cursor || !hasSpreadsheetContract_(spreadsheet)) {
+        properties.setProperty("SYNC_WRITE_STATE", "IN_PROGRESS");
+        throw new Error("Phản hồi unchanged không xác nhận được bản đối chiếu. Cần đồng bộ đầy đủ.");
+      }
+      spreadsheet.setSpreadsheetTimeZone(SYNC_TIME_ZONE);
       properties.setProperty("LAST_SYNC_AT", new Date().toISOString());
       return { unchanged: true, sourceVersion: payload.sourceVersion };
     }
@@ -127,6 +143,16 @@ function runGoogleSheetSync(forceFull) {
   }
 }
 
+/** Structural checks only; no content hash or financial data comparison. @param {GoogleAppsScript.Spreadsheet.Spreadsheet} spreadsheet */
+function hasSpreadsheetContract_(spreadsheet) {
+  return Boolean(spreadsheet.getSheetByName("Tổng quan")) && SYNC_SHEETS.every(function (definition) {
+    const sheet = spreadsheet.getSheetByName(definition.name);
+    if (!sheet) return false;
+    const headers = sheet.getRange(1, 1, 1, definition.headers.length).getValues()[0];
+    return definition.headers.every(function (header, index) { return headers[index] === header; });
+  });
+}
+
 /** @param {GoogleAppsScript.Spreadsheet.Spreadsheet} spreadsheet */
 function ensureSpreadsheetContract_(spreadsheet) {
   spreadsheet.setSpreadsheetTimeZone(SYNC_TIME_ZONE);
@@ -137,9 +163,16 @@ function ensureSpreadsheetContract_(spreadsheet) {
 }
 
 function refreshGoogleSheetContract() {
-  const spreadsheet = SpreadsheetApp.getActive();
-  ensureSpreadsheetContract_(spreadsheet);
-  return { timeZone: spreadsheet.getSpreadsheetTimeZone(), sheetCount: SYNC_SHEETS.length };
+  const lock = LockService.getScriptLock();
+  lock.waitLock(30000);
+  try {
+    const spreadsheet = SpreadsheetApp.getActive();
+    if (!hasSpreadsheetContract_(spreadsheet)) {
+      PropertiesService.getScriptProperties().setProperty("SYNC_WRITE_STATE", "IN_PROGRESS");
+    }
+    ensureSpreadsheetContract_(spreadsheet);
+    return { timeZone: spreadsheet.getSpreadsheetTimeZone(), sheetCount: SYNC_SHEETS.length };
+  } finally { lock.releaseLock(); }
 }
 
 function runGoogleSheetFullSync() {
@@ -206,12 +239,16 @@ function runWeeklySnapshot() {
   if (!properties.getProperty("LAST_SYNC_AT") || !properties.getProperty("SYNC_CURSOR") || properties.getProperty("SYNC_WRITE_STATE") === "IN_PROGRESS") {
     throw new Error("Cần đồng bộ thành công trước khi tạo snapshot.");
   }
+  const spreadsheet = SpreadsheetApp.getActive();
+  if (!hasSpreadsheetContract_(spreadsheet)) {
+    properties.setProperty("SYNC_WRITE_STATE", "IN_PROGRESS");
+    throw new Error("Bản đối chiếu thiếu tab hoặc sai header. Cần đồng bộ đầy đủ trước khi tạo snapshot.");
+  }
   const folderId = properties.getProperty("BACKUP_FOLDER_ID");
   if (!folderId) throw new Error("Thiếu BACKUP_FOLDER_ID trong Script Properties.");
   const now = new Date();
   const weekKey = Utilities.formatDate(now, SYNC_TIME_ZONE, "YYYY-'W'ww");
   if (properties.getProperty("LAST_SNAPSHOT_WEEK") === weekKey) return { unchanged: true, weekKey: weekKey };
-  const spreadsheet = SpreadsheetApp.getActive();
   const folder = DriveApp.getFolderById(folderId);
   const name = SNAPSHOT_PREFIX + Utilities.formatDate(now, SYNC_TIME_ZONE, "yyyy-MM-dd");
   DriveApp.getFileById(spreadsheet.getId()).makeCopy(name, folder);

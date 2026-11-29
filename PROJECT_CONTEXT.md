@@ -1,12 +1,12 @@
 ---
 project: QuanLyVayCaNhan
-roadmap_version: 1.0.405
+roadmap_version: 1.0.407
 last_updated: 2026-11-29
 timezone: Asia/Ho_Chi_Minh
-current_checkpoint: C127
+current_checkpoint: C128
 current_status: AWAITING_APPROVAL
-last_completed_checkpoint: C126
-next_checkpoint: C127
+last_completed_checkpoint: C127
+next_checkpoint: C128
 ---
 
 # Project Context
@@ -126,8 +126,17 @@ trong các thư mục `docs/*-cXX` và `docs/release-cXX`.
   tiếp file nguồn: engine mới chưa nối vào lịch thật. C125-01 mới được xử lý ở candidate local,
   còn rủi ro vận hành đến rollout riêng. Verification RAM giới hạn256MiB, chưa GoTrue/restore thật.
   Không còn blocker của C126 local. [Báo cáo C126](docs/backup-c126/report.md).
-- C127 `AWAITING_APPROVAL`: sửa local hai lỗi Sync C125-02/03, bảo toàn workbook khi reinstall
-  và buộc canonical fetch khi tab thiếu; chưa triển khai. C100 giữ số đo iPhone còn thiếu.
+- C127 `COMPLETED` local ngày 29/11/2026 theo phê duyệt trực tiếp: installer/refresh dùng chung
+  ScriptLock; reinstall giữ dữ liệu/cursor/mốc thành công/Tổng quan. Thiếu tab/header sai đánh dấu
+  IN_PROGRESS trước fetch, buộc canonical full; unchanged phải khớp cursor và kiểm lại cấu trúc.
+  Snapshot bị chặn tới full recovery. Regression mới10ca, Sync30/30 và tổng165unit; lint/typecheck,
+  build gói Sync, syntax và diff-check đạt. Test-before-fix19PASS/8FAIL tái hiện đúng khoảng trống.
+  Không đổi web/DB/Auth, không gọi clasp/remote, ghi Sheet thật, đổi trigger vận hành, push/deploy.
+  Structural check không phát hiện xóa/sửa riêng hàng/ô, ScriptLock không khóa chỉnh tay. Hai lỗi
+  Sync chỉ được sửa local, còn rủi ro vận hành tới rollout. [Báo cáo C127](docs/sync-c127/report.md).
+- C128 `AWAITING_APPROVAL`: đề xuất adapter/rollout backup C126 với secret hiện hữu, full backup
+  mới và restore rehearsal có kiểm soát, bảo toàn lịch/backup cũ và rollback. C129 rollout Apps
+  Script C127 `NOT_STARTED`; chưa triển khai checkpoint vận hành nào. C100 giữ số đo iPhone.
 - C121 `COMPLETED` ngày 20/11/2026: OWNER đã phê duyệt trực tiếp vá Next.js và phát hành C120 qua Preview rồi
   Production, gồm push/CI, full gate, authenticated/runtime smoke và rollback. Không migration hoặc
   đổi dữ liệu nghiệp vụ. Next.js/eslint-config-next 16.4.6 đã cài, port nguyên patch C76 và pin
@@ -247,11 +256,11 @@ trong các thư mục `docs/*-cXX` và `docs/release-cXX`.
   hay acceptance còn thiếu của C100.
 - C112 `COMPLETED` ngày 22/10/2026: giao diện C111 cùng nền loading C107 đã được phát hành. OWNER
   đã kiểm cả hai Production alias; Dashboard, Khoản vay, Đối tác và Thông báo đều Auth HTTP 200.
-- C101–C126 đều `COMPLETED` (C126 chỉ local); C100 đang `IN_PROGRESS`. Chi tiết acceptance, test
+- C101–C127 đều `COMPLETED` (C126–C127 chỉ local); C100 đang `IN_PROGRESS`. Chi tiết acceptance, test
   và deployment được giữ trong roadmap và báo cáo phát hành tương ứng.
 - C100 chỉ còn chuỗi số đo thiết bị theo acceptance đã duyệt. C120–C124 đã hoàn tất theo phê duyệt
   trực tiếp của OWNER. C125 đã chốt báo cáo; C126 có candidate local, chưa rollout vận hành.
-  C127 chờ duyệt, không tự sửa Sync hoặc triển khai candidate backup.
+  C127 có source local đã đạt gate, chưa rollout Sync. C128 chờ duyệt, C129 chưa bắt đầu.
 
 ## 2. C100 — Công việc còn lại
 
@@ -334,15 +343,15 @@ Chi tiết và giới hạn Auth từng origin: [release C121](docs/release-c121
 
 ## 6. Điểm vào phiên mới
 
-1. Đọc `AGENTS.md`, tệp này và phần C127 trong roadmap; C125 report là bằng chứng phát hiện.
+1. Đọc `AGENTS.md`, tệp này và phần C128 trong roadmap; C125–C127 report là bằng chứng local.
 2. Chạy `git status --short --branch` và `git log -1 --oneline`.
 3. Chỉ tiếp tục C100 khi OWNER cung cấp chuỗi số đo thiết bị theo acceptance đã duyệt.
 4. C116 đã hoàn tất; Supabase hiện có tên hiển thị `Tín Dụng`, ref/API URL và dữ liệu giữ nguyên.
 5. C119 đã hoàn tất cả stable Preview/Production và thao tác khoản vay được chỉ định, gồm offset
    nhắc 0 theo yêu cầu riêng. Không lặp lại thao tác hoặc tiếp tục rollout từ bằng chứng lịch sử.
 6. C121–C124 đã hoàn tất. Không lặp lại deploy/promote, migration hoặc probe thiết bị. Giữ C123
-   làm rollback gần nhất. C126 đã hoàn tất local; C127 `AWAITING_APPROVAL`. Không đổi entrypoint
-   backup thật hoặc lịch đã cài từ kết quả rehearsal. C100 chỉ tiếp tục
+   làm rollback gần nhất. C126–C127 đã hoàn tất local; C128 `AWAITING_APPROVAL`. Không đổi entrypoint
+   backup thật, Apps Script hoặc lịch đã cài từ kết quả local. C100 chỉ tiếp tục
    khi có chuỗi số đo thiết bị.
 
 Tài liệu kỹ thuật chính: [Domain](docs/DOMAIN_SPEC.md), [Financial Engine](docs/FINANCIAL_ENGINE.md),

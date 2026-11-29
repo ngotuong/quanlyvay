@@ -10,17 +10,18 @@ const source = (await Promise.all(["Config.js", "Core.js", "Code.js"].map((file)
 class MockRange {
   constructor(sheet, row = 1, column = 1, rows = 1, columns = 1) { this.sheet = sheet; this.row = row; this.column = column; this.rows = rows; this.columns = columns; }
   setValues(values) { values.forEach((line, r) => line.forEach((value, c) => { this.sheet.cells[`${this.row + r},${this.column + c}`] = value; })); return this; }
-  getValues() { return this.sheet.dataValues; }
-  isBlank() { return this.sheet.dataValues.flat().every((value) => value === "" || value === null); }
+  getValues() { return Array.from({ length: this.rows }, (_, r) => Array.from({ length: this.columns }, (_, c) => this.sheet.cells[`${this.row + r},${this.column + c}`] ?? this.sheet.dataValues[this.row + r - 1]?.[this.column + c - 1] ?? "")); }
+  isBlank() { return this.getValues().flat().every((value) => value === "" || value === null); }
   setBackground() { return this; } setFontColor() { return this; } setFontWeight() { return this; } setWrap() { return this; }
   setNumberFormat() { return this; } createFilter() { this.sheet.filterCount += 1; return this; } merge() { return this; } setFontSize() { return this; }
 }
 class MockSheet {
   constructor(name, dataValues = [[""]]) { this.name = name; this.dataValues = dataValues; this.cells = {}; this.clearCount = 0; this.filterCount = 0; this.columnWidths = new Map(); }
-  getName() { return this.name; } clear() { this.cells = {}; this.clearCount += 1; return this; }
+  getName() { return this.name; } clear() { this.cells = {}; this.dataValues = [[""]]; this.clearCount += 1; return this; }
   getRange(row, column, rows, columns) { return typeof row === "string" ? new MockRange(this) : new MockRange(this, row, column, rows, columns); }
   getFilter() { return this.filterCount ? { remove: () => { this.filterCount = 0; } } : null; }
-  getDataRange() { return new MockRange(this); } setFrozenRows() { return this; } setHiddenGridlines() { return this; }
+  getLastRow() { return Math.max(this.dataValues.length, ...Object.keys(this.cells).map(key => Number(key.split(",")[0]))); }
+  getDataRange() { return new MockRange(this, 1, 1, this.getLastRow(), Math.max(...this.dataValues.map(row => row.length), ...Object.keys(this.cells).map(key => Number(key.split(",")[1])))); } setFrozenRows() { return this; } setHiddenGridlines() { return this; }
   autoResizeColumns() { return this; } getColumnWidth(column) { return this.columnWidths.get(column) || 50; }
   setColumnWidth(column, width) { this.columnWidths.set(column, width); return this; }
 }
@@ -80,7 +81,7 @@ test("sync, snapshot and restore refuse work while the common lock is held", () 
     LockService: { getScriptLock: () => ({ waitLock() { throw new Error("lock busy"); } }) },
     SpreadsheetApp: { getActive() { reads++; } },
   });
-  for (const operation of ["runGoogleSheetSync()", "runWeeklySnapshot()", 'restoreSnapshotById("fake")'])
+  for (const operation of ["runGoogleSheetSync()", "runWeeklySnapshot()", 'restoreSnapshotById("fake")', "installGoogleSyncInfrastructure()", "refreshGoogleSheetContract()"])
     assert.throws(() => call(context, operation), /lock busy/);
   assert.equal(reads, 0);
 });
@@ -191,6 +192,7 @@ test("incomplete full snapshots are rejected before any sheet is cleared", () =>
     LockService: { getScriptLock: () => ({ waitLock() {}, releaseLock() {} }) },
     PropertiesService: { getScriptProperties: () => ({
       getProperty: (key) => key === "SYNC_API_URL" ? "https://sync.test" : key === "SYNC_API_SECRET" ? "secret" : "",
+      setProperty() {},
     }) },
     SpreadsheetApp: { getActive: () => spreadsheet },
     UrlFetchApp: { fetch: () => ({
@@ -262,7 +264,10 @@ test("contract refresh repairs timezone and headers without clearing data", () =
   const spreadsheet = new MockSpreadsheet();
   spreadsheet.sheets.push(new MockSheet("Khoản vay"));
   spreadsheet.getSheetByName("Khoản vay").cells["2,1"] = "loan-kept";
-  const context = makeContext({ SpreadsheetApp: { getActive: () => spreadsheet } });
+  const context = makeContext({ SpreadsheetApp: { getActive: () => spreadsheet },
+    LockService: { getScriptLock: () => ({ waitLock() {}, releaseLock() {} }) },
+    PropertiesService: { getScriptProperties: () => ({ setProperty() {} }) },
+  });
   const result = call(context, "refreshGoogleSheetContract()");
   assert.equal(result.timeZone, "Asia/Ho_Chi_Minh");
   assert.equal(result.sheetCount, 13);
@@ -312,6 +317,7 @@ test("infrastructure setup defers hourly sync until API configuration exists", (
     create() { const trigger = { getHandlerFunction: () => handler }; triggers.push(trigger); return trigger; },
   });
   const context = makeContext({
+    LockService: { getScriptLock: () => ({ waitLock() {}, releaseLock() {} }) },
     SpreadsheetApp: { getActive: () => spreadsheet },
     PropertiesService: { getScriptProperties: () => ({ getProperty: (key) => values.get(key) || "", setProperty: (key, value) => values.set(key, value) }) },
     DriveApp: { createFolder: (name) => { assert.equal(name, "QuanLyVayCaNhan_Backups"); folderCreates += 1; return { getId: () => "folder-1" }; } },
@@ -333,4 +339,160 @@ test("infrastructure setup defers hourly sync until API configuration exists", (
   assert.equal(configuredResult.syncTriggerInstalled, true);
   assert.equal(folderCreates, 1); assert.equal(triggers.length, 2); assert.equal(spreadsheet.sheets.length, 14);
   assert.equal(spreadsheet.getSheetByName("Sheet1"), null);
+});
+
+function repairHarness() {
+  const spreadsheet = new MockSpreadsheet();
+  const values = new Map([["SYNC_API_URL", "https://sync.test"], ["SYNC_API_SECRET", "fake"],
+    ["SYNC_CURSOR", "v1"], ["LAST_SYNC_AT", "prior-success"], ["SYNC_WRITE_STATE", "COMPLETED"], ["BACKUP_FOLDER_ID", "fake-folder"]]);
+  const requests = [];
+  const payload = { schemaVersion: 3, sourceVersion: "v1", generatedAt: "2026-11-29T00:00:00Z",
+    tables: emptyTables({ loans: [{ id: "synthetic-loan" }] }) };
+  let locked = false;
+  const context = makeContext({
+    SpreadsheetApp: { getActive: () => { assert(locked, "Workbook operations require shared lock"); return spreadsheet; } },
+    PropertiesService: { getScriptProperties: () => ({ getProperty: key => values.get(key) || "",
+      setProperty: (key, value) => values.set(key, value), deleteProperty: key => values.delete(key) }) },
+    LockService: { getScriptLock: () => ({ waitLock() { assert(!locked); locked = true; }, releaseLock() { assert(locked); locked = false; } }) },
+    UrlFetchApp: { fetch(url) {
+      requests.push(url);
+      const body = url.includes("cursor=") ? { schemaVersion: 3, sourceVersion: "v1", unchanged: true } : payload;
+      return { getResponseCode: () => 200, getContentText: () => JSON.stringify(body) };
+    } },
+    ScriptApp: { getProjectTriggers: () => [], WeekDay: { SUNDAY: 0 }, newTrigger: () => {
+      const builder = { timeBased: () => builder, everyHours: () => builder, onWeekDay: () => builder, atHour: () => builder, create() {} }; return builder;
+    } },
+  });
+  context.spreadsheet = spreadsheet; context.payload = payload;
+  call(context, "applyPayloadToSpreadsheet_(spreadsheet,payload)");
+  return { context, spreadsheet, values, requests, isLocked: () => locked };
+}
+
+test("C127 reinstall preserves synchronized rows, cursor, overview and successful state under one lock", () => {
+  const h = repairHarness();
+  const loanSheet = h.spreadsheet.getSheetByName("Khoản vay");
+  const clears = loanSheet.clearCount;
+  const overview = { ...h.spreadsheet.getSheetByName("Tổng quan").cells };
+  call(h.context, "installGoogleSyncInfrastructure()");
+  assert.equal(loanSheet.cells["2,1"], "synthetic-loan");
+  assert.equal(loanSheet.clearCount, clears);
+  assert.equal(h.values.get("SYNC_CURSOR"), "v1");
+  assert.equal(h.values.get("LAST_SYNC_AT"), "prior-success");
+  assert.equal(h.values.get("SYNC_WRITE_STATE"), "COMPLETED");
+  assert.deepEqual(h.spreadsheet.getSheetByName("Tổng quan").cells, overview);
+  assert(!h.isLocked());
+});
+
+test("C127 missing tab forces a full fetch even when the source cursor has not changed", () => {
+  const h = repairHarness();
+  h.spreadsheet.deleteSheet(h.spreadsheet.getSheetByName("Khoản vay"));
+  const result = call(h.context, "runGoogleSheetSync()");
+  assert.equal(result.unchanged, false);
+  assert.deepEqual(h.requests, ["https://sync.test/api/google-sync/export"]);
+  assert.equal(h.spreadsheet.getSheetByName("Khoản vay").cells["2,1"], "synthetic-loan");
+  assert.equal(h.values.get("SYNC_WRITE_STATE"), "COMPLETED");
+  assert(!h.isLocked());
+});
+
+test("C127 header drift forces a full fetch instead of concealing a broken contract", () => {
+  const h = repairHarness(); h.spreadsheet.getSheetByName("Khoản vay").cells["1,1"] = "wrong";
+  assert.equal(call(h.context, "runGoogleSheetSync()").unchanged, false);
+  assert.deepEqual(h.requests, ["https://sync.test/api/google-sync/export"]);
+  assert.equal(h.spreadsheet.getSheetByName("Khoản vay").cells["1,1"], "ID");
+});
+
+test("C127 repair API failure preserves success markers, blocks snapshots and recovers on full retry", () => {
+  const h = repairHarness(); h.spreadsheet.deleteSheet(h.spreadsheet.getSheetByName("Khoản vay"));
+  const workingFetch = h.context.UrlFetchApp.fetch;
+  h.context.UrlFetchApp.fetch = () => ({ getResponseCode: () => 503 });
+  assert.throws(() => call(h.context, "runGoogleSheetSync()"), /HTTP 503/);
+  assert.equal(h.values.get("LAST_SYNC_AT"), "prior-success");
+  assert.equal(h.values.get("SYNC_CURSOR"), "v1");
+  assert.equal(h.values.get("SYNC_WRITE_STATE"), "IN_PROGRESS");
+  assert.equal(h.spreadsheet.getSheetByName("Khoản vay"), null);
+  assert.throws(() => call(h.context, "runWeeklySnapshot()"), /đồng bộ thành công/);
+  assert(!h.isLocked());
+  h.context.UrlFetchApp.fetch = workingFetch;
+  assert.equal(call(h.context, "runGoogleSheetSync()").unchanged, false);
+  assert.equal(h.values.get("SYNC_WRITE_STATE"), "COMPLETED");
+  assert.equal(h.spreadsheet.getSheetByName("Khoản vay").cells["2,1"], "synthetic-loan");
+});
+
+test("C127 installer and header refresh keep repair pending until canonical data return", () => {
+  for (const operation of ["installGoogleSyncInfrastructure()", "refreshGoogleSheetContract()"]) {
+    const h = repairHarness(); h.spreadsheet.deleteSheet(h.spreadsheet.getSheetByName("Khoản vay"));
+    call(h.context, operation);
+    assert.equal(h.values.get("SYNC_WRITE_STATE"), "IN_PROGRESS");
+    assert.equal(h.values.get("LAST_SYNC_AT"), "prior-success");
+    assert.throws(() => call(h.context, "runWeeklySnapshot()"), /đồng bộ thành công/);
+    assert.equal(call(h.context, "runGoogleSheetSync()").unchanged, false);
+    assert.equal(h.spreadsheet.getSheetByName("Khoản vay").cells["2,1"], "synthetic-loan");
+  }
+});
+
+test("C127 snapshot detects structural drift before creating a Drive copy", () => {
+  const h = repairHarness(); h.spreadsheet.deleteSheet(h.spreadsheet.getSheetByName("Khoản vay"));
+  assert.throws(() => call(h.context, "runWeeklySnapshot()"), /đồng bộ|đối chiếu/);
+  assert.equal(h.values.get("SYNC_WRITE_STATE"), "IN_PROGRESS");
+  assert.equal(h.values.get("LAST_SYNC_AT"), "prior-success");
+  assert(!h.isLocked());
+});
+
+test("C127 unchanged without a matching cursor never advances success", () => {
+  for (const absentCursor of [false, true]) {
+    const h = repairHarness();
+    if (absentCursor) h.values.delete("SYNC_CURSOR");
+    h.context.UrlFetchApp.fetch = () => ({ getResponseCode: () => 200,
+      getContentText: () => JSON.stringify({ schemaVersion: 3, sourceVersion: absentCursor ? "v1" : "wrong-version", unchanged: true }) });
+    assert.throws(() => call(h.context, "runGoogleSheetSync()"), /unchanged|đồng bộ/);
+    assert.equal(h.values.get("LAST_SYNC_AT"), "prior-success");
+    assert.equal(h.values.get("SYNC_WRITE_STATE"), "IN_PROGRESS");
+  }
+});
+
+test("C127 deletion during an incremental fetch is rejected and the next request repairs canonically", () => {
+  const h = repairHarness(); const workingFetch = h.context.UrlFetchApp.fetch;
+  h.context.UrlFetchApp.fetch = url => {
+    const response = workingFetch(url);
+    h.spreadsheet.deleteSheet(h.spreadsheet.getSheetByName("Khoản vay"));
+    return response;
+  };
+  assert.throws(() => call(h.context, "runGoogleSheetSync()"), /unchanged/);
+  assert.equal(h.values.get("LAST_SYNC_AT"), "prior-success");
+  assert.equal(h.values.get("SYNC_WRITE_STATE"), "IN_PROGRESS");
+  h.context.UrlFetchApp.fetch = workingFetch;
+  call(h.context, "runGoogleSheetSync()");
+  assert.deepEqual(h.requests, ["https://sync.test/api/google-sync/export?cursor=v1", "https://sync.test/api/google-sync/export"]);
+  assert.equal(h.spreadsheet.getSheetByName("Khoản vay").cells["2,1"], "synthetic-loan");
+});
+
+test("C127 only canonical recovery re-enables weekly snapshots and duplicate-week protection", () => {
+  const h = repairHarness(); let copies = 0;
+  const folder = { getFiles: () => ({ hasNext: () => false }) };
+  h.context.Utilities = { formatDate: (_date, _tz, pattern) => pattern.startsWith("YYYY") ? "2026-W48" : "2026-11-29" };
+  h.context.DriveApp = { getFolderById: () => folder, getFileById: id => {
+    assert.equal(id, "target"); return { makeCopy: () => { copies++; } };
+  } };
+  h.values.set("LAST_SNAPSHOT_WEEK", "2026-W48");
+  h.spreadsheet.deleteSheet(h.spreadsheet.getSheetByName("Khoản vay"));
+  assert.throws(() => call(h.context, "runWeeklySnapshot()"), /đối chiếu/);
+  assert.equal(copies, 0);
+  h.values.delete("LAST_SNAPSHOT_WEEK");
+  call(h.context, "installGoogleSyncInfrastructure()");
+  assert.throws(() => call(h.context, "runWeeklySnapshot()"), /đồng bộ thành công/);
+  call(h.context, "runGoogleSheetSync()");
+  assert.equal(call(h.context, "runWeeklySnapshot()").unchanged, false);
+  assert.equal(copies, 1);
+  assert.equal(call(h.context, "runWeeklySnapshot()").unchanged, true);
+  assert.equal(copies, 1);
+  assert(!h.isLocked());
+});
+
+test("C127 installer failures release the lock without clearing prior data or success markers", () => {
+  const h = repairHarness(); h.context.ScriptApp.newTrigger = () => { throw new Error("synthetic trigger failure"); };
+  assert.throws(() => call(h.context, "installGoogleSyncInfrastructure()"), /synthetic trigger failure/);
+  assert.equal(h.spreadsheet.getSheetByName("Khoản vay").cells["2,1"], "synthetic-loan");
+  assert.equal(h.values.get("SYNC_CURSOR"), "v1");
+  assert.equal(h.values.get("LAST_SYNC_AT"), "prior-success");
+  assert(!h.isLocked());
 });
