@@ -100,7 +100,9 @@ không dùng lịch sử đó làm yêu cầu đang chờ.
 | C122 | Tăng độ tin cậy Push/badge iPhone và phân biệt gửi với xử lý trên thiết bị | `COMPLETED` |
 | C123 | Siết quyền bảng bất biến và idempotency dưới request đồng thời | `COMPLETED` |
 | C124 | Hardening Auth, session và Server Actions quản trị | `COMPLETED` |
-| C125 | Tổng hợp ma trận audit và phần kiểm chứng còn thiếu sau C123–C124 | `AWAITING_APPROVAL` |
+| C125 | Tổng hợp ma trận audit và phần kiểm chứng còn thiếu sau C123–C124 | `COMPLETED` |
+| C126 | Backup snapshot nhất quán và restore rehearsal local với dữ liệu giả | `AWAITING_APPROVAL` |
+| C127 | Bảo toàn workbook khi reinstall và phát hiện tab thiếu trước unchanged | `NOT_STARTED` |
 
 ## 3. Checkpoint đã hoàn tất: C47
 
@@ -3338,7 +3340,15 @@ Phạm vi/acceptance đề xuất:
 
 ### C125 — Tổng hợp ma trận audit và phần kiểm chứng còn thiếu
 
-Trạng thái: `AWAITING_APPROVAL`. Đây là đề xuất chốt đối chiếu audit sau C123–C124, chưa được duyệt.
+Trạng thái: `COMPLETED` ngày 29/11/2026. OWNER đã phê duyệt trực tiếp audit local và báo cáo.
+
+Kết quả: [báo cáo C125](audit-c125/report.md) có ma trận yêu cầu, trace tài chính UI→DB và giới hạn
+bằng chứng. Không xác nhận P0/P1 mới; 3 P2 còn mở: sáu dump backup thiếu snapshot chung (rủi ro
+source-confirmed, chưa chứng minh backup thật hỏng), reinstall Sync clear tab nhưng giữ cursor và
+unchanged tạo tab rỗng rồi tiến LAST_SYNC_AT (hai lỗi tái hiện bằng VM). Gate mới 149 unit,
+664 pgTAP/31 tệp, db lint sạch, Auth6/6, hai probe VM và diff-check đạt. Chỉ đổi tài liệu; không
+gọi remote, sửa runtime, đọc dữ liệu thật hoặc tiếp tục yêu cầu lịch sử. C126 chờ duyệt, C127
+chưa bắt đầu; C100 giữ số đo iPhone riêng.
 
 Phạm vi/acceptance đề xuất:
 
@@ -3353,6 +3363,33 @@ Phạm vi/acceptance đề xuất:
 4. Chỉ đọc source và chạy kiểm thử local hiện hữu có liên quan với dữ liệu giả khi cần giải quyết
    khoảng trống bằng chứng. Chỉ thay báo cáo/context/roadmap; không sửa runtime, migration, dữ liệu
    thật, tài khoản, remote, deploy hoặc push trong C125. Kết thúc bằng diff-check và báo cáo để duyệt.
+
+### C126 — Backup snapshot nhất quán và rehearsal local
+
+Trạng thái: `AWAITING_APPROVAL`; đề xuất xử lý C125-01 trước vì liên quan phục hồi nguồn chuẩn.
+
+Phạm vi/acceptance đề xuất:
+
+1. Sửa local script để schema/data Auth, app và migration thuộc cùng một PostgreSQL snapshot;
+   migration version/metadata phải tương ứng recovery point, không chỉ đọc latest sau dump.
+2. Giữ mã hóa stream/GCM, SQL-shape/checksum, ACL, secret redaction và fail-closed; không lưu SQL
+   thật, token hoặc khóa trong Git. Mọi fixture và dump rehearsal chỉ chứa dữ liệu giả.
+3. Dùng database local cô lập, kiểm concurrent mutation trong lúc dump và restore vào DB rỗng;
+   xác minh migration/FK, Auth-profile reset generation, RLS, lãi/số dư/reversal và thời gian restore.
+   Thêm regression phù hợp, chạy unit/lint/typecheck/DB nếu thay phần liên quan và diff-check.
+4. Cập nhật runbook/report/context cùng bằng chứng, chỉ local. Không đọc backup thật, không gọi
+   Production, thay secret, LaunchAgent đã cài, trigger, remote resource, deploy, push hay xóa backup.
+   Nếu cần rollout vận hành, đề xuất checkpoint riêng rồi dừng.
+
+### C127 — Bảo toàn workbook và kiểm structural drift
+
+Trạng thái: `NOT_STARTED`; đề xuất xử lý C125-02/03 sau C126, không được tự bắt đầu.
+
+Phạm vi đề xuất: installer không clear dữ liệu workbook đã đồng bộ, dùng ScriptLock chung;
+thiếu tab phải buộc canonical full sync hoặc fail rõ trước khi tiến LAST_SYNC_AT/snapshot.
+Kiểm thử reinstall có hàng/cursor, contention và missing-tab + unchanged với mock; giữ Supabase
+authoritative, không thêm write-back. Chỉ sửa/test local và báo cáo; rollout Apps Script/Sheet thật
+cần checkpoint riêng. Acceptance chi tiết phải được chốt khi xin duyệt C127.
 
 ### C121 — Vá Next.js và phát hành sửa cảnh báo kết nối
 

@@ -1,12 +1,12 @@
 ---
 project: QuanLyVayCaNhan
-roadmap_version: 1.0.401
+roadmap_version: 1.0.403
 last_updated: 2026-11-29
 timezone: Asia/Ho_Chi_Minh
-current_checkpoint: C125
+current_checkpoint: C126
 current_status: AWAITING_APPROVAL
-last_completed_checkpoint: C124
-next_checkpoint: C125
+last_completed_checkpoint: C125
+next_checkpoint: C126
 ---
 
 # Project Context
@@ -104,9 +104,19 @@ trong các thư mục `docs/*-cXX` và `docs/release-cXX`.
   `tindung.vercel.app`; log hậu Auth không có level-error/HTTP 500, re-inspect cả hai alias vẫn
   đúng C124/Production/Ready. Không còn blocker C124. Hồ sơ chốt chỉ đổi tài liệu, diff-check sạch;
   không chạy lại runtime gate đã đạt khi không thay source. [Báo cáo](docs/security-c124/report.md).
-- C125 `AWAITING_APPROVAL`: đề xuất tổng hợp ma trận audit sau C123–C124, đối chiếu yêu cầu ban đầu
-  với code/test và bằng chứng hiện hành; phân loại P0–P3 cùng phần đã kiểm chứng/còn thiếu.
-  Chỉ audit local và lập báo cáo, không tự sửa runtime hoặc thao tác remote. Chưa triển khai.
+- C125 `COMPLETED` ngày 29/11/2026 theo phê duyệt trực tiếp: đã đối chiếu ma trận frontend/backend,
+  lần theo tạo khoản/thu-trả/đổi lãi/giảm gốc/tất toán/đảo/chi phí từ UI đến DB. Không xác nhận
+  P0/P1 mới; còn 3 P2: backup nhiều dump không chung snapshot (cơ chế xác nhận từ source, chưa
+  quan sát restore hỏng), installer Sync clear dữ liệu nhưng giữ cursor, và nhánh unchanged tạo
+  lại tab rỗng rồi báo sync thành công (hai lỗi Sync tái hiện bằng VM dữ liệu giả).
+  Gate mới: 149 unit, pgTAP 664/31 tệp, db lint public/private sạch, Auth 6/6 và hai probe VM đạt
+  mục tiêu tái hiện; diff-check sạch. Không chạy lại full E2E/build vì chỉ đổi tài liệu, runtime
+  giữ nguyên C124 đã đạt gate. Không gọi remote, đọc backup/dữ liệu thật hoặc sửa source runtime.
+  Rủi ro P3 dev advisory theo C124 giữ nguyên; C100 còn số đo iPhone. Giới hạn và checkpoint ưu tiên:
+  [báo cáo C125](docs/audit-c125/report.md).
+- C126 `AWAITING_APPROVAL`: sửa backup nhất quán và diễn tập restore local với dữ liệu giả; không
+  đọc backup thật, đổi secret/lịch vận hành hoặc thao tác remote. C127 sửa hai lỗi Sync được đề xuất
+  `NOT_STARTED`, chưa triển khai. Không còn blocker của việc lập báo cáo C125.
 - C121 `COMPLETED` ngày 20/11/2026: OWNER đã phê duyệt trực tiếp vá Next.js và phát hành C120 qua Preview rồi
   Production, gồm push/CI, full gate, authenticated/runtime smoke và rollback. Không migration hoặc
   đổi dữ liệu nghiệp vụ. Next.js/eslint-config-next 16.4.6 đã cài, port nguyên patch C76 và pin
@@ -226,10 +236,10 @@ trong các thư mục `docs/*-cXX` và `docs/release-cXX`.
   hay acceptance còn thiếu của C100.
 - C112 `COMPLETED` ngày 22/10/2026: giao diện C111 cùng nền loading C107 đã được phát hành. OWNER
   đã kiểm cả hai Production alias; Dashboard, Khoản vay, Đối tác và Thông báo đều Auth HTTP 200.
-- C101–C124 đều `COMPLETED`; C100 đang `IN_PROGRESS`. Chi tiết acceptance, test
+- C101–C125 đều `COMPLETED`; C100 đang `IN_PROGRESS`. Chi tiết acceptance, test
   và deployment được giữ trong roadmap và báo cáo phát hành tương ứng.
 - C100 chỉ còn chuỗi số đo thiết bị theo acceptance đã duyệt. C120–C124 đã hoàn tất theo phê duyệt
-  trực tiếp của OWNER. C125 đang chờ phê duyệt, không có quyền triển khai từ lịch sử checkpoint.
+  trực tiếp của OWNER. C125 đã chốt báo cáo local; C126 đang chờ duyệt, không tự sửa phát hiện.
 
 ## 2. C100 — Công việc còn lại
 
@@ -312,14 +322,14 @@ Chi tiết và giới hạn Auth từng origin: [release C121](docs/release-c121
 
 ## 6. Điểm vào phiên mới
 
-1. Đọc `AGENTS.md`, tệp này và phần C125 trong roadmap.
+1. Đọc `AGENTS.md`, tệp này và phần C126 trong roadmap; C125 report là bằng chứng phát hiện.
 2. Chạy `git status --short --branch` và `git log -1 --oneline`.
 3. Chỉ tiếp tục C100 khi OWNER cung cấp chuỗi số đo thiết bị theo acceptance đã duyệt.
 4. C116 đã hoàn tất; Supabase hiện có tên hiển thị `Tín Dụng`, ref/API URL và dữ liệu giữ nguyên.
 5. C119 đã hoàn tất cả stable Preview/Production và thao tác khoản vay được chỉ định, gồm offset
    nhắc 0 theo yêu cầu riêng. Không lặp lại thao tác hoặc tiếp tục rollout từ bằng chứng lịch sử.
 6. C121–C124 đã hoàn tất. Không lặp lại deploy/promote, migration hoặc probe thiết bị. Giữ C123
-   làm rollback gần nhất. C125 `AWAITING_APPROVAL`, chỉ bắt đầu sau phê duyệt rõ. C100 chỉ tiếp tục
+   làm rollback gần nhất. C125 đã hoàn tất; C126 `AWAITING_APPROVAL`. C100 chỉ tiếp tục
    khi có chuỗi số đo thiết bị.
 
 Tài liệu kỹ thuật chính: [Domain](docs/DOMAIN_SPEC.md), [Financial Engine](docs/FINANCIAL_ENGINE.md),
