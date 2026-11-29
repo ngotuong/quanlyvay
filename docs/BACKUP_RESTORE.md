@@ -132,6 +132,49 @@ xóa bản plist đã cài; việc này không xóa bất kỳ backup nào. Sour
 
 ## Restore rehearsal
 
+### Candidate C126 — một dump nhất quán, chỉ local
+
+Engine `scripts/lib/consistent-backup.mjs` tạo **một** lần `pg_dump` full plain cho `auth`,
+`private`, `public`, `supabase_migrations` trong cùng snapshot PostgreSQL. Không chia schema/data
+thành sáu phiên dump. `migrationVersion` và `rowCounts` được trích từ COPY records trong chính dump
+đã xác minh GCM, không query live database sau dump. Manifest V1 giữ tương thích và thêm
+`dumpLayout=SINGLE_PG_DUMP_V1`; file mới là `database-complete.sql.qlvbak`.
+
+Engine nhận transport pg_dump tin cậy từ caller, không tự đọc linked project, Keychain hoặc secret.
+Stream được mã hóa AES-256-GCM trước khi ghi đĩa; kiểm trailer/preamble, schema, bảng thiết yếu,
+migration, GCM và checksum trước publish. Timeout hoặc subprocess lỗi chỉ để lại thất bại,
+không publish partial và không in stderr có thể chứa chi tiết kết nối. Verification giới hạn SQL
+256 MiB trong bộ nhớ; vượt giới hạn thì fail rõ, chưa tối ưu cho database lớn.
+
+**Trạng thái vận hành:** C126 chưa thay `production-backup.mjs`, `run-production-backup.sh` hoặc
+LaunchAgent đã cài. Lịch thật vẫn dùng layout sáu file cũ; C125-01 còn rủi ro vận hành đến khi có
+checkpoint rollout riêng. Không tự chuyển lịch sang candidate chỉ vì gate local đã đạt.
+
+Chạy rehearsal synthetic đã có guard container/project, không gọi Production:
+
+```text
+node --test scripts/consistent-backup.test.mjs
+node scripts/backup-consistency.integration.mjs
+```
+
+Rehearsal yêu cầu container local `supabase_db_QuanLyVayCaNhan-C20-test` với project label khớp.
+Chỉ lấy schema từ DB test hiện hữu, không lấy data. Tạo hai database `qlv_c126_source_<nonce>` và
+`qlv_c126_restored_<nonce>` mới; seed dữ liệu giả, dump/mutate đồng thời, restore và kiểm FK,
+password/reset generation, RLS/ACL, calculation/reversal. Dùng role local `supabase_admin` để phục
+hồi đúng owner, không nới role/grant hiện hữu. Script xóa đúng database do nó tạo trong finally;
+ciphertext/manifest/evidence synthetic nằm trong `.cache/c126-rehearsal-*`, khóa ngẫu nhiên chỉ ở
+RAM và không được giữ lại nên ciphertext này không dùng phục hồi về sau. Có thể chạy lại rehearsal
+để tạo bằng chứng mới. Không dùng artifact này làm backup vận hành.
+
+Restore full dump vào DB rỗng với extension prerequisites `pgcrypto`, `citext`, `uuid-ossp` trong
+schema `extensions` và roles platform cần thiết đã có. Full pg_dump sắp xếp schema/data/post-data
+constraints/triggers nên rehearsal C126 không cần tắt trigger hoặc sửa SQL dump. Luôn xác minh GCM
+toàn bộ ciphertext vào `/dev/null` trước restore; SQL chỉ ở memory/pipe, không ghi file plaintext.
+Checklist sáu file và cách hoãn trigger bên trên vẫn áp dụng cho backup cũ, không trộn hai layout.
+
+Kết quả và giới hạn: [báo cáo C126](backup-c126/report.md). Gate local không xác nhận backup thật,
+GoTrue login, trạng thái PITR hoặc RTO với dung lượng Production.
+
 Không restore thử vào Production. Dùng database local/temporary riêng và:
 
 1. Xác minh checksum trước khi đọc dump.

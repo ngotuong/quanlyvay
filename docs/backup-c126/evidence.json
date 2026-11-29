@@ -1,0 +1,28 @@
+{
+  "checkpoint": "C126",
+  "date": "2026-11-29",
+  "syntheticOnly": true,
+  "postgresImage": "public.ecr.aws/supabase/postgres:17.6.1.140",
+  "guardedProject": "QuanLyVayCaNhan-C20-test",
+  "schemaVersion": "20261128170000",
+  "dumpLayout": "SINGLE_PG_DUMP_V1",
+  "runs": [
+    { "restoreMs": 802, "totalMs": 2089 },
+    { "restoreMs": 889, "totalMs": 2295 }
+  ],
+  "checks": {
+    "concurrentMutationWithActiveSnapshot": "PASS",
+    "snapshotDerivedMigrationVersion": "PASS",
+    "gcmBeforeRestore": "PASS",
+    "authPasswordAndResetGeneration": "PASS",
+    "rlsAndAcl": "PASS",
+    "foreignKeys": "PASS",
+    "actualFinancialRpcJsonRoundTrip": "PASS",
+    "reversalRoundTrip": "PASS",
+    "syntheticDatabasesRemoved": "PASS"
+  },
+  "gates": { "lint": "PASS", "typecheck": "PASS", "unit": 155, "pgtap": 664, "databaseTestFiles": 31 },
+  "operationalEntryPointChanged": false,
+  "productionBackupReadOrCreated": false,
+  "productionRestoreOrGoTrueLoginTested": false
+}

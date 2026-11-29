@@ -101,8 +101,8 @@ không dùng lịch sử đó làm yêu cầu đang chờ.
 | C123 | Siết quyền bảng bất biến và idempotency dưới request đồng thời | `COMPLETED` |
 | C124 | Hardening Auth, session và Server Actions quản trị | `COMPLETED` |
 | C125 | Tổng hợp ma trận audit và phần kiểm chứng còn thiếu sau C123–C124 | `COMPLETED` |
-| C126 | Backup snapshot nhất quán và restore rehearsal local với dữ liệu giả | `AWAITING_APPROVAL` |
-| C127 | Bảo toàn workbook khi reinstall và phát hiện tab thiếu trước unchanged | `NOT_STARTED` |
+| C126 | Backup snapshot nhất quán và restore rehearsal local với dữ liệu giả | `COMPLETED` |
+| C127 | Bảo toàn workbook khi reinstall và phát hiện tab thiếu trước unchanged | `AWAITING_APPROVAL` |
 
 ## 3. Checkpoint đã hoàn tất: C47
 
@@ -3366,7 +3366,15 @@ Phạm vi/acceptance đề xuất:
 
 ### C126 — Backup snapshot nhất quán và rehearsal local
 
-Trạng thái: `AWAITING_APPROVAL`; đề xuất xử lý C125-01 trước vì liên quan phục hồi nguồn chuẩn.
+Trạng thái: `COMPLETED` local ngày 29/11/2026; OWNER đã phê duyệt trực tiếp xử lý C125-01 local.
+
+Kết quả: [báo cáo C126](backup-c126/report.md). Candidate engine một pg_dump full giữ snapshot
+Auth/app/migration, metadata từ COPY trong dump đã GCM verified. Không nối vào entrypoint lịch
+thật vì LaunchAgent gọi trực tiếp source; production-backup.mjs/wrapper/plist nguyên vẹn.
+Gate lint/typecheck,155unit (6mới),664pgTAP/31tệp và hai rehearsal schema thực/dữ liệu giả đạt:
+mutation trong lúc dump, restore802/889ms, FK/Auth-generation/bcrypt/RLS/ACL/calculate_loan JSON/
+reversal khớp. Hai database tạm của mỗi lượt đã xóa có mục tiêu. Không secret/backup thật, remote,
+push/deploy hoặc migration. C125-01 còn rủi ro trong vận hành đến rollout riêng; C127 chờ duyệt.
 
 Phạm vi/acceptance đề xuất:
 
@@ -3383,13 +3391,19 @@ Phạm vi/acceptance đề xuất:
 
 ### C127 — Bảo toàn workbook và kiểm structural drift
 
-Trạng thái: `NOT_STARTED`; đề xuất xử lý C125-02/03 sau C126, không được tự bắt đầu.
+Trạng thái: `AWAITING_APPROVAL`; đề xuất xử lý C125-02/03 sau C126, không được tự bắt đầu.
 
-Phạm vi đề xuất: installer không clear dữ liệu workbook đã đồng bộ, dùng ScriptLock chung;
-thiếu tab phải buộc canonical full sync hoặc fail rõ trước khi tiến LAST_SYNC_AT/snapshot.
-Kiểm thử reinstall có hàng/cursor, contention và missing-tab + unchanged với mock; giữ Supabase
-authoritative, không thêm write-back. Chỉ sửa/test local và báo cáo; rollout Apps Script/Sheet thật
-cần checkpoint riêng. Acceptance chi tiết phải được chốt khi xin duyệt C127.
+Phạm vi/acceptance đề xuất:
+
+1. Installer dùng ScriptLock chung, không clear hàng đã đồng bộ khi chạy lại; giữ cursor và dữ
+   liệu cũ nếu chỉ sửa header/format/trigger. Khởi tạo workbook mới vẫn hoạt động.
+2. Trước chấp nhận unchanged, kiểm tab/contract cần thiết. Nếu thiếu tab phải lấy full snapshot
+   hoặc fail rõ, không tiến LAST_SYNC_AT hoặc cho snapshot canonical khi dữ liệu chưa khôi phục.
+3. Regression dữ liệu giả phủ hai probe C125, reinstall workbook có hàng/cursor, lock contention,
+   API lỗi khi repair và full-sync recovery. Chạy unit/lint/typecheck, gate liên quan và diff-check.
+4. Giữ Supabase authoritative, không write-back hoặc thêm content hash ngoài phạm vi structural
+   drift. Chỉ sửa/test local và cập nhật báo cáo/context/roadmap; không gọi clasp, Google Sheet,
+   remote, đổi trigger vận hành, deploy hoặc push. Rollout Apps Script thật cần checkpoint riêng.
 
 ### C121 — Vá Next.js và phát hành sửa cảnh báo kết nối
 
