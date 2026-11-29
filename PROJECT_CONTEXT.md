@@ -1,12 +1,12 @@
 ---
 project: QuanLyVayCaNhan
-roadmap_version: 1.0.398
+roadmap_version: 1.0.401
 last_updated: 2026-11-29
 timezone: Asia/Ho_Chi_Minh
-current_checkpoint: C124
-current_status: IN_PROGRESS
-last_completed_checkpoint: C123
-next_checkpoint: C124
+current_checkpoint: C125
+current_status: AWAITING_APPROVAL
+last_completed_checkpoint: C124
+next_checkpoint: C125
 ---
 
 # Project Context
@@ -68,7 +68,7 @@ trong các thư mục `docs/*-cXX` và `docs/release-cXX`.
   public/CSP/connectivity/runtime hậu kiểm đạt. OWNER xác nhận Auth trên alias chính; log hậu Auth
   không có level-error hoặc HTTP 500. C122 giữ làm rollback, chưa kích hoạt.
   [Báo cáo](docs/integrity-c123/report.md).
-- C124 `IN_PROGRESS` ngày 29/11/2026: OWNER đã phê duyệt trực tiếp. Hardening Auth theo
+- C124 `COMPLETED` ngày 29/11/2026: OWNER đã phê duyệt trực tiếp. Hardening Auth theo
   defense-in-depth; chưa phát hiện P0/P1 Auth mới. Phạm vi là đối chiếu cấu hình Auth remote với source, chống lạm
   dụng login, chính sách mật khẩu/đổi mật khẩu an toàn, vòng đời session khi reset/vô hiệu hóa,
   bảo vệ Origin/CSRF cho Server Actions quản trị và audit không lộ credential. Chi tiết acceptance
@@ -80,8 +80,33 @@ trong các thư mục `docs/*-cXX` và `docs/release-cXX`.
   đổi mật khẩu/vô hiệu hóa, kể cả session cũ. Gate đạt diff-check, lint, typecheck, 149 unit,
   build 19 route, Auth 6/6, pgTAP 664/31 tệp, db lint sạch, targeted C114 2/2 và full E2E
   `107 PASS / 18 SKIP / 0 FAIL`; CI validate/prod audit/Gitleaks phần thay đổi đều đạt. Full audit
-  giữ 1 moderate dev-only đã biết. Chưa backup, áp remote hoặc deploy.
-  [Báo cáo đang triển khai](docs/security-c124/report.md).
+  giữ 1 moderate dev-only đã biết. Source `2511ee9` đã push; Required CI `46222500053` đạt đủ 6
+  job. Backup `qlv-prod-20261129T042140Z` đạt 6 tệp/checksum/GCM/SQL-shape, snapshot C123.
+  Migration `20261128170000` đã áp remote; history, schema dump và db lint public/private hậu kiểm
+  đạt. Auth Production đã đổi đúng minimum password 6→12 và secure password change false→true;
+  diff hậu kiểm có 0 update, 9 remote-only drift ngoài phạm vi giữ nguyên. Root Preview gate đạt lại
+  `107 PASS / 18 SKIP / 0 FAIL` trong 27,4 phút, upload guard 256 tệp. Candidate
+  `dpl_HRS543VmpULX4yh6KZN88mzgByHx` tại
+  `quan-ly-vay-ca-nhan-388q5vt64-ngotuong2105.vercel.app` đúng Preview/Ready/Functions `sin1`;
+  public/CSP/connectivity/protected API và runtime error/HTTP 500 pre-Auth đạt. OWNER đã xác nhận
+  Auth smoke trên immutable Preview; log hậu Auth sạch. Root resume đạt lại `107 PASS / 18 SKIP /
+  0 FAIL` trong 27,6 phút rồi chuyển stable Preview sang C124; hậu kiểm đúng deployment,
+  public/CSP/connectivity/protected API và runtime đạt. Production candidate
+  `dpl_DkfXoQXPgfSN91FUeTZK2QgLgKGF` tại
+  `quan-ly-vay-ca-nhan-e2mre2ggh-ngotuong2105.vercel.app` được tạo từ root bằng
+  `--prod --skip-domain`, upload guard 256 tệp; đúng Production/Ready/Functions `sin1`, public/
+  CSP/connectivity/protected API và runtime pre-Auth đạt. OWNER đã xác nhận Auth smoke immutable
+  Production; log hậu Auth không có level-error/HTTP 500. Candidate, rollback C123 và CI đúng SHA
+  được kiểm lại trước promote; promote thành công. Hai alias Production cùng trỏ C124, đúng
+  Production/Ready/Functions `sin1`; hậu kiểm mỗi alias đạt public 200, protected API 401,
+  connectivity 204/marker/no-store/no-cookie, CSP nonce xoay và runtime không có level-error/
+  HTTP 500. C123 giữ làm rollback, chưa kích hoạt. OWNER xác nhận Auth trên alias chính
+  `tindung.vercel.app`; log hậu Auth không có level-error/HTTP 500, re-inspect cả hai alias vẫn
+  đúng C124/Production/Ready. Không còn blocker C124. Hồ sơ chốt chỉ đổi tài liệu, diff-check sạch;
+  không chạy lại runtime gate đã đạt khi không thay source. [Báo cáo](docs/security-c124/report.md).
+- C125 `AWAITING_APPROVAL`: đề xuất tổng hợp ma trận audit sau C123–C124, đối chiếu yêu cầu ban đầu
+  với code/test và bằng chứng hiện hành; phân loại P0–P3 cùng phần đã kiểm chứng/còn thiếu.
+  Chỉ audit local và lập báo cáo, không tự sửa runtime hoặc thao tác remote. Chưa triển khai.
 - C121 `COMPLETED` ngày 20/11/2026: OWNER đã phê duyệt trực tiếp vá Next.js và phát hành C120 qua Preview rồi
   Production, gồm push/CI, full gate, authenticated/runtime smoke và rollback. Không migration hoặc
   đổi dữ liệu nghiệp vụ. Next.js/eslint-config-next 16.4.6 đã cài, port nguyên patch C76 và pin
@@ -201,10 +226,10 @@ trong các thư mục `docs/*-cXX` và `docs/release-cXX`.
   hay acceptance còn thiếu của C100.
 - C112 `COMPLETED` ngày 22/10/2026: giao diện C111 cùng nền loading C107 đã được phát hành. OWNER
   đã kiểm cả hai Production alias; Dashboard, Khoản vay, Đối tác và Thông báo đều Auth HTTP 200.
-- C101–C123 đều `COMPLETED`; C100 đang `IN_PROGRESS`. Chi tiết acceptance, test
+- C101–C124 đều `COMPLETED`; C100 đang `IN_PROGRESS`. Chi tiết acceptance, test
   và deployment được giữ trong roadmap và báo cáo phát hành tương ứng.
-- C100 chỉ còn chuỗi số đo thiết bị theo acceptance đã duyệt. C120–C123 đã hoàn tất theo phê duyệt
-  trực tiếp của OWNER. C124 đã được phê duyệt và đang triển khai.
+- C100 chỉ còn chuỗi số đo thiết bị theo acceptance đã duyệt. C120–C124 đã hoàn tất theo phê duyệt
+  trực tiếp của OWNER. C125 đang chờ phê duyệt, không có quyền triển khai từ lịch sử checkpoint.
 
 ## 2. C100 — Công việc còn lại
 
@@ -229,8 +254,10 @@ Phạm vi: [đề xuất C100](docs/dashboard-rpc-performance-proposal.md) và
 
 | Vai trò | Deployment | Immutable URL / alias | Trạng thái |
 | --- | --- | --- | --- |
-| Production C123 | `dpl_3d4kHuDVC6brikFPe2mV6pUewYqs` | `quan-ly-vay-ca-nhan-44op6pq0t-ngotuong2105.vercel.app` / `tindung.vercel.app` / alias mặc định | Production, Ready, Functions `sin1`, immutable/stable Auth và public/CSP/runtime đạt |
-| Stable Preview C123 | `dpl_99FJVZ1RExU2cBkgQ5EzAH7ErMqk` | `quan-ly-vay-ca-nhan-8x8fm9vwe-ngotuong2105.vercel.app` / `tindung-preview.vercel.app` | Preview, Ready, Functions `sin1`, immutable Auth và stable public/runtime đạt |
+| Production C124 | `dpl_DkfXoQXPgfSN91FUeTZK2QgLgKGF` | `quan-ly-vay-ca-nhan-e2mre2ggh-ngotuong2105.vercel.app` / `tindung.vercel.app` / alias mặc định | Production, Ready, Functions `sin1`, immutable/alias chính Auth và hai alias public/CSP/runtime đạt |
+| Stable Preview C124 | `dpl_HRS543VmpULX4yh6KZN88mzgByHx` | `quan-ly-vay-ca-nhan-388q5vt64-ngotuong2105.vercel.app` / `tindung-preview.vercel.app` | Preview, Ready, Functions `sin1`, immutable Auth và stable public/runtime đạt |
+| Production rollback C123 | `dpl_3d4kHuDVC6brikFPe2mV6pUewYqs` | `quan-ly-vay-ca-nhan-44op6pq0t-ngotuong2105.vercel.app` | Production, Ready, Functions `sin1`, chưa kích hoạt |
+| Preview rollback C123 | `dpl_99FJVZ1RExU2cBkgQ5EzAH7ErMqk` | `quan-ly-vay-ca-nhan-8x8fm9vwe-ngotuong2105.vercel.app` | Preview, Ready, Functions `sin1`, chưa kích hoạt |
 | Production rollback C122 | `dpl_5YNAdxrxHVuNkgHMuxF8deBFKmxW` | `quan-ly-vay-ca-nhan-ebkiz2f72-ngotuong2105.vercel.app` | Production, Ready, Functions `sin1`, chưa kích hoạt |
 | Preview rollback C122 | `dpl_4L4iJP2y8EvdsP5cS57vDYknk4iS` | `quan-ly-vay-ca-nhan-47uhkp66o-ngotuong2105.vercel.app` | Preview, Ready, Functions `sin1`, chưa kích hoạt |
 | Preview rollback C119 | `dpl_7R496718rvagozh2HVr4VJxSbtWc` | `quan-ly-vay-ca-nhan-66me5s2gb-ngotuong2105.vercel.app` | Preview, Ready, Functions `sin1` |
@@ -254,6 +281,8 @@ Chi tiết và giới hạn Auth từng origin: [release C121](docs/release-c121
 ## 4. Source và workspace
 
 - Repository chuẩn: `/Users/ngotuong/AppsScript/QuanLyVayCaNhan`, branch `main`.
+- Source ứng dụng C124: `2511ee960a745af40734be1f8eb6228164cbb44f` trên origin/main, Required CI
+  `46222500053` đạt đủ sáu job; phát hành hoàn tất. Hồ sơ chốt chỉ đổi tài liệu.
 - Source ứng dụng C121: `7cc61c8350c74155465c156f4b1f4d8cfec9485b` trên origin/main, Required CI
   `44685677028` đạt. Thay đổi chốt phát hành chỉ cập nhật hồ sơ, không đổi runtime đã kiểm thử.
 - Source ứng dụng C119: `effa212d64f010e23e4b3bbc576b63ae5aa5bbe5` trên `origin/main`, Required CI
@@ -283,14 +312,14 @@ Chi tiết và giới hạn Auth từng origin: [release C121](docs/release-c121
 
 ## 6. Điểm vào phiên mới
 
-1. Đọc `AGENTS.md`, tệp này và phần C124 trong roadmap.
+1. Đọc `AGENTS.md`, tệp này và phần C125 trong roadmap.
 2. Chạy `git status --short --branch` và `git log -1 --oneline`.
 3. Chỉ tiếp tục C100 khi OWNER cung cấp chuỗi số đo thiết bị theo acceptance đã duyệt.
 4. C116 đã hoàn tất; Supabase hiện có tên hiển thị `Tín Dụng`, ref/API URL và dữ liệu giữ nguyên.
 5. C119 đã hoàn tất cả stable Preview/Production và thao tác khoản vay được chỉ định, gồm offset
    nhắc 0 theo yêu cầu riêng. Không lặp lại thao tác hoặc tiếp tục rollout từ bằng chứng lịch sử.
-6. C121–C123 đã hoàn tất. Không lặp lại deploy/promote, migration hoặc probe thiết bị. Giữ C122
-   làm rollback. C124 đang `IN_PROGRESS` theo phê duyệt trực tiếp. C100 chỉ tiếp tục
+6. C121–C124 đã hoàn tất. Không lặp lại deploy/promote, migration hoặc probe thiết bị. Giữ C123
+   làm rollback gần nhất. C125 `AWAITING_APPROVAL`, chỉ bắt đầu sau phê duyệt rõ. C100 chỉ tiếp tục
    khi có chuỗi số đo thiết bị.
 
 Tài liệu kỹ thuật chính: [Domain](docs/DOMAIN_SPEC.md), [Financial Engine](docs/FINANCIAL_ENGINE.md),

@@ -99,7 +99,8 @@ không dùng lịch sử đó làm yêu cầu đang chờ.
 | C121 | Vá Next.js và phát hành bản sửa cảnh báo qua Preview/Production | `COMPLETED` |
 | C122 | Tăng độ tin cậy Push/badge iPhone và phân biệt gửi với xử lý trên thiết bị | `COMPLETED` |
 | C123 | Siết quyền bảng bất biến và idempotency dưới request đồng thời | `COMPLETED` |
-| C124 | Hardening Auth, session và Server Actions quản trị | `IN_PROGRESS` |
+| C124 | Hardening Auth, session và Server Actions quản trị | `COMPLETED` |
+| C125 | Tổng hợp ma trận audit và phần kiểm chứng còn thiếu sau C123–C124 | `AWAITING_APPROVAL` |
 
 ## 3. Checkpoint đã hoàn tất: C47
 
@@ -3291,14 +3292,28 @@ Phạm vi/acceptance đề xuất:
 
 ### C124 — Hardening Auth, session và Server Actions quản trị
 
-Trạng thái: `IN_PROGRESS` ngày 29/11/2026; OWNER đã phê duyệt trực tiếp. Đây là defense-in-depth
+Trạng thái: `COMPLETED` ngày 29/11/2026; OWNER đã phê duyệt trực tiếp. Đây là defense-in-depth
 kế tiếp sau C123; chưa có P0/P1 Auth mới được xác nhận. Inventory read-only Production đã hoàn tất;
 implementation local và toàn bộ gate đã đạt trước backup/rollout. Mật khẩu mới dùng policy 12–128,
 đổi mật khẩu bắt buộc reauth, Server Action body giới hạn 64 KiB và database từ chối quyền ứng dụng
 ngay khi profile chờ đổi mật khẩu/vô hiệu hóa kể cả session cũ. Gate: 149 unit, Auth 6/6, pgTAP
 664/31 tệp, full E2E `107 PASS / 18 SKIP / 0 FAIL`, lint/typecheck/build/db lint/CI validate/prod
-audit/Gitleaks phần thay đổi đều đạt. Chưa backup, áp remote hoặc deploy.
+audit/Gitleaks phần thay đổi đều đạt.
 [Báo cáo](security-c124/report.md).
+
+Tiến độ rollout: source `2511ee9` và Required CI `46222500053` đạt; backup
+`qlv-prod-20261129T042140Z` đạt. Migration C124 và đúng hai khóa Auth đã áp Production, parity/
+schema/lint/config diff hậu kiểm sạch. Root Preview gate đạt lại `107 PASS / 18 SKIP / 0 FAIL`;
+candidate `dpl_HRS543VmpULX4yh6KZN88mzgByHx` đúng Preview/Ready/sin1, public/CSP/connectivity/
+protected API/runtime pre-Auth đạt. OWNER đã xác nhận Auth smoke immutable và log hậu Auth sạch;
+root resume đạt lại `107 PASS / 18 SKIP / 0 FAIL` trong 27,6 phút, chuyển stable Preview rồi hậu
+kiểm đạt. Production candidate `dpl_DkfXoQXPgfSN91FUeTZK2QgLgKGF` đúng Production/Ready/sin1,
+public/CSP/connectivity/protected API/runtime pre-Auth đạt. OWNER xác nhận Auth smoke immutable;
+log hậu Auth sạch. Re-inspect candidate/rollback và CI đúng SHA đạt trước promote. Promote thành
+công; hai alias Production cùng trỏ C124, đúng target/Ready/sin1; public/CSP/connectivity/API và
+runtime hậu kiểm đạt. C123 giữ làm rollback. OWNER xác nhận Auth smoke alias chính; log hậu Auth
+không có level-error/HTTP 500, hai alias re-inspect vẫn đúng C124/Production/Ready. C124 đạt
+acceptance; hồ sơ chốt diff-check sạch, chỉ đổi tài liệu. C125 chờ duyệt, chưa triển khai.
 
 Phạm vi/acceptance đề xuất:
 
@@ -3320,6 +3335,24 @@ Phạm vi/acceptance đề xuất:
 6. Hoàn tất bằng báo cáo nêu rõ mục đã kiểm chứng, giới hạn còn lại và tác động tới tài khoản hiện
    hữu. Không gộp MFA/SSO, tạo tài khoản, đổi credential thật hoặc thay kiến trúc identity nếu chưa
    có phê duyệt mở rộng riêng.
+
+### C125 — Tổng hợp ma trận audit và phần kiểm chứng còn thiếu
+
+Trạng thái: `AWAITING_APPROVAL`. Đây là đề xuất chốt đối chiếu audit sau C123–C124, chưa được duyệt.
+
+Phạm vi/acceptance đề xuất:
+
+1. Đối chiếu yêu cầu audit frontend/backend ban đầu với source, kiểm thử và bằng chứng C113–C124;
+   dùng trạng thái hiện hành để xác định việc còn thiếu, không tiếp tục yêu cầu lịch sử đã hoàn tất.
+2. Lập ma trận login/quyền, nhập liệu/loading/error/offline/accessibility, Web Push/badge, RLS/RPC/
+   Server Actions, lãi/số dư/đảo/concurrency/idempotency, scheduler/Sheets, migration/backup/rollback.
+   Mỗi mục ghi rõ đã kiểm chứng bằng gì, giới hạn và phần cần xác minh; không coi checksum backup
+   là bằng chứng đã restore, headless là nghiệm thu thiết bị hoặc receipt là người dùng đã nhìn thấy.
+3. Với phát hiện còn hiệu lực, xếp P0–P3, dẫn file/dòng, bằng chứng, tác động và đề xuất checkpoint
+   khắc phục theo ưu tiên. C100 vẫn giữ acceptance số đo iPhone riêng.
+4. Chỉ đọc source và chạy kiểm thử local hiện hữu có liên quan với dữ liệu giả khi cần giải quyết
+   khoảng trống bằng chứng. Chỉ thay báo cáo/context/roadmap; không sửa runtime, migration, dữ liệu
+   thật, tài khoản, remote, deploy hoặc push trong C125. Kết thúc bằng diff-check và báo cáo để duyệt.
 
 ### C121 — Vá Next.js và phát hành sửa cảnh báo kết nối
 

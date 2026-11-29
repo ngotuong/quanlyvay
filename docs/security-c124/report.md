@@ -2,8 +2,8 @@
 
 Ngày bắt đầu: 29/11/2026
 
-Trạng thái: `IN_PROGRESS`; implementation và toàn bộ gate local đã đạt, rollout remote đang chờ
-Required CI/backup theo đúng thứ tự phát hành.
+Trạng thái: `COMPLETED` ngày 29/11/2026; implementation, gate local/CI, backup, database/Auth
+remote, stable Preview và Production đạt. OWNER xác nhận Auth trên immutable và alias chính.
 
 ## Kết quả local
 
@@ -91,11 +91,55 @@ dữ liệu. Nếu web/Auth config có sự cố, trả alias về C123 trước
 hạ minimum password/secure-change bằng một thay đổi cấu hình đã diff riêng. Không dùng `db reset`
 hoặc sửa Production trực tiếp.
 
-## Chưa kiểm chứng
+### Bằng chứng rollout hiện tại
 
-- Required CI trên commit C124, backup mới, migration/config Production và parity hậu kiểm.
-- Auth smoke trên immutable Preview, stable Preview, Production candidate và alias Production.
-- Runtime error/HTTP 500 sau mỗi lần chuyển alias.
+- Source `2511ee960a745af40734be1f8eb6228164cbb44f` đã push. Required CI `46222500053` đạt đủ
+  quality/build, workflow policy, dependency/full-history secret scan, hai shard tích hợp và gate
+  tổng hợp.
+- Backup `qlv-prod-20261129T042140Z`: 6 tệp mã hóa, checksum và SQL-shape đạt; migration snapshot
+  `20261128130000`. Retention chỉ dry-run, không xóa backup.
+- Dry-run remote chỉ liệt kê `20261128170000_c124_auth_hardening.sql`. Migration đã áp; history
+  remote khớp, db lint `public/private` sạch và schema dump độc lập có đủ `p.is_active` cùng
+  `not p.must_change_password`. Cảnh báo cache pg-delta thiếu CA xuất hiện sau commit; ba hậu kiểm
+  độc lập xác nhận transaction đã hoàn tất.
+- Config tối thiểu trước push chỉ có 2 `update` được khai báo và 9 `remote_only`. Push cập nhật đúng
+  `auth.minimum_password_length=12` và `auth.email.secure_password_change=true`; hậu kiểm có
+  `update=0`, 9 thuộc tính ngoài phạm vi giữ nguyên. Token chỉ được truyền trong biến môi trường của
+  tiến trình; không in hoặc ghi vào repository.
+- Root Preview gate đạt `107 PASS / 18 SKIP / 0 FAIL` trong 27,4 phút; upload guard 256 tệp.
+  Candidate `dpl_HRS543VmpULX4yh6KZN88mzgByHx`, immutable
+  `https://quan-ly-vay-ca-nhan-388q5vt64-ngotuong2105.vercel.app`, đúng project/Preview/Ready/
+  Functions `sin1`. Root/login/manifest/SW trả 200; Google Sync/notification runner trả 401;
+  connectivity 204/no-store; CSP có trên route động. Runtime pre-Auth không có level-error hoặc
+  HTTP 500. OWNER xác nhận Auth smoke trên immutable Preview; runtime hậu Auth sạch. Root resume
+  đạt `107 PASS / 18 SKIP / 0 FAIL` trong 27,6 phút và chuyển stable Preview sang đúng candidate.
+  Hậu kiểm alias đạt root/login/manifest/SW 200, hai API bảo vệ 401, connectivity 204/no-store,
+  CSP nonce xoay và runtime level-error/HTTP 500 bằng 0.
+- Production candidate `dpl_DkfXoQXPgfSN91FUeTZK2QgLgKGF`, immutable
+  `https://quan-ly-vay-ca-nhan-e2mre2ggh-ngotuong2105.vercel.app`, được tạo từ repository root
+  bằng `--prod --skip-domain`; upload guard 256 tệp. Candidate đúng project/Production/Ready/
+  Functions `sin1`; root/login/manifest/SW 200, hai API bảo vệ 401, connectivity 204/no-store,
+  CSP nonce xoay và không có `script-src 'unsafe-inline'`. Runtime pre-Auth không có level-error
+  hoặc HTTP 500. Hai alias Production vẫn trỏ rollback C123
+  `dpl_3d4kHuDVC6brikFPe2mV6pUewYqs`.
+- OWNER xác nhận Auth smoke immutable Production ngày 29/11/2026. Runtime hậu Auth không có
+  level-error/HTTP 500; Required CI được đọc lại và vẫn success trên đúng SHA `2511ee9`.
+  Candidate và rollback C123 đều được re-inspect Production/Ready/Functions `sin1`; project ID và
+  Root Directory khớp trước khi `vercel promote` exit 0.
+- Sau promote, `tindung.vercel.app` và `quan-ly-vay-ca-nhan-ngotuong2105.vercel.app` cùng trỏ
+  `dpl_DkfXoQXPgfSN91FUeTZK2QgLgKGF`. Trên từng alias: root/login/manifest/SW 200, hai API
+  bảo vệ 401, connectivity 204/marker/no-store/no-cookie, CSP nonce xoay/no script unsafe-inline.
+  Runtime hậu promote không có level-error/HTTP 500. Chưa cần rollback; C123 giữ nguyên.
+  Công cụ browser trả `Local browser access is unavailable for this chat`; OWNER đã kiểm trực tiếp
+  và xác nhận Auth alias chính ngày 29/11/2026. Log hậu Auth level-error/HTTP 500 bằng 0; hai alias
+  được re-inspect và vẫn đúng C124/Production/Ready. Không ghi dữ liệu QA vào tài khoản vận hành.
+  Hồ sơ hoàn tất chỉ đổi tài liệu; diff-check đạt. C125 ở trạng thái chờ duyệt, chưa triển khai.
+
+## Giới hạn kiểm chứng và rủi ro còn lại
+
+- Auth immutable và alias chính dựa trên xác nhận trực tiếp của OWNER; công cụ browser không khả
+  dụng nên không tuyên bố agent đã tự kiểm console. Alias mặc định đạt public/provenance/CSP/runtime,
+  chưa có Auth smoke riêng tại origin này; cùng deployment đã đạt Auth immutable và alias chính.
 - Không cố tình reset/vô hiệu hóa tài khoản thật; hành vi này được chứng minh bằng Supabase local với
   dữ liệu giả. Không có MFA/SSO, tạo tài khoản, đổi credential thật hoặc thay identity architecture
   trong phạm vi C124.
