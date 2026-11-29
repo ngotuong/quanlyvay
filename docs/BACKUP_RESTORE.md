@@ -113,16 +113,25 @@ node scripts/production-backup.mjs ensure  # tạo nếu tuổi >= 20 giờ
 node scripts/production-backup.mjs run     # tạo ngay
 ```
 
-Mỗi lần tạo gồm sáu dump schema/data của `public,private`, `auth` và `supabase_migrations`. SQL chỉ
-tồn tại trong bộ nhớ tiến trình trước khi được chuyển ngay cho AES-256-GCM; không tạo file SQL
-thuần. Chỉ sau khi cả GCM tag, SQL-shape gate, checksum, project ref và migration version đạt thì
-thư mục `.partial` mới được đổi tên thành backup hoàn chỉnh. Retention luôn là dry-run; không tự
-xóa candidate.
+Từ C128, entrypoint `production-backup.mjs` gọi `production-backup-v2.mjs`: mỗi lần tạo là **một**
+full dump gồm `auth`, `private`, `public`, `supabase_migrations` cùng snapshot, stream ngay vào
+AES-256-GCM. Metadata migration/rowCounts lấy từ COPY trong dump đã xác minh; manifest có
+`dumpLayout=SINGLE_PG_DUMP_V1`, một file `database-complete.sql.qlvbak`. Không tạo SQL plaintext
+trên đĩa. Chỉ publish partial sau GCM/SQL-shape/checksum/metadata đạt. Retention chỉ dry-run;
+backup sáu file cũ vẫn được reader xác minh riêng, không xóa hoặc chuyển đổi tại chỗ.
 
-Trong LaunchAgent, lệnh `supabase db dump` không truyền `--file`; SQL từ stdout mặc định được pipe
-trực tiếp sang tiến trình mã hóa với backpressure. Không dùng `/dev/stdout` làm giá trị `--file`
-vì Supabase CLI coi đó là đường dẫn xuất và từ chối thiết bị/FIFO dưới launchd. Luồng này không tạo
-tệp SQL thuần trên đĩa.
+Adapter lấy credential hiện hữu từ Supabase CLI `db dump --linked --dry-run` vào RAM; không chạy
+script shell do CLI sinh. Parser chỉ nhận đúng năm literal PG exports, đúng project và session
+port5432; giữ `--role=postgres` giống CLI khi dùng login role tạm. Token/AES key vẫn lấy Keychain,
+không in stderr có thể chứa secret. pg_dump17 dùng Docker image digest đã pin/cache, TLS
+`verify-full`, public Supabase CA trong `scripts/certs/supabase-prod-ca-2021.crt` mount read-only.
+CA không phải private key; fingerprint được kiểm trước dùng. Cơ chế verify-full theo
+[Supabase SSL enforcement](https://supabase.com/docs/guides/platform/ssl-enforcement).
+
+V2 không dùng `supabase db dump` để xuất SQL; CLI chỉ cung cấp cấu hình dry-run. Docker pg_dump
+được gọi trực tiếp với schema filters đầy đủ, không schema-only/data-only, không bỏ OWNER/ACL.
+Image phải có sẵn; `--pull=never` fail rõ nếu thiếu image. Verification SQL có giới hạn256MiB RAM.
+Lịch, wrapper và plist đã cài giữ nguyên; `ensure` chạy hằng giờ, tạo khi bản mới nhất đủ20giờ.
 
 LaunchAgent dùng template `scripts/com.ngotuong.quanlyvay.backup.plist`, ghi log vào
 `.backups/logs/` và hiển thị macOS notification nếu backup thất bại. Để rollback lịch, chạy
@@ -130,9 +139,16 @@ LaunchAgent dùng template `scripts/com.ngotuong.quanlyvay.backup.plist`, ghi lo
 xóa bản plist đã cài; việc này không xóa bất kỳ backup nào. Source template trong Git vẫn được giữ
 để cài lại và audit.
 
+Rollback C128 không cần gỡ lịch: đổi entrypoint `production-backup.mjs` sang import
+`./production-backup-legacy.mjs` sau khi xác minh job idle. Legacy giữ nguyên byte implementation
+trước rollout; không đổi key hoặc xóa recovery point mới/cũ. Sau rollback chạy `check`/`ensure`
+và hậu kiểm LaunchAgent. V2 có lock `.backups/.production-backup.lock`; nếu crash để lại lock,
+xác minh PID và không còn job sống trước khi dọn đúng pid file/thư mục lock. Không tự xóa lock
+của tiến trình khác và không xóa toàn bộ `.backups`.
+
 ## Restore rehearsal
 
-### Candidate C126 — một dump nhất quán, chỉ local
+### Engine C126, phát hành vận hành trong C128
 
 Engine `scripts/lib/consistent-backup.mjs` tạo **một** lần `pg_dump` full plain cho `auth`,
 `private`, `public`, `supabase_migrations` trong cùng snapshot PostgreSQL. Không chia schema/data
@@ -146,9 +162,10 @@ migration, GCM và checksum trước publish. Timeout hoặc subprocess lỗi ch
 không publish partial và không in stderr có thể chứa chi tiết kết nối. Verification giới hạn SQL
 256 MiB trong bộ nhớ; vượt giới hạn thì fail rõ, chưa tối ưu cho database lớn.
 
-**Trạng thái vận hành:** C126 chưa thay `production-backup.mjs`, `run-production-backup.sh` hoặc
-LaunchAgent đã cài. Lịch thật vẫn dùng layout sáu file cũ; C125-01 còn rủi ro vận hành đến khi có
-checkpoint rollout riêng. Không tự chuyển lịch sang candidate chỉ vì gate local đã đạt.
+**Trạng thái vận hành:** C128 đã chuyển entrypoint sau gate local và nghiệm thu backup/restore mới.
+Backup `qlv-prod-20261129T150311Z` ở migration `20261128170000` đạt; LaunchAgent hậu kiểm exit0,
+`not-due`, đúng layout mới. Wrapper/plist/interval và secret không đổi. C125-01 đã được xử lý trong
+luồng backup vận hành này; không diễn giải thành chứng nhận mọi backup lịch sử nhất quán.
 
 Chạy rehearsal synthetic đã có guard container/project, không gọi Production:
 
@@ -172,8 +189,22 @@ constraints/triggers nên rehearsal C126 không cần tắt trigger hoặc sửa
 toàn bộ ciphertext vào `/dev/null` trước restore; SQL chỉ ở memory/pipe, không ghi file plaintext.
 Checklist sáu file và cách hoãn trigger bên trên vẫn áp dụng cho backup cũ, không trộn hai layout.
 
-Kết quả và giới hạn: [báo cáo C126](backup-c126/report.md). Gate local không xác nhận backup thật,
-GoTrue login, trạng thái PITR hoặc RTO với dung lượng Production.
+Kết quả synthetic: [báo cáo C126](backup-c126/report.md). Bằng chứng backup thật/rollout và giới
+hạn: [báo cáo C128](backup-c128/report.md). Không nghiệm thu GoTrue login/PITR trong rehearsal.
+
+Rehearsal backup mới đã được phê duyệt, chỉ rõ backup ID:
+
+```text
+node scripts/rehearse-production-backup.mjs qlv-prod-YYYYMMDDTHHMMSSZ
+```
+
+Script yêu cầu manifest đúng project/layout, checksum/GCM/metadata đạt trước restore. Chỉ đưa SQL
+qua memory/pipe vào container nhãnC128 mới, networknone, PGDATA tmpfs, không mount volume/disk và
+không Docker logging; các điều kiện được inspect lại trước nạp data. Role platform/extension
+prerequisites được tạo trong DB mới. Sau kiểm rowCounts/migration/FK/Auth-profile reset gate/RLS/
+ACL/calculate_loan, dọn đúng container vừa tạo, giữ ciphertext nguồn. Không in tên/ID/số dư/
+password/hash tài khoản thật hoặc ghi plaintext vào report/log/Git. Đây không phải lệnh restore
+Production; mỗi lần dùng với backup thật vẫn phải nằm trong phạm vi checkpoint đã duyệt.
 
 Không restore thử vào Production. Dùng database local/temporary riêng và:
 

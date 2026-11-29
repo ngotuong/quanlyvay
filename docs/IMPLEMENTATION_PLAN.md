@@ -103,8 +103,8 @@ không dùng lịch sử đó làm yêu cầu đang chờ.
 | C125 | Tổng hợp ma trận audit và phần kiểm chứng còn thiếu sau C123–C124 | `COMPLETED` |
 | C126 | Backup snapshot nhất quán và restore rehearsal local với dữ liệu giả | `COMPLETED` |
 | C127 | Bảo toàn workbook khi reinstall và phát hiện tab thiếu trước unchanged | `COMPLETED` |
-| C128 | Adapter và rollout backup snapshot nhất quán C126 | `AWAITING_APPROVAL` |
-| C129 | Rollout Apps Script bảo toàn workbook và repair C127 | `NOT_STARTED` |
+| C128 | Adapter và rollout backup snapshot nhất quán C126 | `COMPLETED` |
+| C129 | Rollout Apps Script bảo toàn workbook và repair C127 | `AWAITING_APPROVAL` |
 
 ## 3. Checkpoint đã hoàn tất: C47
 
@@ -3416,7 +3416,17 @@ Phạm vi/acceptance đề xuất:
 
 ### C128 — Adapter và rollout backup nhất quán C126
 
-Trạng thái: `AWAITING_APPROVAL`. Đây là checkpoint vận hành riêng, chưa được duyệt.
+Trạng thái: `COMPLETED` ngày 29/11/2026. OWNER đã phê duyệt trực tiếp checkpoint vận hành này.
+
+Kết quả: [báo cáo C128](backup-c128/report.md). Adapter reuse Keychain/CLI literal exports,
+rolepostgres và TLSverify-full/CA pin; entrypoint v2 đã phát hành, wrapper/plist/lịch/secret không
+đổi. Backup `qlv-prod-20261129T150311Z` migrationC124 một ciphertext đạt GCM/SQL/checksum/metadata/
+RPO; reader vẫn đọc6file cũ. Restore thật offline/tmpfs/lognone đạt rowCounts/FK/Auth-profile/
+RLS/ACL/calculation/invariant, 197/233ms. Lượt dump đầu thiếu role đã fail/rollback trước sửa;
+gate cuối lint/typecheck/172unit và syntheticrehearsal đạt trước chuyển lại. Check/ensure đạt,
+LaunchAgent runs4→5 exit0/not-due/layout mới. Legacy byte-identical giữ rollback, backup cũ không
+xóa, container rehearsal đã dọn. Không push/deploy/migration/mutation Production/Google.
+C129 chờ duyệt; không tiếp tục checkpoint tiếp theo.
 
 Phạm vi/acceptance đề xuất:
 
@@ -3440,12 +3450,23 @@ Phạm vi/acceptance đề xuất:
 
 ### C129 — Rollout Google Sync C127
 
-Trạng thái: `NOT_STARTED`; chỉ là đề xuất sau backup rollout, không được tự thực hiện.
+Trạng thái: `AWAITING_APPROVAL`; đề xuất sau backup rollout, không được tự thực hiện.
 
-Phạm vi dự kiến: kiểm đúng Apps Script/workbook/trigger và revision hiện hữu, giữ bản rollback và
-bản đối chiếu trước rollout; đẩy gói C127 sau gate, full canonical sync/đối chiếu metadata, nghiệm
-thu trigger/snapshot và rollback khi lỗi. Không ghi ngược Supabase, không tạo/xóa tài nguyên Google
-ngoài đích đã xác minh. Acceptance chi tiết cần được chốt khi xin duyệt checkpoint.
+Phạm vi/acceptance đề xuất:
+
+1. Preflight read-only đúng tài khoản/Apps Script/workbook/folder/trigger hiện hữu và revision đang
+   phục vụ; đối chiếu với contract/source C127. Dừng nếu không xác minh được đích, lệch dữ liệu hoặc
+   cần tài nguyên/quyền mới ngoài phạm vi. Nếu cần đăng nhập thủ công thì OWNER thực hiện.
+2. Giữ source revision rollback và bản sao đối chiếu trong đích backup đã xác minh trước full sync;
+   không purge/xóa snapshot cũ. Không đưa Script Properties/secret hoặc rowdata thật vào Git/log.
+3. Chạy unit/lint/typecheck/build Sync và diff-check phù hợp, rồi clasp push đúng project hiện hữu;
+   không tạo project, Sheet hoặc folder mới ngoài bản sao rollback tại folder hiện hữu đã xác minh.
+4. Chạy installer C127 bảo toàn dữ liệu khi cần, full canonical sync và kiểm metadata đủ13dataset,
+   timezone/header, cursor/LAST_SYNC_AT/state, trigger và snapshot eligibility. Đối chiếu read-only
+   trước/sau theo contract; không xóa tab hoặc tạo dữ liệu giả trên workbook vận hành để thử lỗi.
+   Hậu kiểm không đạt thì rollback source đã giữ, bảo toàn dữ liệu/backup và báo sai lệch.
+5. Không ghi ngược Supabase, đổi secret/IAM, Vercel deploy, migration, Git push hay xóa tài nguyên.
+   Cập nhật report/context/roadmap; dừng sau hoàn tất, không gộp C100 số đo iPhone.
 
 ### C121 — Vá Next.js và phát hành sửa cảnh báo kết nối
 

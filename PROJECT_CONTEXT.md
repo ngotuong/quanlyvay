@@ -1,12 +1,12 @@
 ---
 project: QuanLyVayCaNhan
-roadmap_version: 1.0.407
+roadmap_version: 1.0.409
 last_updated: 2026-11-29
 timezone: Asia/Ho_Chi_Minh
-current_checkpoint: C128
+current_checkpoint: C129
 current_status: AWAITING_APPROVAL
-last_completed_checkpoint: C127
-next_checkpoint: C128
+last_completed_checkpoint: C128
+next_checkpoint: C129
 ---
 
 # Project Context
@@ -134,9 +134,24 @@ trong các thư mục `docs/*-cXX` và `docs/release-cXX`.
   Không đổi web/DB/Auth, không gọi clasp/remote, ghi Sheet thật, đổi trigger vận hành, push/deploy.
   Structural check không phát hiện xóa/sửa riêng hàng/ô, ScriptLock không khóa chỉnh tay. Hai lỗi
   Sync chỉ được sửa local, còn rủi ro vận hành tới rollout. [Báo cáo C127](docs/sync-c127/report.md).
-- C128 `AWAITING_APPROVAL`: đề xuất adapter/rollout backup C126 với secret hiện hữu, full backup
-  mới và restore rehearsal có kiểm soát, bảo toàn lịch/backup cũ và rollback. C129 rollout Apps
-  Script C127 `NOT_STARTED`; chưa triển khai checkpoint vận hành nào. C100 giữ số đo iPhone.
+- C128 `COMPLETED` ngày 29/11/2026 theo phê duyệt trực tiếp: entrypoint backup hiện dùng engine
+  một snapshot, adapter dry-run CLI chỉ parse literal PG exports đúng ref/session, giữ rolepostgres
+  của CLI và TLSverify-full/CA public đã pin. Secret, wrapper/plist/interval không đổi. Backup
+  `qlv-prod-20261129T150311Z` migration `20261128170000`, một ciphertext, GCM/SQL/checksum/metadata/
+  RPO đạt; backup cũ giữ nguyên, reader mới vẫn xác minh layout6file. Lượt candidate đầu thiếu
+  role CLI đã fail trước publish; entrypoint trả legacy rồi sửa/test lại. Sau gate cuối và restore
+  thật đạt mới chuyển lại v2. Legacy giữ nguyên byte để rollback, chưa cần kích hoạt sau chuyển cuối.
+  Restore backup mới vào container networknone/tmpfs/lognone đạt mọi rowcount/migration/FK,
+  profile resetgate/RLS/ACL, transaction invariant và calculation smoke toàn bộ khoản; restore
+  197/233ms, lượt cuối tổng4906ms. Container/tmpfs đã dọn, ciphertext nguồn còn nguyên; không in/
+  commit dữ liệu tài chính hoặc credential thật. Gate lint/typecheck/172unit, syntheticrehearsal,
+  syntax/diff-check đạt. `check`/`ensure` đạt; LaunchAgent kickstart thật runs4→5, exit0/not-due,
+  đúng layout mới và không còn lock. Không remote mutation/migration/deploy/push/Google. C125-01
+  đã khắc phục trong luồng backup mới; PITR/off-machine/GoTrue restore login chưa kiểm. Không còn
+  blocker C128. [Báo cáo C128](docs/backup-c128/report.md).
+- C129 `AWAITING_APPROVAL`: rollout Apps Script C127, preflight đúng project/workbook/trigger,
+  giữ rollback/đối chiếu rồi push gói, full canonical sync và hậu kiểm. Chưa triển khai. C100 giữ
+  chuỗi số đo iPhone riêng.
 - C121 `COMPLETED` ngày 20/11/2026: OWNER đã phê duyệt trực tiếp vá Next.js và phát hành C120 qua Preview rồi
   Production, gồm push/CI, full gate, authenticated/runtime smoke và rollback. Không migration hoặc
   đổi dữ liệu nghiệp vụ. Next.js/eslint-config-next 16.4.6 đã cài, port nguyên patch C76 và pin
@@ -256,11 +271,11 @@ trong các thư mục `docs/*-cXX` và `docs/release-cXX`.
   hay acceptance còn thiếu của C100.
 - C112 `COMPLETED` ngày 22/10/2026: giao diện C111 cùng nền loading C107 đã được phát hành. OWNER
   đã kiểm cả hai Production alias; Dashboard, Khoản vay, Đối tác và Thông báo đều Auth HTTP 200.
-- C101–C127 đều `COMPLETED` (C126–C127 chỉ local); C100 đang `IN_PROGRESS`. Chi tiết acceptance, test
+- C101–C128 đều `COMPLETED` (C127 Sync còn local, C126 backup đã rollout trong C128); C100 đang `IN_PROGRESS`. Chi tiết acceptance, test
   và deployment được giữ trong roadmap và báo cáo phát hành tương ứng.
 - C100 chỉ còn chuỗi số đo thiết bị theo acceptance đã duyệt. C120–C124 đã hoàn tất theo phê duyệt
-  trực tiếp của OWNER. C125 đã chốt báo cáo; C126 có candidate local, chưa rollout vận hành.
-  C127 có source local đã đạt gate, chưa rollout Sync. C128 chờ duyệt, C129 chưa bắt đầu.
+  trực tiếp của OWNER. C126 backup đã rollout/nghiệm thu trong C128; C127 có source local đã đạt
+  gate, chưa rollout Sync. C129 chờ phê duyệt; không tự gọi clasp/Google từ trạng thái lịch sử.
 
 ## 2. C100 — Công việc còn lại
 
@@ -343,15 +358,15 @@ Chi tiết và giới hạn Auth từng origin: [release C121](docs/release-c121
 
 ## 6. Điểm vào phiên mới
 
-1. Đọc `AGENTS.md`, tệp này và phần C128 trong roadmap; C125–C127 report là bằng chứng local.
+1. Đọc `AGENTS.md`, tệp này và phần C129 trong roadmap; C125–C128 report là bằng chứng đối chiếu.
 2. Chạy `git status --short --branch` và `git log -1 --oneline`.
 3. Chỉ tiếp tục C100 khi OWNER cung cấp chuỗi số đo thiết bị theo acceptance đã duyệt.
 4. C116 đã hoàn tất; Supabase hiện có tên hiển thị `Tín Dụng`, ref/API URL và dữ liệu giữ nguyên.
 5. C119 đã hoàn tất cả stable Preview/Production và thao tác khoản vay được chỉ định, gồm offset
    nhắc 0 theo yêu cầu riêng. Không lặp lại thao tác hoặc tiếp tục rollout từ bằng chứng lịch sử.
 6. C121–C124 đã hoàn tất. Không lặp lại deploy/promote, migration hoặc probe thiết bị. Giữ C123
-   làm rollback gần nhất. C126–C127 đã hoàn tất local; C128 `AWAITING_APPROVAL`. Không đổi entrypoint
-   backup thật, Apps Script hoặc lịch đã cài từ kết quả local. C100 chỉ tiếp tục
+   làm rollback gần nhất. C128 đã hoàn tất backup vận hành; không tạo/restore backup lặp từ báo cáo.
+   C129 `AWAITING_APPROVAL`, không gọi clasp/Google trước phê duyệt. C100 chỉ tiếp tục
    khi có chuỗi số đo thiết bị.
 
 Tài liệu kỹ thuật chính: [Domain](docs/DOMAIN_SPEC.md), [Financial Engine](docs/FINANCIAL_ENGINE.md),

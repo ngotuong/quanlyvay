@@ -63,7 +63,7 @@ async function stop(child) {
   await closed;
 }
 
-async function readVerifiedSql(ciphertext, key, timeoutMs) {
+export async function readVerifiedSql(ciphertext, key, timeoutMs = 120000) {
   const child = spawn(process.execPath, [cryptoScript, "decrypt", ciphertext, "-"], {
     env: { ...process.env, QLV_BACKUP_KEY_BASE64: key }, stdio: ["ignore", "pipe", "pipe"],
   });
@@ -83,11 +83,11 @@ async function readVerifiedSql(ciphertext, key, timeoutMs) {
   } finally { clearTimeout(timer); await stop(child); }
 }
 
-// Candidate engine only. The installed production entrypoint does not import it yet.
+// Single-snapshot engine used by the C128 production entrypoint and local rehearsals.
 // Caller supplies a trusted pg_dump transport (native executable or guarded docker exec).
 export async function createConsistentBackup({ directory, backupId, projectRef, key,
   transport, timeoutMs = 120000, onDumpChunk }) {
-  if (!/^qlv-[a-z0-9-]+$/.test(backupId)) throw new Error("Invalid backup ID");
+  if (!/^qlv-[a-zA-Z0-9-]+$/.test(backupId)) throw new Error("Invalid backup ID");
   if (Buffer.from(key ?? "", "base64").length !== 32) throw new Error("Invalid backup encryption key");
   const createdAt = new Date().toISOString();
   const partial = resolve(directory, `.${backupId}.partial`);

@@ -1,0 +1,31 @@
+{
+  "checkpoint": "C128",
+  "date": "2026-11-29",
+  "backupId": "qlv-prod-20261129T150311Z",
+  "migrationVersion": "20261128170000",
+  "layout": "SINGLE_PG_DUMP_V1",
+  "ciphertextFiles": 1,
+  "tlsVerification": "verify-full",
+  "newSecretsOrGrants": false,
+  "restoreRuns": [
+    { "restoreMs": 197, "totalMs": 4992, "result": "PASS" },
+    { "restoreMs": 233, "totalMs": 4906, "result": "PASS" }
+  ],
+  "restoreChecks": {
+    "gcmAndSnapshotMetadata": "PASS",
+    "allDumpRowCounts": "PASS",
+    "authAndPublicForeignKeys": "PASS",
+    "authProfileResetGate": "PASS",
+    "rlsAndAcl": "PASS",
+    "allLoanCalculationSmoke": "PASS",
+    "positiveTransactionAmounts": "PASS",
+    "offlineTmpfsContainerCleanup": "PASS"
+  },
+  "launchAgent": { "loaded": true, "runsBefore": 4, "runsAfter": 5, "lastExitCode": 0, "action": "not-due", "layout": "SINGLE_PG_DUMP_V1" },
+  "gates": { "lint": "PASS", "typecheck": "PASS", "unit": 172, "syntheticRehearsal": "PASS", "syntax": "PASS", "diffCheck": "PASS" },
+  "productionDataMutated": false,
+  "oldBackupsDeleted": false,
+  "operationalWrapperOrPlistChanged": false,
+  "privateFinancialDataInReport": false,
+  "gitPushOrVercelDeployment": false
+}
