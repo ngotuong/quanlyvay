@@ -1,12 +1,12 @@
 ---
 project: QuanLyVayCaNhan
-roadmap_version: 1.0.409
-last_updated: 2026-11-29
+roadmap_version: 1.0.411
+last_updated: 2026-11-30
 timezone: Asia/Ho_Chi_Minh
-current_checkpoint: C129
+current_checkpoint: C130
 current_status: AWAITING_APPROVAL
-last_completed_checkpoint: C128
-next_checkpoint: C129
+last_completed_checkpoint: C129
+next_checkpoint: C130
 ---
 
 # Project Context
@@ -149,9 +149,23 @@ trong các thư mục `docs/*-cXX` và `docs/release-cXX`.
   đúng layout mới và không còn lock. Không remote mutation/migration/deploy/push/Google. C125-01
   đã khắc phục trong luồng backup mới; PITR/off-machine/GoTrue restore login chưa kiểm. Không còn
   blocker C128. [Báo cáo C128](docs/backup-c128/report.md).
-- C129 `AWAITING_APPROVAL`: rollout Apps Script C127, preflight đúng project/workbook/trigger,
-  giữ rollback/đối chiếu rồi push gói, full canonical sync và hậu kiểm. Chưa triển khai. C100 giữ
-  chuỗi số đo iPhone riêng.
+- C129 `COMPLETED` ngày 30/11/2026 theo phê duyệt trực tiếp: Chrome hiện hữu là chủ sở hữu đúng
+  Apps Script/workbook; yêu cầu đăng nhập lại vì khác email clasp đã được đính chính. Execution
+  API403 được tránh bằng editor hiện hữu, không đổi quyền/GCP. Source rollback đã giữ ignored;
+  bản sao `QLV_C129_PreRollout_2026-11-30` tại folder cấu hình khớp14/14tab trước rollout.
+  Push4file lúc14:07:06, readback byte khớp dist4/4. Full sync14:07:49–14:08:38 đạt,13/13dataset
+  giữ nguyên chính xác giá trị/header/count; cursor `e44d345ab2898e6ddf0272fdb9f41caf`,
+  LAST_SYNC_AT `2026-11-30T07:08:37.163Z`, stateCOMPLETED. Incremental14:11:53–14:11:58 đạt;
+  mốc mới `2026-11-30T07:11:57.982Z`,14/14tab không đổi. Hai trigger HEAD giữ nguyên lịch sync
+  mỗi giờ/snapshotChủ nhật02–03hGMT+7,0% lỗi; snapshot đủ điều kiện nhưng không chạy retention.
+  Gate Sync30/30, typecheck/build Sync, lint và diff-check đạt. Không installer/đổi trigger,
+  Supabase writeback, migration, Vercel deploy hoặc Git push. Không còn blocker rollout.
+  [Báo cáo C129](docs/sync-c129/report.md).
+- C130 `AWAITING_APPROVAL`: một lần đọc UI khi chuyển trang chưa xong đã trả hai giá trị Script
+  Properties secret vào lịch sử công cụ hội thoại. Không lưu giá trị vào tệp/Git; chưa có bằng
+  chứng công khai/sử dụng trái phép. Đề xuất xoay SYNC_API_SECRET đồng bộ Vercel/Apps Script và
+  đánh giá thu hồi/xoay protection bypass liên quan, với nghiệm thu/rollback bảo toàn vận hành.
+  C129 cấm đổi secret nên chưa thực hiện C130. C100 giữ chuỗi số đo iPhone riêng.
 - C121 `COMPLETED` ngày 20/11/2026: OWNER đã phê duyệt trực tiếp vá Next.js và phát hành C120 qua Preview rồi
   Production, gồm push/CI, full gate, authenticated/runtime smoke và rollback. Không migration hoặc
   đổi dữ liệu nghiệp vụ. Next.js/eslint-config-next 16.4.6 đã cài, port nguyên patch C76 và pin
@@ -271,11 +285,11 @@ trong các thư mục `docs/*-cXX` và `docs/release-cXX`.
   hay acceptance còn thiếu của C100.
 - C112 `COMPLETED` ngày 22/10/2026: giao diện C111 cùng nền loading C107 đã được phát hành. OWNER
   đã kiểm cả hai Production alias; Dashboard, Khoản vay, Đối tác và Thông báo đều Auth HTTP 200.
-- C101–C128 đều `COMPLETED` (C127 Sync còn local, C126 backup đã rollout trong C128); C100 đang `IN_PROGRESS`. Chi tiết acceptance, test
+- C101–C129 đều `COMPLETED` (C127 Sync đã rollout trong C129, C126 backup trong C128); C100 đang `IN_PROGRESS`. Chi tiết acceptance, test
   và deployment được giữ trong roadmap và báo cáo phát hành tương ứng.
 - C100 chỉ còn chuỗi số đo thiết bị theo acceptance đã duyệt. C120–C124 đã hoàn tất theo phê duyệt
-  trực tiếp của OWNER. C126 backup đã rollout/nghiệm thu trong C128; C127 có source local đã đạt
-  gate, chưa rollout Sync. C129 chờ phê duyệt; không tự gọi clasp/Google từ trạng thái lịch sử.
+  trực tiếp của OWNER. C126 backup đã rollout/nghiệm thu trong C128; C127 Sync đã rollout/nghiệm
+  thu trong C129. C130 chờ duyệt riêng, không tự đổi secret hoặc deploy.
 
 ## 2. C100 — Công việc còn lại
 
@@ -358,7 +372,7 @@ Chi tiết và giới hạn Auth từng origin: [release C121](docs/release-c121
 
 ## 6. Điểm vào phiên mới
 
-1. Đọc `AGENTS.md`, tệp này và phần C129 trong roadmap; C125–C128 report là bằng chứng đối chiếu.
+1. Đọc `AGENTS.md`, tệp này và phần C130 trong roadmap; C125–C129 report là bằng chứng đối chiếu.
 2. Chạy `git status --short --branch` và `git log -1 --oneline`.
 3. Chỉ tiếp tục C100 khi OWNER cung cấp chuỗi số đo thiết bị theo acceptance đã duyệt.
 4. C116 đã hoàn tất; Supabase hiện có tên hiển thị `Tín Dụng`, ref/API URL và dữ liệu giữ nguyên.
@@ -366,7 +380,10 @@ Chi tiết và giới hạn Auth từng origin: [release C121](docs/release-c121
    nhắc 0 theo yêu cầu riêng. Không lặp lại thao tác hoặc tiếp tục rollout từ bằng chứng lịch sử.
 6. C121–C124 đã hoàn tất. Không lặp lại deploy/promote, migration hoặc probe thiết bị. Giữ C123
    làm rollback gần nhất. C128 đã hoàn tất backup vận hành; không tạo/restore backup lặp từ báo cáo.
-   C129 `AWAITING_APPROVAL`, không gọi clasp/Google trước phê duyệt. C100 chỉ tiếp tục
+   C129 đã hoàn tất, không push/sync/rollback lặp từ lịch sử. C130 `AWAITING_APPROVAL`, chưa được
+   phép đổi secret/quyền hoặc phát hành. Không chạy installer cũ hoặc snapshot có retention để
+   thử quyền. Phiên Chrome hiện hữu đã xác minh chủ sở hữu, không mặc định yêu cầu đăng nhập lại.
+   C100 chỉ tiếp tục
    khi có chuỗi số đo thiết bị.
 
 Tài liệu kỹ thuật chính: [Domain](docs/DOMAIN_SPEC.md), [Financial Engine](docs/FINANCIAL_ENGINE.md),

@@ -104,7 +104,8 @@ không dùng lịch sử đó làm yêu cầu đang chờ.
 | C126 | Backup snapshot nhất quán và restore rehearsal local với dữ liệu giả | `COMPLETED` |
 | C127 | Bảo toàn workbook khi reinstall và phát hiện tab thiếu trước unchanged | `COMPLETED` |
 | C128 | Adapter và rollout backup snapshot nhất quán C126 | `COMPLETED` |
-| C129 | Rollout Apps Script bảo toàn workbook và repair C127 | `AWAITING_APPROVAL` |
+| C129 | Rollout Apps Script bảo toàn workbook và repair C127 | `COMPLETED` |
+| C130 | Xoay secret Sync và xử lý protection bypass đã hiển thị | `AWAITING_APPROVAL` |
 
 ## 3. Checkpoint đã hoàn tất: C47
 
@@ -3450,7 +3451,17 @@ Phạm vi/acceptance đề xuất:
 
 ### C129 — Rollout Google Sync C127
 
-Trạng thái: `AWAITING_APPROVAL`; đề xuất sau backup rollout, không được tự thực hiện.
+Trạng thái: `COMPLETED` ngày30/11/2026; OWNER đã phê duyệt trực tiếp checkpoint này.
+
+Preflight read-only đã xác minh project/bound workbook/revision v6. Hai hồ sơ clasp hiện hữu
+thiếu scope thực thi/Sheets và trả403 khi gọi status. Đã đính chính blocker đăng nhập: Chrome
+hiện hữu là chủ sở hữu đúng project/workbook và cả hai trigger; folder backup khớp cấu hình/Drive.
+Đã push4file/readback4/4, full canonical sync thành công14:08:38;13/13dataset/header/count giữ
+nguyên chính xác. Incremental14:11:58 thành công,14/14tab không đổi, mốc thành công tiến lên,
+cursor/state đúng. Giữ rollback source/bản sao workbook; hai trigger/lịch giữ nguyên. Gate
+Sync30/30,typecheck/build Sync,lint,diff-check đạt. Không installer/retention/đổi quyền hoặc secret.
+Một lần UI navigation trả màn hình cũ có secret vào lịch sử công cụ; đề xuất C130 riêng.
+Chi tiết và điểm tiếp tục: [báo cáo C129](sync-c129/report.md).
 
 Phạm vi/acceptance đề xuất:
 
@@ -3467,6 +3478,39 @@ Phạm vi/acceptance đề xuất:
    Hậu kiểm không đạt thì rollback source đã giữ, bảo toàn dữ liệu/backup và báo sai lệch.
 5. Không ghi ngược Supabase, đổi secret/IAM, Vercel deploy, migration, Git push hay xóa tài nguyên.
    Cập nhật report/context/roadmap; dừng sau hoàn tất, không gộp C100 số đo iPhone.
+
+### C130 — Xoay secret Sync và xử lý protection bypass đã hiển thị
+
+Trạng thái: `AWAITING_APPROVAL` ngày30/11/2026. Chưa được phép thực hiện.
+
+Lý do: trong C129, công cụ UI một lần trả Settings cũ chứa `SYNC_API_SECRET` và
+`VERCEL_PROTECTION_BYPASS_SECRET` vào lịch sử hội thoại. Chưa có bằng chứng công khai hoặc truy
+cập trái phép; không lưu giá trị vào Git/tệp. C129 cấm đổi secret nên tách checkpoint này.
+
+Phạm vi/acceptance đề xuất:
+
+1. Preflight read-only đúng Vercel project/môi trường, Apps Script/workbook, bản đang phục vụ và
+   nơi tham chiếu hai loại secret. Chỉ trả metadata/boolean; không đọc toàn bộ UI Settings hoặc
+   in giá trị credential, request headers, environment dump. Giữ baseline smoke và rollback.
+2. Tạo secret Sync mới bằng nguồn ngẫu nhiên an toàn, cập nhật Vercel/Apps Script đồng bộ qua
+   kho secret; chỉ giữ trong RAM hoặc kho secret tương ứng. Xác định protection bypass đã hiển
+   thị thuộc tài nguyên nào rồi xoay/thu hồi đúng token liên quan, gỡ cấu hình Apps Script lỗi
+   thời nếu không còn cần. Không tắt Deployment Protection hoặc giảm quyền bảo vệ để xử lý.
+3. Nếu env cần deployment mới để có hiệu lực: chuẩn bị source chỉ gồm thay đổi đã hoàn tất,
+   không vô tình gộp checkpoint khác; lint/typecheck/unit/build/E2E và root `pnpm deploy:preview`
+   theo mục4.1. Nghiệm thu immutable trước alias, Production candidate/smoke trước promote,
+   hậu kiểm alias/runtime; chỉ Git push khi cần cho chính rollout này và ghi rõ SHA/CI.
+4. Kiểm secret mới gọi export thành công; secret Sync cũ bị401 sau chuyển môi trường tương ứng,
+   không ghi response tài chính vào log. Apps Script full/incremental, cursor/state/mốc và
+   dữ liệu đối chiếu đúng; trigger giữ nguyên, không purge snapshot. Xác minh bypass cũ bị thu
+   hồi hoặc chứng minh đã không còn hiệu lực, không kiểm bằng cách công khai credential.
+5. Rollback phối hợp source/config nếu hậu kiểm thất bại; không để Vercel và Apps Script dùng
+   secret lệch nhau. Không coi promote deployment chứa secret cũ là rollback an toàn sau thu
+   hồi: phải dùng cấu hình secret hiện hành đã phối hợp. Không đổi Supabase key/Auth/schema,
+   dữ liệu nghiệp vụ, Google resource/sharing/IAM hoặc tài khoản ngoài phạm vi.
+6. Gate tài liệu/secret-scan thay đổi, ghi bằng chứng metadata và giới hạn; cập nhật context/
+   roadmap, dừng sau hoàn tất. OWNER tự xử lý đăng nhập/CAPTCHA hoặc xác nhận tại thời điểm mà
+   công cụ yêu cầu; không cần duyệt lại các thao tác rõ trong checkpoint sau khi C130 được duyệt.
 
 ### C121 — Vá Next.js và phát hành sửa cảnh báo kết nối
 
