@@ -27,7 +27,8 @@ test.beforeAll(async () => {
   expect((await admin.from("profiles").update({ must_change_password: false }).eq("user_id", signed.data.user!.id)).error).toBeNull();
   const cp = await owner.rpc("create_counterparty", { p_name: "C92 Minh An", p_notes: "Dữ liệu giả C96" }); expect(cp.error).toBeNull();
   for (const [name, direction, term] of [["C92 Vốn kinh doanh Minh An", "LENDING", null], ["C96 Khoản đi vay giả", "BORROWING", null], ["C96 Gốc quá hạn giả", "LENDING", 10]] as const) {
-    const loan = await owner.rpc("create_loan_v3", { p_counterparty_id: cp.data, p_name: name, p_direction: direction, p_original_principal_vnd: "1284500000", p_disbursement_date: daysBefore(28), p_term_days: term, p_interest_cycle_days: 30, p_initial_period_rate_percent: 3, p_interest_reminder_offset_days: 0, p_idempotency_key: randomUUID(), p_notes: "Dữ liệu giả" }); expect(loan.error).toBeNull();
+    // End the inclusive 30-day period today, so the task remains in the current month's calendar.
+    const loan = await owner.rpc("create_loan_v3", { p_counterparty_id: cp.data, p_name: name, p_direction: direction, p_original_principal_vnd: "1284500000", p_disbursement_date: daysBefore(29), p_term_days: term, p_interest_cycle_days: 30, p_initial_period_rate_percent: 3, p_interest_reminder_offset_days: 0, p_idempotency_key: randomUUID(), p_notes: "Dữ liệu giả" }); expect(loan.error).toBeNull();
     if (term) overdue = loan.data; else if (direction === "LENDING") lending = loan.data; else borrowing = loan.data;
   }
   const viewer = await admin.auth.admin.createUser({ email: "c96_viewer@auth.local", password, email_confirm: true, user_metadata: { provisioned_by_app: "true", username: "c96_viewer", display_name: "C96 Chỉ xem giả", app_role: "VIEWER" } }); expect(viewer.error).toBeNull(); viewerId = viewer.data.user!.id;

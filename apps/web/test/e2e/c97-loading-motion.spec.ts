@@ -22,7 +22,8 @@ test.beforeAll(async () => {
   const signed = await owner.auth.signInWithPassword({ email: "c6_owner_e2e@auth.local", password }); expect(signed.error).toBeNull();
   expect((await admin.from("profiles").update({ must_change_password: false }).eq("user_id", signed.data.user!.id)).error).toBeNull();
   const cp = await owner.rpc("create_counterparty", { p_name: "C97 Đối tác giả", p_notes: "Dữ liệu giả loading/motion" }); expect(cp.error).toBeNull();
-  const date = new Date(todayInVietnam() + "T00:00:00Z"); date.setUTCDate(date.getUTCDate() - 28);
+  // Keep the inclusive 30-day period's closing date in today's calendar month.
+  const date = new Date(todayInVietnam() + "T00:00:00Z"); date.setUTCDate(date.getUTCDate() - 29);
   const created = await owner.rpc("create_loan_v3", { p_counterparty_id: cp.data, p_name: "C97 Khoản giả", p_direction: "LENDING", p_original_principal_vnd: "1284500000", p_disbursement_date: date.toISOString().slice(0,10), p_term_days: null, p_interest_cycle_days: 30, p_initial_period_rate_percent: 3, p_interest_reminder_offset_days: 0, p_idempotency_key: randomUUID(), p_notes: "Dữ liệu giả" }); expect(created.error).toBeNull(); loan = created.data;
   mkdirSync(out, { recursive: true });
 });

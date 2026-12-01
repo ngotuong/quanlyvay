@@ -1,0 +1,1027 @@
+{
+  "checkpoint": "C130",
+  "status": "COMPLETED",
+  "date": "2026-11-30",
+  "source": "eed6fb0",
+  "baselineDeployments": [
+    {
+      "alias": "tindung.vercel.app",
+      "id": "dpl_DkfXoQXPgfSN91FUeTZK2QgLgKGF",
+      "url": "quan-ly-vay-ca-nhan-e2mre2ggh-ngotuong2105.vercel.app",
+      "target": "production",
+      "state": "READY",
+      "name": "quan-ly-vay-ca-nhan",
+      "functionsAllIncludeSin1": true
+    },
+    {
+      "alias": "tindung-preview.vercel.app",
+      "id": "dpl_HRS543VmpULX4yh6KZN88mzgByHx",
+      "url": "quan-ly-vay-ca-nhan-388q5vt64-ngotuong2105.vercel.app",
+      "target": "preview",
+      "state": "READY",
+      "name": "quan-ly-vay-ca-nhan",
+      "functionsAllIncludeSin1": true
+    },
+    {
+      "alias": "quan-ly-vay-ca-nhan-ngotuong2105.vercel.app",
+      "id": "dpl_DkfXoQXPgfSN91FUeTZK2QgLgKGF",
+      "url": "quan-ly-vay-ca-nhan-e2mre2ggh-ngotuong2105.vercel.app",
+      "target": "production",
+      "state": "READY",
+      "name": "quan-ly-vay-ca-nhan",
+      "functionsAllIncludeSin1": true
+    }
+  ],
+  "productionEnvironment": {
+    "id": "yWXkyiYCNiQMS7S8",
+    "type": "sensitive",
+    "updatedAt": 1796027673862
+  },
+  "previewEnvironmentUnchanged": true,
+  "previewUsesExposedSecret": false,
+  "bypassMatchedProject": true,
+  "bypassRevoked": true,
+  "appsScriptCredentialUpdated": true,
+  "staged": true,
+  "aliasesChanged": true,
+  "credentialsInFiles": false,
+  "gates": {
+    "lint": "PASS",
+    "typecheck": "PASS",
+    "unit": {
+      "pass": 172,
+      "fail": 0
+    },
+    "build": "PASS",
+    "e2e": {
+      "pass": 107,
+      "skip": 18,
+      "fail": 0,
+      "durationMinutes": 27.6,
+      "retries": 0
+    },
+    "gitleaksCommitRange": "PASS 6 commits",
+    "gitleaksReport": "PASS",
+    "diffCheck": "PASS",
+    "targetedFixture": {
+      "pass": 8,
+      "fail": 0,
+      "durationMinutes": 2.9
+    },
+    "c97Targeted": {
+      "pass": 5,
+      "fail": 0,
+      "durationMinutes": 5.9
+    },
+    "uploadMetadata": {
+      "pass": true,
+      "files": 256
+    },
+    "gitleaksWorkingDiffAndReport": "PASS",
+    "previewResume": {
+      "lint": "PASS",
+      "typecheck": "PASS",
+      "unit": {
+        "pass": 172,
+        "fail": 0
+      },
+      "build": "PASS",
+      "e2e": {
+        "pass": 107,
+        "skip": 18,
+        "fail": 0,
+        "durationMinutes": 27.5,
+        "retries": 0
+      },
+      "wrapperExitCode": 0
+    },
+    "finalWorkingDiffAndReportGitleaks": "PASS",
+    "finalDiffCheck": "PASS"
+  },
+  "bypassCountAfter": 0,
+  "deploymentProtectionUnchanged": true,
+  "invalidBypassHeaderPublicSmoke": "PASS",
+  "fixtureCorrections": [
+    "C117 period closes today and worker-specific name",
+    "C96 period closes today",
+    "C97 period closes today"
+  ],
+  "appRuntimeSourceChanged": false,
+  "bypassPostRevocationHeartbeat": {
+    "lastSyncAt": "2026-11-30T08:54:48.433Z",
+    "state": "COMPLETED",
+    "cursor": "e44d345ab2898e6ddf0272fdb9f41caf"
+  },
+  "candidates": [
+    {
+      "role": "preview",
+      "id": "dpl_D651h3BbzkkWcfmUwYKg6WNvBcMq",
+      "url": "quan-ly-vay-ca-nhan-kqt7ujw2a-ngotuong2105.vercel.app",
+      "target": "preview",
+      "state": "READY",
+      "projectId": "prj_F9OEZuPZx9mXyUfHi3cU1cYDxq7F",
+      "region": "sin1",
+      "functionsAllIncludeSin1": true,
+      "checks": [
+        {
+          "path": "/login",
+          "status": 200,
+          "pass": true
+        },
+        {
+          "path": "/manifest.webmanifest",
+          "status": 200,
+          "pass": true
+        },
+        {
+          "path": "/api/connectivity",
+          "status": 204,
+          "pass": true,
+          "marker": true,
+          "noStore": true,
+          "noCookie": true
+        },
+        {
+          "path": "/api/google-sync/export",
+          "status": 401,
+          "pass": true
+        },
+        {
+          "path": "/api/notifications/run",
+          "status": 401,
+          "pass": true
+        }
+      ],
+      "cspNonceRotatesAndNoUnsafeInline": true,
+      "logs": {
+        "errors": 0,
+        "fatal": 0,
+        "http500": 0
+      },
+      "automationBypassCount": 0,
+      "pass": true,
+      "authenticatedSmoke": "PASS"
+    },
+    {
+      "role": "production-candidate",
+      "id": "dpl_n7vGWRi7sr58A5Ku2dSn8ffWJLJo",
+      "url": "quan-ly-vay-ca-nhan-n6hl5dngr-ngotuong2105.vercel.app",
+      "target": "production",
+      "state": "READY",
+      "projectId": "prj_F9OEZuPZx9mXyUfHi3cU1cYDxq7F",
+      "region": "sin1",
+      "functionsAllIncludeSin1": true,
+      "checks": [
+        {
+          "path": "/login",
+          "status": 200,
+          "pass": true
+        },
+        {
+          "path": "/manifest.webmanifest",
+          "status": 200,
+          "pass": true
+        },
+        {
+          "path": "/api/connectivity",
+          "status": 204,
+          "pass": true,
+          "marker": true,
+          "noStore": true,
+          "noCookie": true
+        },
+        {
+          "path": "/api/google-sync/export",
+          "status": 401,
+          "pass": true
+        },
+        {
+          "path": "/api/notifications/run",
+          "status": 401,
+          "pass": true
+        }
+      ],
+      "cspNonceRotatesAndNoUnsafeInline": true,
+      "logs": {
+        "errors": 0,
+        "fatal": 0,
+        "http500": 0
+      },
+      "automationBypassCount": 0,
+      "pass": true,
+      "credentialCheck": {
+        "newStatus": 200,
+        "oldStatus": 401,
+        "sourceVersionMatchesBaseline": true,
+        "pass": true
+      },
+      "authenticatedSmoke": "PASS"
+    },
+    {
+      "role": "production-rollback",
+      "id": "dpl_4TCX9zwXjDJXUwEz2hmGhV5Vt3qo",
+      "url": "quan-ly-vay-ca-nhan-julknbf2k-ngotuong2105.vercel.app",
+      "target": "production",
+      "state": "READY",
+      "projectId": "prj_F9OEZuPZx9mXyUfHi3cU1cYDxq7F",
+      "region": "sin1",
+      "functionsAllIncludeSin1": true,
+      "checks": [
+        {
+          "path": "/login",
+          "status": 200,
+          "pass": true
+        },
+        {
+          "path": "/manifest.webmanifest",
+          "status": 200,
+          "pass": true
+        },
+        {
+          "path": "/api/connectivity",
+          "status": 204,
+          "pass": true,
+          "marker": true,
+          "noStore": true,
+          "noCookie": true
+        },
+        {
+          "path": "/api/google-sync/export",
+          "status": 401,
+          "pass": true
+        },
+        {
+          "path": "/api/notifications/run",
+          "status": 401,
+          "pass": true
+        }
+      ],
+      "cspNonceRotatesAndNoUnsafeInline": true,
+      "logs": {
+        "errors": 0,
+        "fatal": 0,
+        "http500": 0
+      },
+      "automationBypassCount": 0,
+      "pass": true,
+      "credentialCheck": {
+        "newStatus": 200,
+        "oldStatus": 401,
+        "sourceVersionMatchesBaseline": true,
+        "pass": true
+      },
+      "authenticatedSmoke": "PENDING"
+    }
+  ],
+  "pending": [],
+  "secretCopyEnabled": false,
+  "updatedAt": "2026-12-01T03:25:56.569Z",
+  "aliasesBeforeAuthenticatedSmoke": [
+    {
+      "alias": "tindung.vercel.app",
+      "id": "dpl_DkfXoQXPgfSN91FUeTZK2QgLgKGF",
+      "url": "quan-ly-vay-ca-nhan-e2mre2ggh-ngotuong2105.vercel.app",
+      "target": "production",
+      "state": "READY",
+      "functionsAllIncludeSin1": true,
+      "unchanged": true
+    },
+    {
+      "alias": "tindung-preview.vercel.app",
+      "id": "dpl_HRS543VmpULX4yh6KZN88mzgByHx",
+      "url": "quan-ly-vay-ca-nhan-388q5vt64-ngotuong2105.vercel.app",
+      "target": "preview",
+      "state": "READY",
+      "functionsAllIncludeSin1": true,
+      "unchanged": true
+    },
+    {
+      "alias": "quan-ly-vay-ca-nhan-ngotuong2105.vercel.app",
+      "id": "dpl_DkfXoQXPgfSN91FUeTZK2QgLgKGF",
+      "url": "quan-ly-vay-ca-nhan-e2mre2ggh-ngotuong2105.vercel.app",
+      "target": "production",
+      "state": "READY",
+      "functionsAllIncludeSin1": true,
+      "unchanged": true
+    }
+  ],
+  "retirementApproval": {
+    "status": "APPROVED",
+    "date": "2026-11-30",
+    "scope": "Exactly six Production deployments in retirement-proposal after guards and successful cutover"
+  },
+  "authenticatedSmoke": {
+    "status": "PASS",
+    "browser": "IAB",
+    "routes": [
+      "/dashboard",
+      "/loans",
+      "/settings",
+      "/audit"
+    ],
+    "roles": [
+      "preview",
+      "production-candidate"
+    ],
+    "consoleErrors": 0,
+    "consoleWarnings": 0,
+    "errorBoundary": false,
+    "offlineNotice": false,
+    "runtime": {
+      "errors": 0,
+      "fatal": 0,
+      "http500": 0
+    },
+    "notes": "Real pages observed after boot overlay; settings username input is not a login form; initial selector assumptions corrected",
+    "dataContentVisible": true,
+    "routeSkeletonGone": true,
+    "contentSelectors": [
+      ".loan-list",
+      ".account-settings-card",
+      ".timeline-list",
+      ".dashboard-primary-metrics"
+    ],
+    "contentRecheckAt": "2026-11-30T14:12:10.407Z"
+  },
+  "uploadInventories": [
+    {
+      "role": "preview",
+      "id": "dpl_D651h3BbzkkWcfmUwYKg6WNvBcMq",
+      "sourceFiles": 254,
+      "allSourceUidsMatchLocalSha1": true,
+      "forbiddenFiles": 0,
+      "emptyDirectoryPlaceholders": 11,
+      "pass": true
+    },
+    {
+      "role": "production-candidate",
+      "id": "dpl_n7vGWRi7sr58A5Ku2dSn8ffWJLJo",
+      "sourceFiles": 254,
+      "allSourceUidsMatchLocalSha1": true,
+      "forbiddenFiles": 0,
+      "emptyDirectoryPlaceholders": 11,
+      "pass": true
+    },
+    {
+      "role": "production-rollback",
+      "id": "dpl_4TCX9zwXjDJXUwEz2hmGhV5Vt3qo",
+      "sourceFiles": 254,
+      "allSourceUidsMatchLocalSha1": true,
+      "forbiddenFiles": 0,
+      "emptyDirectoryPlaceholders": 11,
+      "pass": true
+    }
+  ],
+  "googlePreCutover": {
+    "lastSyncAt": "2026-11-30T12:54:47.974Z",
+    "cursor": "e44d345ab2898e6ddf0272fdb9f41caf",
+    "state": "COMPLETED",
+    "syncApiUrl": "https://tindung.vercel.app",
+    "bypassPropertyPresent": true,
+    "triggerCount": 2,
+    "triggerErrorPercent": 0,
+    "workbook": {
+      "tabs": 14,
+      "headersPass": true,
+      "datasetsMatchC129": 13
+    }
+  },
+  "productionAliasesChanged": true,
+  "previewAlias": {
+    "role": "preview",
+    "alias": "tindung-preview.vercel.app",
+    "id": "dpl_D651h3BbzkkWcfmUwYKg6WNvBcMq",
+    "url": "quan-ly-vay-ca-nhan-kqt7ujw2a-ngotuong2105.vercel.app",
+    "target": "preview",
+    "state": "READY",
+    "projectId": "prj_F9OEZuPZx9mXyUfHi3cU1cYDxq7F",
+    "region": "sin1",
+    "functionsAllIncludeSin1": true,
+    "checks": [
+      {
+        "path": "/login",
+        "status": 200,
+        "pass": true
+      },
+      {
+        "path": "/manifest.webmanifest",
+        "status": 200,
+        "pass": true
+      },
+      {
+        "path": "/api/connectivity",
+        "status": 204,
+        "pass": true,
+        "marker": true,
+        "noStore": true,
+        "noCookie": true
+      },
+      {
+        "path": "/api/google-sync/export",
+        "status": 401,
+        "pass": true
+      },
+      {
+        "path": "/api/notifications/run",
+        "status": 401,
+        "pass": true
+      }
+    ],
+    "cspNonceRotatesAndNoUnsafeInline": true,
+    "logs": {
+      "errors": 0,
+      "fatal": 0,
+      "http500": 0
+    },
+    "automationBypassCount": 0,
+    "pass": true
+  },
+  "aliasesBeforeCredentialHandoff": [
+    {
+      "alias": "tindung-preview.vercel.app",
+      "id": "dpl_D651h3BbzkkWcfmUwYKg6WNvBcMq"
+    },
+    {
+      "alias": "tindung.vercel.app",
+      "id": "dpl_DkfXoQXPgfSN91FUeTZK2QgLgKGF"
+    },
+    {
+      "alias": "quan-ly-vay-ca-nhan-ngotuong2105.vercel.app",
+      "id": "dpl_DkfXoQXPgfSN91FUeTZK2QgLgKGF"
+    }
+  ],
+  "liveSourceUpdate": {
+    "status": "CONSISTENT",
+    "auditEvent": "Transaction created",
+    "auditLocalTime": "2026-11-30 20:46 Asia/Ho_Chi_Minh",
+    "previousSourceVersion": "e44d345ab2898e6ddf0272fdb9f41caf",
+    "currentSourceVersion": "7b066218dd148bb73b3a00280b5526ad",
+    "activeProductionCandidateAndWorkbookAgree": true,
+    "agentFinancialMutations": 0,
+    "previousBaselinePreserved": true,
+    "countsChanged": {
+      "transactions": 1,
+      "interestPeriods": 1,
+      "auditLogs": 1
+    }
+  },
+  "manualCredentialHandoff": {
+    "status": "OWNER_CONFIRMED",
+    "googlePropertyToUpdate": "SYNC_API_SECRET",
+    "googlePropertyToRemove": "VERCEL_PROTECTION_BYPASS_SECRET",
+    "ownerEntryRequiredByUiPolicy": true,
+    "productionStillUsesPreviousDeployment": false,
+    "confirmedDate": "2026-12-01"
+  },
+  "appsScriptCredentialOwnerConfirmed": true,
+  "appsScriptCredentialRuntimeVerified": true,
+  "appsScriptObsoleteBypassPropertyRemoved": true,
+  "googleBeforePromotion": {
+    "lastSyncAt": "2026-12-01T02:54:47.604Z",
+    "cursor": "7b066218dd148bb73b3a00280b5526ad",
+    "state": "COMPLETED",
+    "url": "https://tindung.vercel.app",
+    "secretPresent": true,
+    "bypassPresent": false
+  },
+  "productionPromotion": {
+    "role": "candidate",
+    "target": "dpl_n7vGWRi7sr58A5Ku2dSn8ffWJLJo",
+    "before": [
+      {
+        "alias": "tindung.vercel.app",
+        "id": "dpl_DkfXoQXPgfSN91FUeTZK2QgLgKGF"
+      },
+      {
+        "alias": "quan-ly-vay-ca-nhan-ngotuong2105.vercel.app",
+        "id": "dpl_DkfXoQXPgfSN91FUeTZK2QgLgKGF"
+      }
+    ],
+    "after": [
+      {
+        "alias": "tindung.vercel.app",
+        "id": "dpl_n7vGWRi7sr58A5Ku2dSn8ffWJLJo",
+        "target": "production",
+        "state": "READY"
+      },
+      {
+        "alias": "quan-ly-vay-ca-nhan-ngotuong2105.vercel.app",
+        "id": "dpl_n7vGWRi7sr58A5Ku2dSn8ffWJLJo",
+        "target": "production",
+        "state": "READY"
+      }
+    ],
+    "promotedAt": "2026-12-01T03:12:51.073Z",
+    "credentialRollbackUsesNewSecret": true
+  },
+  "productionPostCutover": {
+    "status": "PASS",
+    "authRoutes": [
+      "/dashboard",
+      "/loans",
+      "/settings",
+      "/audit"
+    ],
+    "authDataContentVisible": true,
+    "skeletonGone": true,
+    "consoleErrors": 0,
+    "consoleWarnings": 0,
+    "aliases": [
+      {
+        "role": "production-candidate",
+        "alias": "tindung.vercel.app",
+        "id": "dpl_n7vGWRi7sr58A5Ku2dSn8ffWJLJo",
+        "url": "quan-ly-vay-ca-nhan-n6hl5dngr-ngotuong2105.vercel.app",
+        "target": "production",
+        "state": "READY",
+        "projectId": "prj_F9OEZuPZx9mXyUfHi3cU1cYDxq7F",
+        "region": "sin1",
+        "functionsAllIncludeSin1": true,
+        "checks": [
+          {
+            "path": "/login",
+            "status": 200,
+            "pass": true
+          },
+          {
+            "path": "/manifest.webmanifest",
+            "status": 200,
+            "pass": true
+          },
+          {
+            "path": "/api/connectivity",
+            "status": 204,
+            "pass": true,
+            "marker": true,
+            "noStore": true,
+            "noCookie": true
+          },
+          {
+            "path": "/api/google-sync/export",
+            "status": 401,
+            "pass": true
+          },
+          {
+            "path": "/api/notifications/run",
+            "status": 401,
+            "pass": true
+          }
+        ],
+        "cspNonceRotatesAndNoUnsafeInline": true,
+        "logs": {
+          "errors": 0,
+          "fatal": 0,
+          "http500": 0
+        },
+        "automationBypassCount": 0,
+        "pass": true
+      },
+      {
+        "role": "production-candidate",
+        "alias": "quan-ly-vay-ca-nhan-ngotuong2105.vercel.app",
+        "id": "dpl_n7vGWRi7sr58A5Ku2dSn8ffWJLJo",
+        "url": "quan-ly-vay-ca-nhan-n6hl5dngr-ngotuong2105.vercel.app",
+        "target": "production",
+        "state": "READY",
+        "projectId": "prj_F9OEZuPZx9mXyUfHi3cU1cYDxq7F",
+        "region": "sin1",
+        "functionsAllIncludeSin1": true,
+        "checks": [
+          {
+            "path": "/login",
+            "status": 200,
+            "pass": true
+          },
+          {
+            "path": "/manifest.webmanifest",
+            "status": 200,
+            "pass": true
+          },
+          {
+            "path": "/api/connectivity",
+            "status": 204,
+            "pass": true,
+            "marker": true,
+            "noStore": true,
+            "noCookie": true
+          },
+          {
+            "path": "/api/google-sync/export",
+            "status": 401,
+            "pass": true
+          },
+          {
+            "path": "/api/notifications/run",
+            "status": 401,
+            "pass": true
+          }
+        ],
+        "cspNonceRotatesAndNoUnsafeInline": true,
+        "logs": {
+          "errors": 0,
+          "fatal": 0,
+          "http500": 0
+        },
+        "automationBypassCount": 0,
+        "pass": true
+      }
+    ],
+    "mainSecret": {
+      "new": 200,
+      "old": 401
+    }
+  },
+  "googlePostCutover": {
+    "full": {
+      "status": "PASS",
+      "start": "2026-12-01 10:14:15 Asia/Ho_Chi_Minh",
+      "end": "2026-12-01 10:15:05 Asia/Ho_Chi_Minh",
+      "lastSyncAt": "2026-12-01T03:15:05.289Z",
+      "cursor": "7b066218dd148bb73b3a00280b5526ad",
+      "writeState": "COMPLETED",
+      "datasetHashesMatch": 13,
+      "headersPass": true,
+      "tabs": 14,
+      "sourceVersion": "7b066218dd148bb73b3a00280b5526ad"
+    },
+    "incremental": {
+      "status": "PASS",
+      "start": "2026-12-01 10:16:39 Asia/Ho_Chi_Minh",
+      "end": "2026-12-01 10:16:42 Asia/Ho_Chi_Minh",
+      "lastSyncAt": "2026-12-01T03:16:41.783Z",
+      "cursor": "7b066218dd148bb73b3a00280b5526ad",
+      "writeState": "COMPLETED",
+      "allTabsUnchanged": 14
+    },
+    "triggers": {
+      "count": 2,
+      "handlers": [
+        "runGoogleSheetSync",
+        "runWeeklySnapshot"
+      ],
+      "owner": "unchanged",
+      "deployment": "HEAD",
+      "errorPercent": 0,
+      "modified": false
+    },
+    "afterRetirement": {
+      "status": "PASS",
+      "start": "2026-12-01 10:20:39 Asia/Ho_Chi_Minh",
+      "end": "2026-12-01 10:20:43 Asia/Ho_Chi_Minh",
+      "lastSyncAt": "2026-12-01T03:20:43.620Z",
+      "cursor": "7b066218dd148bb73b3a00280b5526ad",
+      "writeState": "COMPLETED",
+      "bypassPropertyPresent": false
+    }
+  },
+  "clipboardCleared": true,
+  "retirement": {
+    "results": [
+      {
+        "id": "dpl_DkfXoQXPgfSN91FUeTZK2QgLgKGF",
+        "url": "quan-ly-vay-ca-nhan-e2mre2ggh-ngotuong2105.vercel.app",
+        "deleted": true,
+        "postDeleteStatus": 404
+      },
+      {
+        "id": "dpl_3d4kHuDVC6brikFPe2mV6pUewYqs",
+        "url": "quan-ly-vay-ca-nhan-44op6pq0t-ngotuong2105.vercel.app",
+        "deleted": true,
+        "postDeleteStatus": 404
+      },
+      {
+        "id": "dpl_5YNAdxrxHVuNkgHMuxF8deBFKmxW",
+        "url": "quan-ly-vay-ca-nhan-ebkiz2f72-ngotuong2105.vercel.app",
+        "deleted": true,
+        "postDeleteStatus": 404
+      },
+      {
+        "id": "dpl_DHfobW9VBsc4BacejizJ1MkDkE8z",
+        "url": "quan-ly-vay-ca-nhan-1fl65m53k-ngotuong2105.vercel.app",
+        "deleted": true,
+        "postDeleteStatus": 404
+      },
+      {
+        "id": "dpl_9max1ga7TvFsS36kSd9sTrWtx6TW",
+        "url": "quan-ly-vay-ca-nhan-6tqp7bep4-ngotuong2105.vercel.app",
+        "deleted": true,
+        "postDeleteStatus": 404
+      },
+      {
+        "id": "dpl_9stGwkm8nA4bhiKcDXZySmrukhtr",
+        "url": "quan-ly-vay-ca-nhan-leq38ew90-ngotuong2105.vercel.app",
+        "deleted": true,
+        "postDeleteStatus": 404
+      }
+    ],
+    "updatedAt": "2026-12-01T03:19:50.346Z",
+    "status": "PASS"
+  },
+  "finalInventory": {
+    "deployments": [
+      {
+        "id": "dpl_4TCX9zwXjDJXUwEz2hmGhV5Vt3qo",
+        "url": "quan-ly-vay-ca-nhan-julknbf2k-ngotuong2105.vercel.app",
+        "state": "READY",
+        "target": "production",
+        "projectId": "prj_F9OEZuPZx9mXyUfHi3cU1cYDxq7F"
+      },
+      {
+        "id": "dpl_n7vGWRi7sr58A5Ku2dSn8ffWJLJo",
+        "url": "quan-ly-vay-ca-nhan-n6hl5dngr-ngotuong2105.vercel.app",
+        "state": "READY",
+        "target": "production",
+        "projectId": "prj_F9OEZuPZx9mXyUfHi3cU1cYDxq7F"
+      },
+      {
+        "id": "dpl_D651h3BbzkkWcfmUwYKg6WNvBcMq",
+        "url": "quan-ly-vay-ca-nhan-kqt7ujw2a-ngotuong2105.vercel.app",
+        "state": "READY",
+        "target": "preview",
+        "projectId": "prj_F9OEZuPZx9mXyUfHi3cU1cYDxq7F"
+      },
+      {
+        "id": "dpl_HRS543VmpULX4yh6KZN88mzgByHx",
+        "url": "quan-ly-vay-ca-nhan-388q5vt64-ngotuong2105.vercel.app",
+        "state": "READY",
+        "target": "preview",
+        "projectId": "prj_F9OEZuPZx9mXyUfHi3cU1cYDxq7F"
+      },
+      {
+        "id": "dpl_99FJVZ1RExU2cBkgQ5EzAH7ErMqk",
+        "url": "quan-ly-vay-ca-nhan-8x8fm9vwe-ngotuong2105.vercel.app",
+        "state": "READY",
+        "target": "preview",
+        "projectId": "prj_F9OEZuPZx9mXyUfHi3cU1cYDxq7F"
+      },
+      {
+        "id": "dpl_4L4iJP2y8EvdsP5cS57vDYknk4iS",
+        "url": "quan-ly-vay-ca-nhan-47uhkp66o-ngotuong2105.vercel.app",
+        "state": "READY",
+        "target": "preview",
+        "projectId": "prj_F9OEZuPZx9mXyUfHi3cU1cYDxq7F"
+      },
+      {
+        "id": "dpl_FKFHCRhT4czN6pfi9Bpb2NqFu7MV",
+        "url": "quan-ly-vay-ca-nhan-3lozqou67-ngotuong2105.vercel.app",
+        "state": "READY",
+        "target": "preview",
+        "projectId": "prj_F9OEZuPZx9mXyUfHi3cU1cYDxq7F"
+      },
+      {
+        "id": "dpl_7R496718rvagozh2HVr4VJxSbtWc",
+        "url": "quan-ly-vay-ca-nhan-66me5s2gb-ngotuong2105.vercel.app",
+        "state": "READY",
+        "target": "preview",
+        "projectId": "prj_F9OEZuPZx9mXyUfHi3cU1cYDxq7F"
+      },
+      {
+        "id": "dpl_J28Soq2TRk2wFpDNBu3YrCkZQaRL",
+        "url": "quan-ly-vay-ca-nhan-7mtj0t1n7-ngotuong2105.vercel.app",
+        "state": "READY",
+        "target": "preview",
+        "projectId": "prj_F9OEZuPZx9mXyUfHi3cU1cYDxq7F"
+      }
+    ],
+    "retiredCount": 6,
+    "previewHistoricalPreserved": 6,
+    "pass": true
+  },
+  "productionAfterRetirement": {
+    "status": "PASS",
+    "authDashboard": true,
+    "consoleErrors": 0,
+    "consoleWarnings": 0,
+    "aliases": [
+      {
+        "role": "production-candidate",
+        "alias": "tindung.vercel.app",
+        "id": "dpl_n7vGWRi7sr58A5Ku2dSn8ffWJLJo",
+        "url": "quan-ly-vay-ca-nhan-n6hl5dngr-ngotuong2105.vercel.app",
+        "target": "production",
+        "state": "READY",
+        "projectId": "prj_F9OEZuPZx9mXyUfHi3cU1cYDxq7F",
+        "region": "sin1",
+        "functionsAllIncludeSin1": true,
+        "checks": [
+          {
+            "path": "/login",
+            "status": 200,
+            "pass": true
+          },
+          {
+            "path": "/manifest.webmanifest",
+            "status": 200,
+            "pass": true
+          },
+          {
+            "path": "/api/connectivity",
+            "status": 204,
+            "pass": true,
+            "marker": true,
+            "noStore": true,
+            "noCookie": true
+          },
+          {
+            "path": "/api/google-sync/export",
+            "status": 401,
+            "pass": true
+          },
+          {
+            "path": "/api/notifications/run",
+            "status": 401,
+            "pass": true
+          }
+        ],
+        "cspNonceRotatesAndNoUnsafeInline": true,
+        "logs": {
+          "errors": 0,
+          "fatal": 0,
+          "http500": 0
+        },
+        "automationBypassCount": 0,
+        "pass": true
+      },
+      {
+        "role": "production-candidate",
+        "alias": "quan-ly-vay-ca-nhan-ngotuong2105.vercel.app",
+        "id": "dpl_n7vGWRi7sr58A5Ku2dSn8ffWJLJo",
+        "url": "quan-ly-vay-ca-nhan-n6hl5dngr-ngotuong2105.vercel.app",
+        "target": "production",
+        "state": "READY",
+        "projectId": "prj_F9OEZuPZx9mXyUfHi3cU1cYDxq7F",
+        "region": "sin1",
+        "functionsAllIncludeSin1": true,
+        "checks": [
+          {
+            "path": "/login",
+            "status": 200,
+            "pass": true
+          },
+          {
+            "path": "/manifest.webmanifest",
+            "status": 200,
+            "pass": true
+          },
+          {
+            "path": "/api/connectivity",
+            "status": 204,
+            "pass": true,
+            "marker": true,
+            "noStore": true,
+            "noCookie": true
+          },
+          {
+            "path": "/api/google-sync/export",
+            "status": 401,
+            "pass": true
+          },
+          {
+            "path": "/api/notifications/run",
+            "status": 401,
+            "pass": true
+          }
+        ],
+        "cspNonceRotatesAndNoUnsafeInline": true,
+        "logs": {
+          "errors": 0,
+          "fatal": 0,
+          "http500": 0
+        },
+        "automationBypassCount": 0,
+        "pass": true
+      },
+      {
+        "role": "preview",
+        "alias": "tindung-preview.vercel.app",
+        "id": "dpl_D651h3BbzkkWcfmUwYKg6WNvBcMq",
+        "url": "quan-ly-vay-ca-nhan-kqt7ujw2a-ngotuong2105.vercel.app",
+        "target": "preview",
+        "state": "READY",
+        "projectId": "prj_F9OEZuPZx9mXyUfHi3cU1cYDxq7F",
+        "region": "sin1",
+        "functionsAllIncludeSin1": true,
+        "checks": [
+          {
+            "path": "/login",
+            "status": 200,
+            "pass": true
+          },
+          {
+            "path": "/manifest.webmanifest",
+            "status": 200,
+            "pass": true
+          },
+          {
+            "path": "/api/connectivity",
+            "status": 204,
+            "pass": true,
+            "marker": true,
+            "noStore": true,
+            "noCookie": true
+          },
+          {
+            "path": "/api/google-sync/export",
+            "status": 401,
+            "pass": true
+          },
+          {
+            "path": "/api/notifications/run",
+            "status": 401,
+            "pass": true
+          }
+        ],
+        "cspNonceRotatesAndNoUnsafeInline": true,
+        "logs": {
+          "errors": 0,
+          "fatal": 0,
+          "http500": 0
+        },
+        "automationBypassCount": 0,
+        "pass": true
+      }
+    ]
+  },
+  "finalCredentialProbes": {
+    "status": "PASS",
+    "existingDeploymentsChecked": 9,
+    "oldSecretRejected": 9,
+    "results": [
+      {
+        "host": "quan-ly-vay-ca-nhan-julknbf2k-ngotuong2105.vercel.app",
+        "target": "production",
+        "newSecretStatus": 200,
+        "oldSecretStatus": 401,
+        "pass": true
+      },
+      {
+        "host": "quan-ly-vay-ca-nhan-n6hl5dngr-ngotuong2105.vercel.app",
+        "target": "production",
+        "newSecretStatus": 200,
+        "oldSecretStatus": 401,
+        "pass": true
+      },
+      {
+        "host": "quan-ly-vay-ca-nhan-kqt7ujw2a-ngotuong2105.vercel.app",
+        "target": "preview",
+        "newSecretStatus": 401,
+        "oldSecretStatus": 401,
+        "pass": true
+      },
+      {
+        "host": "quan-ly-vay-ca-nhan-388q5vt64-ngotuong2105.vercel.app",
+        "target": "preview",
+        "newSecretStatus": 401,
+        "oldSecretStatus": 401,
+        "pass": true
+      },
+      {
+        "host": "quan-ly-vay-ca-nhan-8x8fm9vwe-ngotuong2105.vercel.app",
+        "target": "preview",
+        "newSecretStatus": 401,
+        "oldSecretStatus": 401,
+        "pass": true
+      },
+      {
+        "host": "quan-ly-vay-ca-nhan-47uhkp66o-ngotuong2105.vercel.app",
+        "target": "preview",
+        "newSecretStatus": 401,
+        "oldSecretStatus": 401,
+        "pass": true
+      },
+      {
+        "host": "quan-ly-vay-ca-nhan-3lozqou67-ngotuong2105.vercel.app",
+        "target": "preview",
+        "newSecretStatus": 401,
+        "oldSecretStatus": 401,
+        "pass": true
+      },
+      {
+        "host": "quan-ly-vay-ca-nhan-66me5s2gb-ngotuong2105.vercel.app",
+        "target": "preview",
+        "newSecretStatus": 401,
+        "oldSecretStatus": 401,
+        "pass": true
+      },
+      {
+        "host": "quan-ly-vay-ca-nhan-7mtj0t1n7-ngotuong2105.vercel.app",
+        "target": "preview",
+        "newSecretStatus": 401,
+        "oldSecretStatus": 401,
+        "pass": true
+      }
+    ]
+  },
+  "credentialHelper": {
+    "status": "CLOSED",
+    "processExitCode": 0,
+    "localPortClosed": true,
+    "credentialsErasedByProcessExit": true
+  },
+  "limits": [
+    "Next scheduled hourly execution after rotation has not been observed; real manual full/incremental and unchanged triggers verified",
+    "Default Production alias has public/runtime smoke, same deployment has authenticated smoke on immutable and primary alias",
+    "No financial mutations, Supabase schema/Auth changes, Google resource/IAM changes, Git push or new CI run"
+  ],
+  "completedDate": "2026-12-01"
+}

@@ -1,0 +1,91 @@
+{
+  "date": "2026-11-30",
+  "checkedBeforeCutover": true,
+  "projectId": "prj_F9OEZuPZx9mXyUfHi3cU1cYDxq7F",
+  "checks": [
+    {
+      "id": "dpl_DkfXoQXPgfSN91FUeTZK2QgLgKGF",
+      "url": "quan-ly-vay-ca-nhan-e2mre2ggh-ngotuong2105.vercel.app",
+      "state": "READY",
+      "target": "production",
+      "oldSecretStatus": 200
+    },
+    {
+      "id": "dpl_HRS543VmpULX4yh6KZN88mzgByHx",
+      "url": "quan-ly-vay-ca-nhan-388q5vt64-ngotuong2105.vercel.app",
+      "state": "READY",
+      "target": null,
+      "oldSecretStatus": 401
+    },
+    {
+      "id": "dpl_3d4kHuDVC6brikFPe2mV6pUewYqs",
+      "url": "quan-ly-vay-ca-nhan-44op6pq0t-ngotuong2105.vercel.app",
+      "state": "READY",
+      "target": "production",
+      "oldSecretStatus": 200
+    },
+    {
+      "id": "dpl_99FJVZ1RExU2cBkgQ5EzAH7ErMqk",
+      "url": "quan-ly-vay-ca-nhan-8x8fm9vwe-ngotuong2105.vercel.app",
+      "state": "READY",
+      "target": null,
+      "oldSecretStatus": 401
+    },
+    {
+      "id": "dpl_5YNAdxrxHVuNkgHMuxF8deBFKmxW",
+      "url": "quan-ly-vay-ca-nhan-ebkiz2f72-ngotuong2105.vercel.app",
+      "state": "READY",
+      "target": "production",
+      "oldSecretStatus": 200
+    },
+    {
+      "id": "dpl_4L4iJP2y8EvdsP5cS57vDYknk4iS",
+      "url": "quan-ly-vay-ca-nhan-47uhkp66o-ngotuong2105.vercel.app",
+      "state": "READY",
+      "target": null,
+      "oldSecretStatus": 401
+    },
+    {
+      "id": "dpl_DHfobW9VBsc4BacejizJ1MkDkE8z",
+      "url": "quan-ly-vay-ca-nhan-1fl65m53k-ngotuong2105.vercel.app",
+      "state": "READY",
+      "target": "production",
+      "oldSecretStatus": 200
+    },
+    {
+      "id": "dpl_FKFHCRhT4czN6pfi9Bpb2NqFu7MV",
+      "url": "quan-ly-vay-ca-nhan-3lozqou67-ngotuong2105.vercel.app",
+      "state": "READY",
+      "target": null,
+      "oldSecretStatus": 401
+    },
+    {
+      "id": "dpl_9max1ga7TvFsS36kSd9sTrWtx6TW",
+      "url": "quan-ly-vay-ca-nhan-6tqp7bep4-ngotuong2105.vercel.app",
+      "state": "READY",
+      "target": "production",
+      "oldSecretStatus": 200
+    },
+    {
+      "id": "dpl_7R496718rvagozh2HVr4VJxSbtWc",
+      "url": "quan-ly-vay-ca-nhan-66me5s2gb-ngotuong2105.vercel.app",
+      "state": "READY",
+      "target": null,
+      "oldSecretStatus": 401
+    },
+    {
+      "id": "dpl_9stGwkm8nA4bhiKcDXZySmrukhtr",
+      "url": "quan-ly-vay-ca-nhan-leq38ew90-ngotuong2105.vercel.app",
+      "state": "READY",
+      "target": "production",
+      "oldSecretStatus": 200
+    },
+    {
+      "id": "dpl_J28Soq2TRk2wFpDNBu3YrCkZQaRL",
+      "url": "quan-ly-vay-ca-nhan-7mtj0t1n7-ngotuong2105.vercel.app",
+      "state": "READY",
+      "target": null,
+      "oldSecretStatus": 401
+    }
+  ]
+}

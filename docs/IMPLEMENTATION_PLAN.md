@@ -105,7 +105,7 @@ không dùng lịch sử đó làm yêu cầu đang chờ.
 | C127 | Bảo toàn workbook khi reinstall và phát hiện tab thiếu trước unchanged | `COMPLETED` |
 | C128 | Adapter và rollout backup snapshot nhất quán C126 | `COMPLETED` |
 | C129 | Rollout Apps Script bảo toàn workbook và repair C127 | `COMPLETED` |
-| C130 | Xoay secret Sync và xử lý protection bypass đã hiển thị | `AWAITING_APPROVAL` |
+| C130 | Xoay secret Sync và xử lý protection bypass đã hiển thị | `COMPLETED` |
 
 ## 3. Checkpoint đã hoàn tất: C47
 
@@ -3481,7 +3481,22 @@ Phạm vi/acceptance đề xuất:
 
 ### C130 — Xoay secret Sync và xử lý protection bypass đã hiển thị
 
-Trạng thái: `AWAITING_APPROVAL` ngày30/11/2026. Chưa được phép thực hiện.
+Trạng thái: `COMPLETED` ngày01/12/2026 theo phê duyệt trực tiếp của OWNER.
+
+Hồ sơ nghiệm thu: [C130](rotation-c130/report.md). Các bước vận hành đã đạt ngày01/12/2026,
+gate tài liệu/diff-check/Gitleaks đạt. Secret Production đã xoay, OWNER tự lưu Google credential/gỡ bypass;
+Preview giữ secret riêng. Stable Preview `dpl_D651h3BbzkkWcfmUwYKg6WNvBcMq`, Production
+`dpl_n7vGWRi7sr58A5Ku2dSn8ffWJLJo` và rollback `dpl_4TCX9zwXjDJXUwEz2hmGhV5Vt3qo` đều
+Ready/đúng target/Functions `sin1`, public/Auth/content/CSP/connectivity/runtime đạt theo phạm vi.
+Hai root gate đạt lint/typecheck/172unit/build và E2E107PASS/18SKIP/0FAIL (27,6/27,5phút).
+Full Sync13dataset giữ hash/count/header; incremental14tab không đổi. Hậu kiểm sau xóa bản cũ
+vẫn COMPLETED, mốc `2026-12-01T03:20:43.620Z`, cursor giữ nguyên; hai trigger không đổi/0% lỗi.
+Đã xóa đúng6Production deployment lịch sử theo [phê duyệt bổ sung](rotation-c130/retirement-proposal.md),
+guard project/alias trước từng ID;6URL trả404. Inventory9Ready giữ6Preview lịch sử; cả9URL từ
+chối secret cũ401,2Production nhận secret mới200. Vercel bypass còn0/property Google đã gỡ,
+helper RAM đã dừng/cổng đóng, clipboard đã dọn. Không đổi DB/Auth/dữ liệu nghiệp vụ/Google
+resource/IAM/trigger/retention hoặc Git push. Không còn blocker hoặc checkpoint mới chờ duyệt;
+dừng sau chốt hồ sơ. C100 vẫn chờ số đo iPhone riêng.
 
 Lý do: trong C129, công cụ UI một lần trả Settings cũ chứa `SYNC_API_SECRET` và
 `VERCEL_PROTECTION_BYPASS_SECRET` vào lịch sử hội thoại. Chưa có bằng chứng công khai hoặc truy

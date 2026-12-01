@@ -1,12 +1,12 @@
 ---
 project: QuanLyVayCaNhan
-roadmap_version: 1.0.411
-last_updated: 2026-11-30
+roadmap_version: 1.0.413
+last_updated: 2026-12-01
 timezone: Asia/Ho_Chi_Minh
 current_checkpoint: C130
-current_status: AWAITING_APPROVAL
-last_completed_checkpoint: C129
-next_checkpoint: C130
+current_status: COMPLETED
+last_completed_checkpoint: C130
+next_checkpoint: null
 ---
 
 # Project Context
@@ -161,11 +161,39 @@ trong các thư mục `docs/*-cXX` và `docs/release-cXX`.
   Gate Sync30/30, typecheck/build Sync, lint và diff-check đạt. Không installer/đổi trigger,
   Supabase writeback, migration, Vercel deploy hoặc Git push. Không còn blocker rollout.
   [Báo cáo C129](docs/sync-c129/report.md).
-- C130 `AWAITING_APPROVAL`: một lần đọc UI khi chuyển trang chưa xong đã trả hai giá trị Script
-  Properties secret vào lịch sử công cụ hội thoại. Không lưu giá trị vào tệp/Git; chưa có bằng
-  chứng công khai/sử dụng trái phép. Đề xuất xoay SYNC_API_SECRET đồng bộ Vercel/Apps Script và
-  đánh giá thu hồi/xoay protection bypass liên quan, với nghiệm thu/rollback bảo toàn vận hành.
-  C129 cấm đổi secret nên chưa thực hiện C130. C100 giữ chuỗi số đo iPhone riêng.
+- C130 `COMPLETED` ngày01/12/2026; nghiệm thu vận hành và gate hồ sơ/secret scan đã đạt.
+  OWNER đã duyệt checkpoint và bổ sung xóa đúng6deployment Production lịch sử sau cutover.
+  SYNC_SECRET Production mới dạng sensitive; OWNER tự lưu SYNC_API_SECRET trong Apps Script,
+  gỡ bypass property theo policy UI. Vercel đã thu hồi đúng bypass/readback0, chính sách bảo vệ
+  và secret Preview giữ nguyên. Credential không in/ghi tệp/Git; helper RAM đã dừng/cổng đóng,
+  clipboard chuyển secret đã dọn.
+  Source ứng dụng/SQL giữ C124; sửa3fixture E2E C117/C96/C97 để kỳ30ngày chốt hôm nay (−29),
+  C117 thêm nonce theo worker, giữ assertion/timeout/retry/skip. Targeted13/13 đạt; root create
+  và resume đều đạt lint/typecheck/172unit/build, fullE2E107PASS/18SKIP/0FAIL, retries0
+  (27,6/27,5phút). Hai lượt lỗi fixture trước đó được giữ trong báo cáo, không tính PASS.
+  Upload prediction256file; Files API cả3bản mới xác nhận254file thực, UID khớp byte local,
+  0forbidden. Stable Preview C130 `dpl_D651h3BbzkkWcfmUwYKg6WNvBcMq`, Production C130
+  `dpl_n7vGWRi7sr58A5Ku2dSn8ffWJLJo` và rollback mới `dpl_4TCX9zwXjDJXUwEz2hmGhV5Vt3qo`
+  Ready/đúng target/Functions `sin1`. Immutable Preview/Production đạt Auth/content; stable
+  Preview và cả2alias Production đạt public/CSP/connectivity/protected API/runtime. Domain
+  Production chính đạt Auth Tổng quan/Khoản vay/Cài đặt/Nhật ký, console error/warning0;
+  runtime error/fatal/HTTP500 bằng0. Promote Production lúc10:12:51 ngày01/12.
+  Full Sync10:14:15–10:15:05 đạt:13dataset giữ digest/dataDigest/count/header,14tab đúng so
+  baseline hiện hành trước cutover. Incremental10:16:39–10:16:42 đạt,14tab không đổi. Sau xóa
+  bản cũ, incremental10:20:39–10:20:43 tiếp tục đạt; LAST_SYNC_AT `2026-12-01T03:20:43.620Z`,
+  stateCOMPLETED/cursor `7b066218dd148bb73b3a00280b5526ad`. Hai trigger HEAD cùng owner/lịch
+  giữ nguyên,0% lỗi; chưa chờ lượt hourly kế tiếp sau rotation, đã kiểm full/incremental thật.
+  Baseline sống đã cập nhật đúng phát sinh giao dịch20:46 ngày30/11 trước root resume; API/
+  Sheet đồng nhất, không phục hồi dữ liệu cũ hoặc mutate nghiệp vụ từ agent.
+  Đã xóa đúng6Production deployment C118/C119/C121/C122/C123/C124, guard project/alias trước
+  từng ID; inventory không còn và từng URL trả404. Inventory cuối9Ready:2Production mới và
+  7Preview, giữ nguyên6Preview lịch sử. Probe cả9URL bất biến từ chối secret cũ401;
+  2Production mới nhận secret mới200. Rollback mới giữ nguyên, chưa kích hoạt; các bản chứa
+  secret cũ đã xóa, không còn dùng làm rollback. Hậu kiểm domain/Auth/runtime/Google Sync đạt.
+  Không đổi Supabase Auth/key/schema/dữ liệu, không Google resource/sharing/IAM/trigger hoặc
+  snapshot retention, không Git push. Chi tiết/giới hạn và evidence: [C130](docs/rotation-c130/report.md).
+  Diff-check và Gitleaks phần thay đổi/hồ sơ C130 sạch. Không còn blocker C130, chưa có
+  checkpoint kế tiếp chờ duyệt; dừng sau chốt hồ sơ. C100 giữ phần chờ số đo iPhone độc lập.
 - C121 `COMPLETED` ngày 20/11/2026: OWNER đã phê duyệt trực tiếp vá Next.js và phát hành C120 qua Preview rồi
   Production, gồm push/CI, full gate, authenticated/runtime smoke và rollback. Không migration hoặc
   đổi dữ liệu nghiệp vụ. Next.js/eslint-config-next 16.4.6 đã cài, port nguyên patch C76 và pin
@@ -289,7 +317,7 @@ trong các thư mục `docs/*-cXX` và `docs/release-cXX`.
   và deployment được giữ trong roadmap và báo cáo phát hành tương ứng.
 - C100 chỉ còn chuỗi số đo thiết bị theo acceptance đã duyệt. C120–C124 đã hoàn tất theo phê duyệt
   trực tiếp của OWNER. C126 backup đã rollout/nghiệm thu trong C128; C127 Sync đã rollout/nghiệm
-  thu trong C129. C130 chờ duyệt riêng, không tự đổi secret hoặc deploy.
+  thu trong C129. C130 đã hoàn tất xoay credential/thu hồi endpoint theo phê duyệt trực tiếp.
 
 ## 2. C100 — Công việc còn lại
 
@@ -314,24 +342,14 @@ Phạm vi: [đề xuất C100](docs/dashboard-rpc-performance-proposal.md) và
 
 | Vai trò | Deployment | Immutable URL / alias | Trạng thái |
 | --- | --- | --- | --- |
-| Production C124 | `dpl_DkfXoQXPgfSN91FUeTZK2QgLgKGF` | `quan-ly-vay-ca-nhan-e2mre2ggh-ngotuong2105.vercel.app` / `tindung.vercel.app` / alias mặc định | Production, Ready, Functions `sin1`, immutable/alias chính Auth và hai alias public/CSP/runtime đạt |
-| Stable Preview C124 | `dpl_HRS543VmpULX4yh6KZN88mzgByHx` | `quan-ly-vay-ca-nhan-388q5vt64-ngotuong2105.vercel.app` / `tindung-preview.vercel.app` | Preview, Ready, Functions `sin1`, immutable Auth và stable public/runtime đạt |
-| Production rollback C123 | `dpl_3d4kHuDVC6brikFPe2mV6pUewYqs` | `quan-ly-vay-ca-nhan-44op6pq0t-ngotuong2105.vercel.app` | Production, Ready, Functions `sin1`, chưa kích hoạt |
-| Preview rollback C123 | `dpl_99FJVZ1RExU2cBkgQ5EzAH7ErMqk` | `quan-ly-vay-ca-nhan-8x8fm9vwe-ngotuong2105.vercel.app` | Preview, Ready, Functions `sin1`, chưa kích hoạt |
-| Production rollback C122 | `dpl_5YNAdxrxHVuNkgHMuxF8deBFKmxW` | `quan-ly-vay-ca-nhan-ebkiz2f72-ngotuong2105.vercel.app` | Production, Ready, Functions `sin1`, chưa kích hoạt |
-| Preview rollback C122 | `dpl_4L4iJP2y8EvdsP5cS57vDYknk4iS` | `quan-ly-vay-ca-nhan-47uhkp66o-ngotuong2105.vercel.app` | Preview, Ready, Functions `sin1`, chưa kích hoạt |
-| Preview rollback C119 | `dpl_7R496718rvagozh2HVr4VJxSbtWc` | `quan-ly-vay-ca-nhan-66me5s2gb-ngotuong2105.vercel.app` | Preview, Ready, Functions `sin1` |
-| Preview rollback C118 | `dpl_J28Soq2TRk2wFpDNBu3YrCkZQaRL` | `quan-ly-vay-ca-nhan-7mtj0t1n7-ngotuong2105.vercel.app` | Preview, Ready, Functions `sin1` |
-| Production rollback C119 | `dpl_9max1ga7TvFsS36kSd9sTrWtx6TW` | `quan-ly-vay-ca-nhan-6tqp7bep4-ngotuong2105.vercel.app` | Production, Ready, Functions `sin1`, chưa kích hoạt |
-| Preview rollback C115 | `dpl_BRfVm4hf5jfk5FJe2mXPxmrt3hC4` | `quan-ly-vay-ca-nhan-5ydpf15dp-ngotuong2105.vercel.app` | Preview, Ready, Functions `sin1` |
-| Preview rollback C115 trước hotfix | `dpl_8pxn5Ze87nbvdNbaF5CQeQ1oan9b` | `quan-ly-vay-ca-nhan-97arw9mvp-ngotuong2105.vercel.app` | Ready, chưa kích hoạt |
-| Production rollback C118 | `dpl_9stGwkm8nA4bhiKcDXZySmrukhtr` | `quan-ly-vay-ca-nhan-leq38ew90-ngotuong2105.vercel.app` | Production, Ready, Functions `sin1`, chưa kích hoạt |
-| Production rollback C115 | `dpl_4L1ayzFPjaaAJjUtXms3gB3v1HEx` | `quan-ly-vay-ca-nhan-hfp6yuep3-ngotuong2105.vercel.app` | Production, Ready, Functions `sin1`, chưa kích hoạt |
-| Production rollback C115 trước Zod 4.6.7 | `dpl_GndhsLryK5D15xkut2aHPdeFKGWX` | `quan-ly-vay-ca-nhan-j07u4c057-ngotuong2105.vercel.app` | Ready, chưa kích hoạt |
-| Production rollback C112 | `dpl_75xKhFuJ4wgspCmGdN4txdtNwyVF` | `quan-ly-vay-ca-nhan-967no3d6v-ngotuong2105.vercel.app` | Ready, chưa kích hoạt |
-| Preview rollback C112 | `dpl_2a8avNFZHZxcDsZvheXP84dLu8Ri` | `quan-ly-vay-ca-nhan-74fc7gb9r-ngotuong2105.vercel.app` | Ready, chưa kích hoạt |
-| Preview rollback C110 | `dpl_148HdyQj5mLLoxocf5f3hyhjfDut` | `quan-ly-vay-ca-nhan-6m940n7ty-ngotuong2105.vercel.app` | Ready, chưa kích hoạt |
-| Production rollback C106 | `dpl_92pT2tjxRvCTEwyEePzJqMpGa8TG` | `quan-ly-vay-ca-nhan-kt9gxcuu7-ngotuong2105.vercel.app` | Ready, chưa kích hoạt |
+| Production C130 | `dpl_n7vGWRi7sr58A5Ku2dSn8ffWJLJo` | `quan-ly-vay-ca-nhan-n6hl5dngr-ngotuong2105.vercel.app` / `tindung.vercel.app` / `quan-ly-vay-ca-nhan-ngotuong2105.vercel.app` | Production, Ready, Functions `sin1`, Auth/content/CSP/connectivity/runtime đạt; mới200/cũ401 |
+| Stable Preview C130 | `dpl_D651h3BbzkkWcfmUwYKg6WNvBcMq` | `quan-ly-vay-ca-nhan-kqt7ujw2a-ngotuong2105.vercel.app` / `tindung-preview.vercel.app` | Preview, Ready, Functions `sin1`, immutable Auth/content và stable public/runtime đạt |
+| Production rollback C130 | `dpl_4TCX9zwXjDJXUwEz2hmGhV5Vt3qo` | `quan-ly-vay-ca-nhan-julknbf2k-ngotuong2105.vercel.app` | Production, Ready, Functions `sin1`, dùng secret mới; mới200/cũ401, chưa kích hoạt |
+| Preview rollback C124 | `dpl_HRS543VmpULX4yh6KZN88mzgByHx` | `quan-ly-vay-ca-nhan-388q5vt64-ngotuong2105.vercel.app` | Preview, Ready, không nhận secret cũ, chưa kích hoạt |
+
+Inventory C130 cuối có9deploymentReady;6Preview lịch sử được giữ nguyên, chi tiết trong evidence.
+Sáu bản Production lịch sử chứa secret cũ đã xóa theo phê duyệt; không dùng URL hoặc vai trò
+rollback từ các báo cáo cũ để vận hành. Source Git/báo cáo lịch sử vẫn được giữ.
 
 C121 source `7cc61c8` đạt Required CI `44685677028` đủ sáu job và hai root Preview full gate
 105 PASS/18 SKIP/0 FAIL; public/Auth/CSP/connectivity đạt trên immutable trước promote và hậu kiểm
@@ -372,17 +390,18 @@ Chi tiết và giới hạn Auth từng origin: [release C121](docs/release-c121
 
 ## 6. Điểm vào phiên mới
 
-1. Đọc `AGENTS.md`, tệp này và phần C130 trong roadmap; C125–C129 report là bằng chứng đối chiếu.
+1. Đọc `AGENTS.md`, tệp này và checkpoint mới được duyệt nếu có; C125–C130 chỉ còn là bằng chứng
+   đã hoàn tất, không dùng để tiếp tục thao tác local/remote.
 2. Chạy `git status --short --branch` và `git log -1 --oneline`.
 3. Chỉ tiếp tục C100 khi OWNER cung cấp chuỗi số đo thiết bị theo acceptance đã duyệt.
 4. C116 đã hoàn tất; Supabase hiện có tên hiển thị `Tín Dụng`, ref/API URL và dữ liệu giữ nguyên.
 5. C119 đã hoàn tất cả stable Preview/Production và thao tác khoản vay được chỉ định, gồm offset
    nhắc 0 theo yêu cầu riêng. Không lặp lại thao tác hoặc tiếp tục rollout từ bằng chứng lịch sử.
-6. C121–C124 đã hoàn tất. Không lặp lại deploy/promote, migration hoặc probe thiết bị. Giữ C123
-   làm rollback gần nhất. C128 đã hoàn tất backup vận hành; không tạo/restore backup lặp từ báo cáo.
-   C129 đã hoàn tất, không push/sync/rollback lặp từ lịch sử. C130 `AWAITING_APPROVAL`, chưa được
-   phép đổi secret/quyền hoặc phát hành. Không chạy installer cũ hoặc snapshot có retention để
-   thử quyền. Phiên Chrome hiện hữu đã xác minh chủ sở hữu, không mặc định yêu cầu đăng nhập lại.
+6. C121–C124 đã hoàn tất. Không lặp lại deploy/promote, migration hoặc probe thiết bị. Rollback
+   Production hiện hành là C130 dùng secret mới; các deployment Production chứa secret cũ đã xóa. C128 đã hoàn tất backup vận hành; không tạo/restore backup lặp từ báo cáo.
+   C129/C130 đã hoàn tất, không push/sync/rotation/retirement/rollback lặp từ lịch sử. Không còn
+   helper credential đang chạy hoặc checkpoint mới được duyệt. Không chạy installer cũ hoặc
+   snapshot có retention để thử quyền. Phiên Chrome hiện hữu đã xác minh chủ sở hữu, không mặc định yêu cầu đăng nhập lại.
    C100 chỉ tiếp tục
    khi có chuỗi số đo thiết bị.
 

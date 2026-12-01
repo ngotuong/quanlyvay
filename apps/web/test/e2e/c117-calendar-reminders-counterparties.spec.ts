@@ -18,6 +18,7 @@ const owner = createClient(local.API_URL, local.PUBLISHABLE_KEY || local.ANON_KE
 const evidence = resolve(process.cwd(), "../../.cache/c117");
 const today = todayInVietnam();
 const reminderWindow = dashboardReminderWindow(today);
+const counterpartyName = `C117 Đối tác tổng hợp ${randomUUID().slice(0, 8)}`;
 
 function daysBefore(value: string, days: number) {
   const date = new Date(`${value}T00:00:00Z`);
@@ -47,7 +48,7 @@ test.beforeAll(async () => {
   expect((await admin.from("profiles").update({ must_change_password: false }).eq("user_id", signed.data.user!.id)).error).toBeNull();
 
   const counterparty = await owner.rpc("create_counterparty", {
-    p_name: "C117 Đối tác tổng hợp",
+    p_name: counterpartyName,
     p_notes: "Dữ liệu giả kiểm thử C117",
   });
   expect(counterparty.error).toBeNull();
@@ -61,7 +62,8 @@ test.beforeAll(async () => {
       p_name: fixture.name,
       p_direction: fixture.direction,
       p_original_principal_vnd: fixture.principal,
-      p_disbursement_date: daysBefore(today, 28),
+      // A 30-day period ends on disbursement + 29, including on the month's last day.
+      p_disbursement_date: daysBefore(today, 29),
       p_term_days: null,
       p_interest_cycle_days: 30,
       p_initial_period_rate_percent: fixture.rate,
@@ -95,15 +97,15 @@ test("C117 lịch nhắc dùng trọn tháng hiện tại, độc lập bộ l�
   const label = `${formatDate(reminderWindow.start)}–${formatDate(reminderWindow.end)}`;
   await expect(page.getByRole("region", { name: "Khoảng báo cáo 01/08/2026–31/08/2026" })).toBeVisible();
   await expect(page.getByRole("heading", { name: new RegExp(`lịch nhắc · ${label.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}$`) })).toBeVisible();
-  await expect(page.locator(".attention-card").filter({ hasText: /C117 Đối tác tổng hợp.*Cho vay/ })).toBeVisible();
+  await expect(page.locator(".attention-card").filter({ hasText: new RegExp(`${counterpartyName}.*Cho vay`) })).toBeVisible();
 });
 
 test("C117 tìm đối tác hiển thị đủ tổng hợp, riêng tư và responsive", async ({ page }) => {
   test.setTimeout(300_000);
   await login(page);
   await page.setViewportSize({ width: 1280, height: 900 });
-  await page.goto("/counterparties?q=C117%20Đối%20tác%20tổng%20hợp");
-  const card = page.locator(".counterparty-card").filter({ hasText: "C117 Đối tác tổng hợp" });
+  await page.goto(`/counterparties?q=${encodeURIComponent(counterpartyName)}`);
+  const card = page.locator(".counterparty-card").filter({ hasText: counterpartyName });
   await expect(card).toBeVisible();
   const summary = page.locator(".counterparty-card .counterparty-financial-grid").first();
   await expect(summary).toContainText("Đang cho vay");
@@ -136,8 +138,8 @@ test("C117 tìm đối tác hiển thị đủ tổng hợp, riêng tư và resp
     const packageRequire = createRequire(resolve(process.cwd(), "package.json"));
     const playwrightDirectory = dirname(createRequire(packageRequire.resolve("@playwright/test/package.json")).resolve("playwright/package.json"));
     const jobs = [
-      { name: "counterparties-light", route: "/counterparties?q=C117%20Đối%20tác%20tổng%20hợp", dark: false },
-      { name: "counterparties-dark", route: "/counterparties?q=C117%20Đối%20tác%20tổng%20hợp", dark: true },
+      { name: "counterparties-light", route: `/counterparties?q=${encodeURIComponent(counterpartyName)}`, dark: false },
+      { name: "counterparties-dark", route: `/counterparties?q=${encodeURIComponent(counterpartyName)}`, dark: true },
       { name: "dashboard-light", route: "/dashboard?from=2026-08-01&to=2026-08-31&preset=custom", dark: false },
       { name: "dashboard-dark", route: "/dashboard?from=2026-08-01&to=2026-08-31&preset=custom", dark: true },
     ];
