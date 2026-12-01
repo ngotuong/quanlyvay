@@ -1,0 +1,58 @@
+{
+  "checkpoint": "C100",
+  "date": "2026-12-01",
+  "status": "IN_PROGRESS",
+  "iphoneAcceptance": {
+    "status": "WAIVED_BY_OWNER",
+    "statement": "Đóng C100 và miễn nghiệm thu định lượng iPhone",
+    "measurementsProvided": false,
+    "claimedMeasuredPass": false
+  },
+  "runtimeChanged": false,
+  "remoteDeploymentPerformed": false,
+  "worktree": {
+    "source": "/Users/ngotuong/.codex/worktrees/8dc1/QuanLyVayCaNhan",
+    "head": "ca88440e776ebf37a54600a05ba3f73a96b5cef5",
+    "changedTrackedFiles": 3,
+    "archive": ".backups/worktrees/worktree-8dc1-20261201.tar.gz",
+    "archiveBytes": 360735605,
+    "archiveSha256": "7f928a362fc97de68deea1e7b9bbf20d09df993db35a57e8af14888401e2089e",
+    "entries": 33607,
+    "regularFiles": 29047,
+    "fullArchiveVerification": "PASS",
+    "worktreeUnchangedDuringArchive": true,
+    "gitAdminFileExcluded": true,
+    "restoreNote": "Extract as standalone local checkout snapshot; .git admin pointer excluded; original HEAD retained in metadata.",
+    "checkoutRemoved": true,
+    "activeProcessesBeforeRemoval": 0,
+    "archivePreserved": true,
+    "remainingWorktrees": 1
+  },
+  "docs": {
+    "legacyMarkdownMoved": 10,
+    "historicalSnapshotsPreserved": 3,
+    "checkpointMediaPreserved": true,
+    "preexistingBrokenLinks": 2,
+    "currentFilesLines": {
+      "PROJECT_CONTEXT.md": 73,
+      "docs/IMPLEMENTATION_PLAN.md": 47,
+      "docs/HANDOFF_NEXT_SESSION.md": 15
+    }
+  },
+  "requiredCi": {
+    "status": "PENDING"
+  },
+  "gates": {
+    "localMarkdownLinks": {
+      "checked": 430,
+      "broken": 0
+    },
+    "diffCheck": "PASS",
+    "gitleaksStaged": "PASS",
+    "gitleaksAheadCommits": {
+      "commits": 7,
+      "result": "PASS"
+    },
+    "runtimeDiff": "NONE"
+  }
+}

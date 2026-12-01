@@ -1,8 +1,9 @@
 # C100 — Tối ưu lời gọi đọc Tổng quan
 
-Trạng thái: `IN_PROGRESS` ngày13/10/2026. OWNER đã phê duyệt rõ C100 trong hội thoại;
-phạm vi dưới đây được phép triển khai. C99 đã hoàn tất; loading visibility được chẩn đoán riêng và
-chưa triển khai trong C100.
+Phạm vi gốc đã triển khai/rollout. Ngày01/12/2026 OWNER yêu cầu chốt C100 và miễn nghiệm thu
+định lượng iPhone. Chỉ điều chỉnh phần đo thiết bị, giữ kết quả/backend gate đã đạt.
+Trạng thái hiện hành tại [roadmap](IMPLEMENTATION_PLAN.md), bằng chứng tại [báo cáo](dashboard-c100/report.md).
+Nội dung đề xuất bên dưới là lịch sử phạm vi, không phải lệnh triển khai mới.
 
 ## Bằng chứng và vấn đề
 
@@ -46,12 +47,18 @@ comparison. C54 flow comparison gọi calculate_loan_json theo từng khoản �
   đã định nghĩa; ít nhất5lượt client trước/sau và kiểm iPhone cùng mạng. Ghi cold riêng và không dùng
   driver/polling hoặc loading animation để chứng minh tăng tốc. Nếu chưa đạt, không tuyên bố đã sửa chậm.
 - Migration rollout có provenance/version/rollback, không thay số dư/nghiệp vụ hoặc dữ liệu thật để test.
-  Chỉ COMPLETED sau acceptance và exactclosingCI; checkpoint tiếp theo phải được duyệt riêng.
+  Chốt sau acceptance đã điều chỉnh và Required CI đúng source; checkpoint mới phải được duyệt riêng.
 
 Kết quả local và baseline Production đang được ghi tại [báo cáo C100](dashboard-c100/report.md).
-RPCv4 single-pass đã triển khai local qua migration, giữ v3 rollback; không thêm index hoặc tăng
-timeout. Chưa push/CI, áp migration remote hoặc rollout.
+RPCv4 single-pass và correction đã phát hành, CI/remote/rollout đạt; giữ v3 làm rollback ở mức
+read path. Không thêm index hoặc tăng timeout. Provenance đầy đủ tại báo cáo, không chạy lại rollout.
 
 OWNER sau C99 báo Tổng quan4–5s, logo/loading1–2s, chuyển mục2–3s trên iPhone16ProMax/iOS26. Đây là ước lượng; [kết quả](iphone-c99/owner-iphone-after.json). C100 cần đối chiếu cả backend và thiết bị thật, không lấy loading làm số đo tốc độ.
 Loading không nhìn thấy sau đó được ghi ở [đề xuất checkpoint riêng](loading-visibility-proposal.md);
 không trộn sửa UI vào C100.
+
+## Điều chỉnh nghiệm thu ngày01/12/2026
+
+OWNER xác nhận **“Đóng C100 và miễn nghiệm thu định lượng iPhone”**. Chuỗi ít nhất5cold launch
+và5chuyển mục trên thiết bị thật được miễn, không ghi là đã đo hoặc PASS. Phạm vi backend/parity/
+CI/rollout đã đạt được giữ nguyên; không mở lại UI/loading, migration hoặc phát hành.

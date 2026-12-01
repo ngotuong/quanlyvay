@@ -3,21 +3,15 @@
 Webapp/PWA quản lý các khoản đi vay và cho vay cá nhân, sử dụng Next.js, Supabase, Vercel và
 Google Apps Script.
 
-## Trạng thái
+## Trạng thái và tài liệu
 
-- C114 `COMPLETED` local: đã harden Web Push egress/DNS, recovery đổi mật khẩu và CSP nonce; báo
-  cáo tại `docs/security-c114/report.md`. C115 rollout remote đang `AWAITING_APPROVAL`.
-- C113 `COMPLETED`: audit toàn diện local đã sửa lỗi toàn vẹn Google Sync, cách vẽ giá trị 0 trên
-  biểu đồ và side effect ghi evidence của E2E; báo cáo nằm tại `docs/audit-c113/report.md`.
-- C100 vẫn `IN_PROGRESS`: backend tối ưu đã phát hành, chỉ còn nghiệm thu định lượng trên iPhone
-  thật theo acceptance hiện hành.
-- Production: <https://tindung.vercel.app>.
-- Stable Preview: <https://tindung-preview.vercel.app>.
-- GitHub private, Supabase Singapore, Google/Clasp và Vercel đã được liên kết.
+Trạng thái hiện hành ở [PROJECT_CONTEXT.md](PROJECT_CONTEXT.md), phạm vi/acceptance ở
+[roadmap](docs/IMPLEMENTATION_PLAN.md). [Mục lục docs](docs/README.md) phân biệt tài liệu vận
+hành với lịch sử checkpoint, tránh tiếp tục từ một báo cáo đã hoàn tất.
 
-Trạng thái hiện hành luôn lấy từ `PROJECT_CONTEXT.md`; danh sách trên chỉ là ảnh chụp tại thời điểm
-cập nhật README. Roadmap tóm tắt nằm trong `docs/IMPLEMENTATION_PLAN.md`; tài liệu checkpoint đã
-hoàn tất được lưu trong Git history.
+- [Production](https://tindung.vercel.app) và [Stable Preview](https://tindung-preview.vercel.app).
+- Repository GitHub public; Supabase Singapore, Vercel và Google Apps Script đã liên kết.
+- C130 đã hoàn tất; C100 đang chốt hồ sơ theo chỉ dẫn miễn nghiệm thu định lượng iPhone.
 
 ## Kiến trúc
 
@@ -26,7 +20,7 @@ apps/web             Next.js PWA
 apps/google-sync     Apps Script đồng bộ Google Sheets/Drive
 packages             Contract dùng chung
 supabase             Migration, RLS, database/Edge Functions
-docs                 Tài liệu kỹ thuật và checkpoint hiện hành
+docs                 Tài liệu vận hành, báo cáo, mục lục và lịch sử
 ```
 
 Supabase là nguồn dữ liệu chuẩn. Google Sheets chỉ là bản đối chiếu một chiều; Google Drive lưu

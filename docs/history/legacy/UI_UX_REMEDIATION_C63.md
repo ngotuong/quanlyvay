@@ -1,3 +1,5 @@
+> Hồ sơ checkpoint đã hoàn tất. Chỉ dùng truy vết; trạng thái hiện hành nằm trong [Project Context](../../../PROJECT_CONTEXT.md).
+
 # C63 — Vòng đời thao tác và trạng thái tải
 
 Ngày kiểm tra: 2026-09-30. Phạm vi local đã được OWNER phê duyệt; không deploy hoặc push.

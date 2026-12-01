@@ -1,3 +1,5 @@
+> Hồ sơ checkpoint đã hoàn tất. Chỉ dùng truy vết; trạng thái hiện hành nằm trong [Project Context](../../../PROJECT_CONTEXT.md).
+
 # C62 — Audit UI/UX sâu
 
 Ngày audit: 29–30/09/2026. Phạm vi: trải nghiệm webapp, không sửa code sản phẩm.
@@ -13,7 +15,7 @@ kiểm tra guard trong `scripts/test-environment.cjs`; toàn bộ tên/số ti�
 Không truy cập tài khoản hay mutate Production. Không dùng báo cáo C58 để kết luận UI đạt.
 
 - Harness: `apps/web/test/e2e/c62-audit.spec.ts`; chạy riêng vì dùng user từ global setup.
-- [Số đo và inventory runtime](audit-c62/evidence.json); [mockup tương tác](audit-c62/proposal.html).
+- [Số đo và inventory runtime](../../audit-c62/evidence.json); [mockup tương tác](../../audit-c62/proposal.html).
 - 45 lượt route × viewport (375/390/768/1024/1440), thêm chi tiết khoản vay, landscape,
   reduced-motion, mất mạng và điều hướng chậm. Screenshot chờ skeleton biến mất trước khi chụp.
 - `ms` trong inventory là thời gian goto đến khi nội dung sẵn sàng + 100ms ổn định; không phải

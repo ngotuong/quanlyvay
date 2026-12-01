@@ -1,3 +1,5 @@
+> Hồ sơ checkpoint đã hoàn tất. Chỉ dùng truy vết; trạng thái hiện hành nằm trong [Project Context](../../../PROJECT_CONTEXT.md).
+
 # C73 — Blocker kiểm tra bảo mật trình duyệt
 
 Ngày kiểm: 02/10/2026. Trạng thái rollout: COMPLETED; phát hiện Chrome còn OPEN, OWNER cho phép tiếp tục.

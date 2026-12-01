@@ -1,3 +1,5 @@
+> Hồ sơ checkpoint đã hoàn tất. Chỉ dùng truy vết; trạng thái hiện hành nằm trong [Project Context](../../../PROJECT_CONTEXT.md).
+
 # C71 — Audit sâu UI/UX và hiệu quả thao tác
 
 Ngày kiểm: 01/10/2026. OWNER phê duyệt C71 trong hội thoại. Đây là audit; không sửa code sản phẩm.
@@ -10,7 +12,7 @@ Loading mở app và drawer tài chính sau lưu **đang hoạt động trong ph
 mô tả chúng là lỗi hiện hành từ C62. Giao diện hiện tại có nền tảng nhất quán, nhưng chưa tối ưu
 vị trí công việc và lịch sử trên mobile. Không dùng nhận xét “không đẹp” làm bằng chứng lỗi.
 
-Bản đề xuất review: [proposal.html](audit-c71/proposal.html). Ảnh hiện trạng và đề xuất chỉ dùng
+Bản đề xuất review: [proposal.html](../../audit-c71/proposal.html). Ảnh hiện trạng và đề xuất chỉ dùng
 fixture synthetic. Chưa triển khai thiết kế này. C72 chờ duyệt, rollout là checkpoint riêng.
 
 ## 2. Phương pháp, môi trường và thay đổi local
@@ -40,8 +42,8 @@ fixture synthetic. Chưa triển khai thiết kế này. C72 chờ duyệt, roll
   có nút test notification vì không phải VERCEL_ENV=production. Không coi khác biệt này là bug
   Production. Không có write nghiệp vụ, đổi account/secret, deploy hay push remote.
 
-Bằng chứng: [evidence.json](audit-c71/evidence.json), [public-login.json](audit-c71/public-login.json),
-[ma trận chi tiết](audit-c71/matrix.md), ảnh `.png` trong `docs/audit-c71/`.
+Bằng chứng: [evidence.json](../../audit-c71/evidence.json), [public-login.json](../../audit-c71/public-login.json),
+[ma trận chi tiết](../../audit-c71/matrix.md), ảnh `.png` trong `docs/audit-c71/`.
 
 ## 3. Phát hiện có bằng chứng mới
 
@@ -174,7 +176,7 @@ Các số này không là Web Vitals, SLA hoặc chỉ số Production. Không k
 
 ## 5. Ma trận và checklist thị giác
 
-[Ma trận chi tiết](audit-c71/matrix.md) có 110 tổ hợp màn hình×width×theme, 20 login public/local,
+[Ma trận chi tiết](../../audit-c71/matrix.md) có 110 tổ hợp màn hình×width×theme, 20 login public/local,
 và bảng trạng thái trên. PASS hình học không có nghĩa toàn bộ UX/accessibility PASS.
 
 | Checklist | Kết quả có bằng chứng | Giới hạn / cải thiện |

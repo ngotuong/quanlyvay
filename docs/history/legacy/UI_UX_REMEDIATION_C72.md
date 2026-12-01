@@ -1,3 +1,5 @@
+> Hồ sơ checkpoint đã hoàn tất. Chỉ dùng truy vết; trạng thái hiện hành nằm trong [Project Context](../../../PROJECT_CONTEXT.md).
+
 # C72 — Remediation UI/UX local
 
 Ngày: 01/10/2026. OWNER đã phê duyệt C72 trong hội thoại. Trạng thái: COMPLETED local; gate cuối đã đạt. Production chưa nhận thay đổi này.

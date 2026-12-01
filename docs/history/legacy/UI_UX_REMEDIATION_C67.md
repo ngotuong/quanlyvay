@@ -1,3 +1,5 @@
+> Hồ sơ checkpoint đã hoàn tất. Chỉ dùng truy vết; trạng thái hiện hành nằm trong [Project Context](../../../PROJECT_CONTEXT.md).
+
 # C67 — Remediation privacy accessibility, zoom và modal navigation
 
 Ngày hoàn tất local: 01/10/2026. Nguồn: năm phát hiện trong `docs/UI_UX_AUDIT_C66.md`.

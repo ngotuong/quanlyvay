@@ -21,7 +21,7 @@ không sửa runtime, migration, credential, dữ liệu remote, deploy hoặc p
 - Mockup [review.html](review.html) chỉ là đề xuất, không phải sản phẩm đã sửa. Công cụ browser
   từ chối giao thức file://; chưa xác minh render mockup bằng browser, không dùng workaround.
 - Không kết luận lại nguyên nhân cảnh báo Chrome của C73. Cảnh báo vẫn OPEN theo
-  `docs/C73_RELEASE_BLOCKER.md`; chưa tái hiện trên hostname immutable ở phiên C74 này.
+  `docs/history/legacy/C73_RELEASE_BLOCKER.md`; chưa tái hiện trên hostname immutable ở phiên C74 này.
 
 ## Phát hiện có bằng chứng mới
 

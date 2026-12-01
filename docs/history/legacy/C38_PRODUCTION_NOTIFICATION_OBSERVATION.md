@@ -1,3 +1,5 @@
+> Hồ sơ checkpoint đã hoàn tất. Chỉ dùng truy vết; trạng thái hiện hành nằm trong [Project Context](../../../PROJECT_CONTEXT.md).
+
 # C38 — Hậu kiểm chu kỳ nhắc lãi Production theo lịch thực tế
 
 Trạng thái: `AWAITING_APPROVAL` — đã tạm hoãn theo yêu cầu người dùng; không tự tiếp tục.

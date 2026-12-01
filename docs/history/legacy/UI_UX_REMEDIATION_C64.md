@@ -1,3 +1,5 @@
+> Hồ sơ checkpoint đã hoàn tất. Chỉ dùng truy vết; trạng thái hiện hành nằm trong [Project Context](../../../PROJECT_CONTEXT.md).
+
 # C64 — Thiết kế lại shell, dashboard, danh sách và chi tiết
 
 Ngày hoàn tất local: 30/09/2026. Nguồn thiết kế: audit C62, mockup

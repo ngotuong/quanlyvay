@@ -1,6 +1,7 @@
 # C100 — Tối ưu lời gọi đọc Tổng quan
 
-Trạng thái: `IN_PROGRESS` ngày 14/10/2026, đang chờ kết quả kiểm tra trên iPhone thật của OWNER.
+Trạng thái: `IN_PROGRESS`, đang chốt hồ sơ/CI ngày01/12/2026. OWNER đã miễn nghiệm thu định
+lượng iPhone; không còn chờ số đo thiết bị. Phần triển khai/rollout đã đạt từ14/10/2026.
 Source cuối `beb83017eceac7a549b6d7cbf885655d82c8b64a`; Required CI
 `38397792297` đạt đủ 5 job. Hai migration v4 và correction đã áp, remote database lint sạch.
 Preview và Production đã phát hành; các gate tự động, Auth smoke và runtime hậu kiểm đều đạt.
@@ -108,30 +109,20 @@ V3 không bị sửa hoặc xóa. Rollback an toàn đầu tiên là đổi read
 ảnh hưởng runtime. Chỉ drop v4 và ba helper bằng migration mới sau khi xác nhận không còn caller.
 Không rollback bằng cách sửa trực tiếp Production hoặc xóa lịch sử migration.
 
-## Việc còn lại
+## Chốt nghiệm thu theo chỉ dẫn OWNER ngày01/12/2026
 
-Các ngưỡng remote và rollout đã đạt. C100 còn chờ OWNER đo lại trên cùng iPhone 16 Pro Max,
-iOS 26 và cùng mạng, tách cold launch khỏi ít nhất 5 lượt chuyển mục. Sau khi bằng chứng thiết bị
-được ghi, cập nhật checkpoint, chạy `git diff --check`, commit tài liệu chốt, push và đợi Required CI
-đúng SHA đạt cả 5 job. Loading có nhìn thấy hay không thuộc checkpoint kế tiếp, không dùng làm số đo
-tăng tốc C100.
+OWNER yêu cầu hoàn tất C100 và xác nhận rõ **“Đóng C100 và miễn nghiệm thu định lượng iPhone”**.
+Phần5cold launch/5chuyển mục iPhone được miễn; không có chuỗi đo này và không đánh dấu là PASS.
+Các ngưỡng backend, client comparison, parity tài chính, migration/rollout và automated gate ở
+trên giữ nguyên bằng chứng. Nghiệm thu thiết bị được miễn không chứng minh độ trễ iPhone hiện
+hành hoặc trải nghiệm luôn đáp ứng trong mọi điều kiện mạng.
 
-Ngày 16/10/2026, OWNER phản hồi tốc độ vẫn chưa thật sự mượt và tiếp tục tự kiểm. Đây là đánh giá
-thiết bị hợp lệ để giữ C100 `IN_PROGRESS`, nhưng chưa có chuỗi ít nhất 5 số đo cold/warm tách biệt
-nên chưa thay thế tiêu chí nghiệm thu định lượng. Theo chỉ dẫn mới nhất, C101 UI Khoản vay được làm
-trước; C101 không thay RPC, migration hoặc kết quả đo của C100.
+Các phản hồi16/10 và20–21/10 được giữ tại [nhật ký nghiệm thu](verification-history.md). Báo cáo
+hiện hành không lấy khoảng ước lượng2–3giây làm số đo định lượng. Loading/UI các checkpoint sau
+đã hoàn tất riêng, không mở lại trong C100.
 
-Ngày 20/10/2026 trên stable Preview C110, OWNER xác nhận mở app rồi đi Khoản vay → Đối tác →
-Thông báo khá tốt, nhưng quay lại Tổng quan chậm hơn lặp lại. Log server cùng phiên ghi
-`dashboard.bundle` khoảng 1.469–1.600ms; một lượt `profile.read` tăng tới 1.130,7ms và trang Khoản
-vay phát sinh cụm request prefetch chi tiết. Bản khắc phục trong read-path hiện hữu tắt prefetch
-suy đoán của link chi tiết/quick action nhưng giữ main-route shell prefetch và dữ liệu Tổng quan
-luôn đọc mới. Đây là biện pháp loại contention, không được tính là đã đạt acceptance C100 cho đến
-khi OWNER kiểm ít nhất 5 vòng trên iPhone và số đo được ghi lại.
+Đang chốt tài liệu, dọn worktree/docs và CI đúng source đồng bộ; không đổi app/SQL hoặc lặp
+migration/deploy/rollback. [Hồ sơ chốt và dọn local](closure-and-cleanup.md).
 
-Trên candidate khắc phục C110 ngày 21/10/2026, OWNER thực hiện lại vòng điều hướng đã được yêu cầu
-và phản hồi thời gian quay về Tổng quan khoảng 2–3 giây. Hai request Dashboard được runtime ghi đủ
-có `dashboard.bundle` 1.566,3ms và 1.470,8ms, `profile.read` 47,4ms và 39,5ms; không còn burst
-prefetch các trang chi tiết khoản vay. Đây là bằng chứng cải thiện contention và phù hợp với mức
-nền backend khoảng1,5 giây. Vì OWNER trả một khoảng ước lượng chung thay vì năm số đo riêng, C100
-vẫn `IN_PROGRESS` và chưa được tuyên bố đạt acceptance định lượng.
+Thông tin deployment C100 ở trên là bằng chứng lịch sử tại thời điểm rollout. Production/
+rollback hiện hành lấy từ [Project Context](../../PROJECT_CONTEXT.md); không dùng URL cũ để vận hành.

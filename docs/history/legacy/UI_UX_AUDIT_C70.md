@@ -1,3 +1,5 @@
+> Hồ sơ checkpoint đã hoàn tất. Chỉ dùng truy vết; trạng thái hiện hành nằm trong [Project Context](../../../PROJECT_CONTEXT.md).
+
 # C70 — Hậu kiểm accessibility Production
 
 Trạng thái: `COMPLETED` theo phạm vi điều chỉnh. OWNER đã phê duyệt C70 trong phiên ngày 01/10/2026.

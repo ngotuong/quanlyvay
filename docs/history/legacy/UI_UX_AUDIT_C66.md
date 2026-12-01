@@ -1,3 +1,5 @@
+> Hồ sơ checkpoint đã hoàn tất. Chỉ dùng truy vết; trạng thái hiện hành nằm trong [Project Context](../../../PROJECT_CONTEXT.md).
+
 # C66 — Hậu kiểm UI/UX trên trình duyệt thật và công nghệ hỗ trợ
 
 Ngày audit: 01/10/2026. Phạm vi: hậu kiểm đọc-only sau C62–C65; không sửa code sản phẩm, không
