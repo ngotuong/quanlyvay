@@ -91,6 +91,7 @@ chờ trong hồ sơ cũ là lịch sử; không dùng chúng thay bảng môi t
 - [Snapshot Project Context đến C130](history/project-context-through-c130.md)
 - [Roadmap chi tiết đến C130](history/implementation-plan-through-c130.md)
 - [Bàn giao cũ đến C116](history/handoff-through-c116.md)
+- [Production readiness tại C59](history/production-readiness-c59.md)
 - [Lịch sử Project Context đến C90](history/project-context-through-c90.md)
 - [Các audit/release blocker đời đầu](history/README.md)
 - [C100: phạm vi gốc và miễn nghiệm thu thiết bị](dashboard-rpc-performance-proposal.md)

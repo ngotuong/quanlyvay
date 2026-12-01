@@ -1,7 +1,9 @@
 # Đề xuất xử lý màn trắng và tốc độ trên iPhone
 
 Ngày: 12/10/2026. Trạng thái: OWNER đã phê duyệt rõ C99 ngày12/10/2026 và xác nhận mở standalone
-từ Màn hình chính. C99 COMPLETED ngày13/10/2026 trong context/roadmap; C100 AWAITING_APPROVAL. Kết quả và giới hạn ở [report](iphone-c99/report.md).
+từ Màn hình chính. C99 COMPLETED ngày13/10/2026. Đây là phạm vi lịch sử; trạng thái C100 lấy
+từ [roadmap](IMPLEMENTATION_PLAN.md), đã được OWNER miễn nghiệm thu định lượng iPhone ngày01/12.
+Kết quả và giới hạn C99 ở [report](iphone-c99/report.md).
 Checkpoint đã duyệt: **C99 — Khởi động và điều hướng trên iPhone**.
 
 ## Vấn đề OWNER báo

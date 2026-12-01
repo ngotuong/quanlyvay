@@ -7,6 +7,7 @@ Xem [Project Context](../../PROJECT_CONTEXT.md), [roadmap](../IMPLEMENTATION_PLA
 - [Project Context đến C130](project-context-through-c130.md)
 - [Roadmap đến C130](implementation-plan-through-c130.md)
 - [Bàn giao đến C116](handoff-through-c116.md)
+- [Production readiness C59](production-readiness-c59.md)
 
 ## Hồ sơ đời đầu
 

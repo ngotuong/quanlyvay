@@ -45,3 +45,8 @@ Acceptance hiện hành:
    roadmap cùng kết quả. Commit chốt hồ sơ local, báo giới hạn rồi dừng.
 
 Không có checkpoint kế tiếp đã được duyệt.
+
+Tiến độ gate01/12: CI source `87a3513` lỗi1case fixture C96 task-removal do kỳ30ngày kế tiếp
+còn trong tháng ở ngày đầu tháng. Đã tái hiện local và sửa fixture kỳ30ngày chốt ngày mai
+trong tháng hoặc hôm nay ở cuối tháng. Targeted6/6 PASS (2,9phút), lint/typecheck đạt, giữ mọi
+assertion/runtime/SQL/timeout/retry/skip; đang chạy CI mới trước chốt.

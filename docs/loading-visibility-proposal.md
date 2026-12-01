@@ -1,7 +1,8 @@
-# Đề xuất checkpoint kế tiếp — Giữ loading nhìn thấy tới khi nội dung sẵn sàng
+# Phạm vi loading C107 — Đã hoàn tất
 
-Trạng thái: `NOT_STARTED`; chưa được phê duyệt và chưa triển khai. Tài liệu này ghi nhận vấn đề
-ngoài phạm vi C100 sau khi OWNER báo loading biến mất khi mở app và chuyển mục trên mobile/desktop.
+Trạng thái: `COMPLETED` trong C107 và phát hành qua C108. [Implementation](loading-c107/report.md)
+và [rollout](release-c108/report.md) giữ bằng chứng/giới hạn. Nội dung đề xuất bên dưới là lịch sử
+phạm vi ngoài C100, không phải checkpoint mới đang chờ duyệt.
 
 ## Chẩn đoán đã xác minh
 
@@ -27,4 +28,5 @@ ngoài phạm vi C100 sau khi OWNER báo loading biến mất khi mở app và c
    screen reader status. Đo feedback onset, thời gian nội dung sẵn sàng và tổng latency riêng.
 
 Checkpoint này không thay RPC/schema/financial engine, không cache HTML tài chính và không che lỗi
-bằng spinner vô hạn. Chỉ được triển khai sau khi C100 hoàn tất và OWNER phê duyệt riêng.
+bằng spinner vô hạn. Điều kiện chờ C100 ở đề xuất gốc đã được OWNER thay bằng chỉ dẫn triển
+khai C107 trước; C107/C108 đã hoàn tất. Không tái triển khai từ tài liệu này.

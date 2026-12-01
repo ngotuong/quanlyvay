@@ -25,6 +25,12 @@ next_checkpoint: C100
   provenance/migration/CI tại [báo cáo C100](docs/dashboard-c100/report.md).
 - Đang chốt hồ sơ/kiểm liên kết/quét secret và CI cho source đồng bộ. Không thay mã runtime,
   migration, secret, dữ liệu hoặc tái phát hành. Không còn việc đo iPhone đang chờ trong C100.
+- CI `46570459515` tại source `87a3513` lỗi1case C96 vào ngày01/12: kỳ30ngày kế tiếp vẫn trong
+  tháng, test task-removal lại mong không còn task của khoản. Shard2 đạt41PASS/15SKIP/1FAIL;
+  các job còn lại trước gate đã PASS. Local tái hiện failure; fixture sửa giữ kỳ30ngày, chốt
+  ngày mai trong tháng hoặc hôm nay ở cuối tháng để kỳ kế tiếp ngoài window. Targeted6/6 PASS
+  (2,9phút), lint/typecheck đạt; không sửa Dashboard/SQL/assertion/timeout/retry/skip. Phương án
+  kỳ32ngày bị schema chặn đã bỏ, không tính PASS. Đang đồng bộ/chạy CI mới; C100 chưa COMPLETED.
 - C0–C99 và C101–C130 đã hoàn tất; không dùng revision log/báo cáo cũ làm quyền thao tác mới.
 
 ## Môi trường hiện hành (nghiệm thu C130 ngày01/12/2026)

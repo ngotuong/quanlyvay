@@ -30,21 +30,23 @@
   },
   "docs": {
     "legacyMarkdownMoved": 10,
-    "historicalSnapshotsPreserved": 3,
+    "historicalSnapshotsPreserved": 4,
     "checkpointMediaPreserved": true,
     "preexistingBrokenLinks": 2,
     "currentFilesLines": {
       "PROJECT_CONTEXT.md": 73,
       "docs/IMPLEMENTATION_PLAN.md": 47,
       "docs/HANDOFF_NEXT_SESSION.md": 15
-    }
+    },
+    "checkpointEvidenceFilesPreservedExact": 1019
   },
   "requiredCi": {
-    "status": "PENDING"
+    "status": "PENDING_NEW_SOURCE",
+    "reason": "C96 supported 30-day fixture correction; targeted6/6 PASS"
   },
   "gates": {
     "localMarkdownLinks": {
-      "checked": 430,
+      "checked": 448,
       "broken": 0
     },
     "diffCheck": "PASS",
@@ -53,6 +55,71 @@
       "commits": 7,
       "result": "PASS"
     },
-    "runtimeDiff": "NONE"
+    "runtimeDiff": "NONE",
+    "gitleaksFullHistory": {
+      "commits": 222,
+      "result": "PASS"
+    },
+    "ciFirstRun": {
+      "passedJobs": 4,
+      "failedJobs": [
+        "Supabase Auth pgTAP and E2E (2/2)",
+        "Required CI gate"
+      ],
+      "shard2": {
+        "pass": 41,
+        "skip": 15,
+        "fail": 1,
+        "minutes": 25.4
+      }
+    },
+    "localLint": "PASS",
+    "localTypecheck": "PASS"
+  },
+  "fixtureRemediation": {
+    "status": "TARGETED_PASS",
+    "scope": "C96 synthetic fixture only; keep supported 30-day cycle and choose tomorrow in-month or today at month end",
+    "beforeFixLocal": {
+      "fail": 1,
+      "sameFailureAsCi": true
+    },
+    "rejectedAttempt": {
+      "cycleDays": 32,
+      "reason": "Schema supports only 15/30",
+      "fail": 1,
+      "didNotRun": 5,
+      "schemaUnchanged": true
+    },
+    "calendarPreconditions": {
+      "dates": 1826,
+      "years": [
+        2026,
+        2030
+      ],
+      "pass": true
+    },
+    "assertionsUnchanged": true,
+    "timeoutsRetriesSkipsUnchanged": true,
+    "sourceBusinessLogicChanged": false,
+    "interruptedValidFixtureRun": {
+      "result": "INCOMPLETE_NOT_PASS",
+      "knownOrphanTestProcessesStopped": 3,
+      "followupUsesPersistentExitCode": true
+    },
+    "targeted": {
+      "pass": 6,
+      "fail": 0,
+      "skip": 0,
+      "minutes": 2.9,
+      "exitCode": 0
+    }
+  },
+  "syntheticTestFixtureChanged": true,
+  "requiredCiFirstRun": {
+    "status": "FAILED",
+    "runId": 46570459515,
+    "sourceSha": "87a3513d893ed8ca2d1a5be3eed783368c812b91",
+    "url": "https://github.com/ngotuong/quanlyvay/actions/runs/46570459515",
+    "failedTest": "C96 overpayment expects no reminder but next 30-day reminder is still inside current month on December 1"
   }
 }

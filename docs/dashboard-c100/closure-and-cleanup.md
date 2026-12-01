@@ -24,6 +24,8 @@ Phần local đã làm và gate phù hợp được ghi dưới đây; source/Re
   kết tương đối; không di chuyển hoặc xóa ảnh/video/JSON/evidence checkpoint.
 - Thêm [mục lục docs](../README.md) và [mục lục archive](../history/README.md). C100 ghi kết quả
   hiện hành ở report, đưa nhật ký “chờ số đo” cũ vào [verification history](verification-history.md).
+- Tách readiness C59 vào archive, cập nhật trang readiness thành bản đồ bằng chứng hiện hành;
+  sửa nhãn C99/C107 còn báo “chờ duyệt/chưa triển khai” dù đã hoàn tất.
 - Sửa2liên kết local có sẵn ở nhật ký C99. Kiểm liên kết toàn bộ Markdown và gate diff/secret
   trước đồng bộ source; không viết test runtime mới cho chỉnh tài liệu.
 
@@ -55,7 +57,26 @@ Bản lưu giữ khả năng khôi phục nên không coi toàn bộ dung lượ
 
 ## Gate và đồng bộ
 
-Đang ghi kết quả cuối ở [evidence](closure-evidence.json). Chỉ thay tài liệu, không chạy lại
-lint/build/E2E local khi không đổi runtime; CI hiện hữu sẽ chạy các gate trên source được đồng bộ.
+Đang ghi kết quả cuối ở [evidence](closure-evidence.json). Thay tài liệu và một fixture synthetic C96 cần thiết để gate đúng kịch bản lịch tháng. Không
+đổi app/SQL; targeted C96 và lint/typecheck local đang chạy, sau đó CI hiện hữu chạy đủ gate.
 Không sửa workflow, test timeout/retry/skip hoặc dependency để vượt CI. Sau Required CI đạt,
 chốt context/roadmap bằng commit hồ sơ local rồi dừng; không mở checkpoint mới.
+
+## Khắc phục fixture trong gate chốt
+
+CI đầu `46570459515` trên `87a3513` có4job PASS, shard2 là41PASS/15SKIP/1FAIL, gate tổng
+thất bại. Ca C96 thu dư mong task của khoản biến mất nhưng ngày01/12, kỳ30ngày kế tiếp
+còn nằm trong tháng12; SQL C117 đúng contract quét cả tháng. Local trước sửa tái hiện đúng
+assertion Expected0/Received1. Không coi failure này là flaky/transient hoặc rerun mù.
+
+Phương án kỳ32ngày đã bị schema `loans_interest_cycle_supported` chặn tại beforeAll (chỉ15/30
+được hỗ trợ):1FAIL/5NOT_RUN, không tính nghiệm thu và không đổi schema để chấp nhận. Đã sửa
+lại fixture đúng miền: giữ kỳ30ngày/rate/tiền, ngày chốt là ngày mai nếu vẫn trong tháng, hoặc
+hôm nay ở cuối tháng. Do đó task hiện tại nằm trong window, còn kỳ kế tiếp ngoài tháng, đúng
+kịch bản task-removal/focus fallback. Không giảm assertion/tăng timeout/retry/skip.
+
+Kiểm điều kiện lịch cho1.826ngày từ2026–2030 (có năm nhuận) đạt: ngày giải ngân không ở tương
+lai, ngày chốt trong tháng, ngày chốt kế tiếp ngoài tháng. Đây là kiểm điều kiện fixture, không
+thay thế E2E hoặc đo iPhone. Targeted6/6 PASS,0FAIL/0SKIP, exit0 trong2,9phút với fixture kỳ30ngày đã sửa. Lint/typecheck
+local đạt; đang đồng bộ source mới để chạy lại CI đầy đủ. C117 vẫn
+bao phủ lịch cả tháng; không thay Dashboard/SQL/financial engine hoặc hợp thức hóa kỳ32ngày.

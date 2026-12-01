@@ -7,6 +7,7 @@ import { localSupabaseEnvironment, resetLocalDatabase } from "./helpers";
 import globalSetup from "./global-setup";
 import { todayInVietnam, formatVnd } from "../../src/lib/business/format";
 import { normalizeVnd } from "../../src/lib/business/vnd.mjs";
+import { dashboardReminderWindow } from "../../src/lib/business/dashboard-period";
 
 const base = "http://127.0.0.1:3101";
 const password = readFileSync(resolve(process.cwd(), "test/e2e/global-setup.ts"), "utf8").match(/password: "([^"]+)"/)![1];
@@ -17,6 +18,7 @@ const local = localSupabaseEnvironment();
 const admin = createClient(local.API_URL, local.SECRET_KEY || local.SERVICE_ROLE_KEY, { auth: { persistSession: false } });
 const owner = createClient(local.API_URL, local.PUBLISHABLE_KEY || local.ANON_KEY, { auth: { persistSession: false } });
 const today = todayInVietnam();
+const disbursementDaysAgo = today === dashboardReminderWindow(today).end ? 29 : 28;
 function daysBefore(days: number) { const date = new Date(today + "T00:00:00Z"); date.setUTCDate(date.getUTCDate() - days); return date.toISOString().slice(0, 10); }
 
 test.beforeAll(async () => {
@@ -27,8 +29,9 @@ test.beforeAll(async () => {
   expect((await admin.from("profiles").update({ must_change_password: false }).eq("user_id", signed.data.user!.id)).error).toBeNull();
   const cp = await owner.rpc("create_counterparty", { p_name: "C92 Minh An", p_notes: "Dữ liệu giả C96" }); expect(cp.error).toBeNull();
   for (const [name, direction, term] of [["C92 Vốn kinh doanh Minh An", "LENDING", null], ["C96 Khoản đi vay giả", "BORROWING", null], ["C96 Gốc quá hạn giả", "LENDING", 10]] as const) {
-    // End the inclusive 30-day period today, so the task remains in the current month's calendar.
-    const loan = await owner.rpc("create_loan_v3", { p_counterparty_id: cp.data, p_name: name, p_direction: direction, p_original_principal_vnd: "1284500000", p_disbursement_date: daysBefore(29), p_term_days: term, p_interest_cycle_days: 30, p_initial_period_rate_percent: 3, p_interest_reminder_offset_days: 0, p_idempotency_key: randomUUID(), p_notes: "Dữ liệu giả" }); expect(loan.error).toBeNull();
+    // Close tomorrow (or today at month end), keeping this task in the month and the next cycle outside it.
+    // A period ending today on the first day of a 31-day month would leave another task after overpayment.
+    const loan = await owner.rpc("create_loan_v3", { p_counterparty_id: cp.data, p_name: name, p_direction: direction, p_original_principal_vnd: "1284500000", p_disbursement_date: daysBefore(disbursementDaysAgo), p_term_days: term, p_interest_cycle_days: 30, p_initial_period_rate_percent: 3, p_interest_reminder_offset_days: 0, p_idempotency_key: randomUUID(), p_notes: "Dữ liệu giả" }); expect(loan.error).toBeNull();
     if (term) overdue = loan.data; else if (direction === "LENDING") lending = loan.data; else borrowing = loan.data;
   }
   const viewer = await admin.auth.admin.createUser({ email: "c96_viewer@auth.local", password, email_confirm: true, user_metadata: { provisioned_by_app: "true", username: "c96_viewer", display_name: "C96 Chỉ xem giả", app_role: "VIEWER" } }); expect(viewer.error).toBeNull(); viewerId = viewer.data.user!.id;
