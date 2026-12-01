@@ -1,7 +1,7 @@
 {
   "checkpoint": "C100",
   "date": "2026-12-01",
-  "status": "IN_PROGRESS",
+  "status": "COMPLETED",
   "iphoneAcceptance": {
     "status": "WAIVED_BY_OWNER",
     "statement": "Đóng C100 và miễn nghiệm thu định lượng iPhone",
@@ -34,20 +34,79 @@
     "checkpointMediaPreserved": true,
     "preexistingBrokenLinks": 2,
     "currentFilesLines": {
-      "PROJECT_CONTEXT.md": 73,
-      "docs/IMPLEMENTATION_PLAN.md": 47,
+      "PROJECT_CONTEXT.md": 81,
+      "docs/IMPLEMENTATION_PLAN.md": 54,
       "docs/HANDOFF_NEXT_SESSION.md": 15
     },
     "checkpointEvidenceFilesPreservedExact": 1019
   },
   "requiredCi": {
-    "status": "PENDING_NEW_SOURCE",
-    "reason": "C96 supported 30-day fixture correction; targeted6/6 PASS"
+    "status": "PASS",
+    "sourceSha": "f31ceeba0aa69af2d8af5c68d987a15450e928c9",
+    "runId": 46575797197,
+    "url": "https://github.com/ngotuong/quanlyvay/actions/runs/46575797197",
+    "jobs": [
+      {
+        "name": "Quality and build",
+        "conclusion": "success"
+      },
+      {
+        "name": "Supabase Auth pgTAP and E2E (1/2)",
+        "conclusion": "success"
+      },
+      {
+        "name": "Supabase Auth pgTAP and E2E (2/2)",
+        "conclusion": "success"
+      },
+      {
+        "name": "Workflow policy",
+        "conclusion": "success"
+      },
+      {
+        "name": "Dependency and secret scan",
+        "conclusion": "success"
+      },
+      {
+        "name": "Required CI gate",
+        "conclusion": "success"
+      }
+    ],
+    "unit": {
+      "pass": 172,
+      "fail": 0
+    },
+    "pgTAP": {
+      "tests": 664,
+      "files": 31,
+      "result": "PASS"
+    },
+    "auth": {
+      "pass": 6,
+      "fail": 0
+    },
+    "e2e": {
+      "pass": 106,
+      "skip": 19,
+      "fail": 0,
+      "shards": [
+        {
+          "pass": 64,
+          "skip": 4,
+          "minutes": 8.3
+        },
+        {
+          "pass": 42,
+          "skip": 15,
+          "minutes": 24.0
+        }
+      ]
+    }
   },
   "gates": {
     "localMarkdownLinks": {
-      "checked": 448,
-      "broken": 0
+      "checked": 449,
+      "broken": 0,
+      "scope": "Local Markdown file targets; external services and fragments not validated"
     },
     "diffCheck": "PASS",
     "gitleaksStaged": "PASS",
@@ -77,7 +136,7 @@
     "localTypecheck": "PASS"
   },
   "fixtureRemediation": {
-    "status": "TARGETED_PASS",
+    "status": "TARGETED_AND_FULL_CI_PASS",
     "scope": "C96 synthetic fixture only; keep supported 30-day cycle and choose tomorrow in-month or today at month end",
     "beforeFixLocal": {
       "fail": 1,
@@ -121,5 +180,13 @@
     "sourceSha": "87a3513d893ed8ca2d1a5be3eed783368c812b91",
     "url": "https://github.com/ngotuong/quanlyvay/actions/runs/46570459515",
     "failedTest": "C96 overpayment expects no reminder but next 30-day reminder is still inside current month on December 1"
+  },
+  "completedDate": "2026-12-01",
+  "nextCheckpoint": null,
+  "blockers": [],
+  "closingCommit": {
+    "scope": "Local documentation metadata only after source CI passes",
+    "runtimeRetestRequired": false,
+    "sourcePushed": true
   }
 }

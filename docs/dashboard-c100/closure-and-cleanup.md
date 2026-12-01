@@ -1,6 +1,6 @@
 # C100 — Chốt checkpoint và dọn local ngày01/12/2026
 
-Trạng thái: `IN_PROGRESS`, đã hoàn tất phần dọn local, đang đồng bộ source/CI trước chốt.
+Trạng thái: `COMPLETED` ngày01/12/2026 với nghiệm thu định lượng iPhone được miễn.
 
 ## Chỉ dẫn và nghiệm thu
 
@@ -10,7 +10,7 @@ sau đó xác nhận rõ **“Đóng C100 và miễn nghiệm thu định lượ
 gate tự động, migration và rollout đã đạt theo [báo cáo C100](report.md).
 
 Không thay app/SQL/financial engine/secret/dữ liệu hoặc tái phát hành trong lượt chốt này.
-Phần local đã làm và gate phù hợp được ghi dưới đây; source/Required CI đang chờ kết quả.
+Source `f31ceeb` đã push và Required CI đạt; phần local/gate được ghi dưới đây.
 
 ## Dọn tài liệu
 
@@ -57,10 +57,22 @@ Bản lưu giữ khả năng khôi phục nên không coi toàn bộ dung lượ
 
 ## Gate và đồng bộ
 
-Đang ghi kết quả cuối ở [evidence](closure-evidence.json). Thay tài liệu và một fixture synthetic C96 cần thiết để gate đúng kịch bản lịch tháng. Không
-đổi app/SQL; targeted C96 và lint/typecheck local đang chạy, sau đó CI hiện hữu chạy đủ gate.
-Không sửa workflow, test timeout/retry/skip hoặc dependency để vượt CI. Sau Required CI đạt,
-chốt context/roadmap bằng commit hồ sơ local rồi dừng; không mở checkpoint mới.
+Kết quả ở [evidence](closure-evidence.json). Source `f31ceeba0aa69af2d8af5c68d987a15450e928c9`
+đã đồng bộ `origin/main`; [Required CI `46575797197`](https://github.com/ngotuong/quanlyvay/actions/runs/46575797197)
+SUCCESS đủ6job: Quality/build, hai shard Supabase/Auth/pgTAP/E2E, Workflow policy,
+Dependency/secret scan và Required CI gate. Unit172/172, pgTAP664/31file, Auth6/6;
+E2E shard1:64PASS/4SKIP (8,3phút), shard2:42PASS/15SKIP (24,0phút), tổng106PASS/19SKIP/0FAIL.
+
+Lint/typecheck local và C96 targeted6/6 đạt; kiểm điều kiện ngày fixture1.826ngày đạt.
+Gitleaks phần thay đổi và toàn bộ lịch sử nguồn đã đạt; kiểm staged/diff/liên kết lại trước
+commit hồ sơ. Các liên kết được kiểm đích tệp local, không khẳng định fragment/dịch vụ ngoài.
+Đã giữ nguyên chính xác1.019tệp bằng chứng không phải Markdown so nguồn đầu `3901e3d`.
+Chỉ còn worktree chính; bản lưu checkout phụ giữ nguyên và không đưa vào Git.
+
+Thay đổi gồm tài liệu và fixture synthetic C96 để gate đúng kịch bản lịch tháng. Không đổi
+app/SQL/workflow/dependency/assertion/timeout/retry/skip. Commit kết thúc chỉ lưu metadata
+local sau source CI đạt, không chạy lại runtime gate cho chỉnh hồ sơ và không tái deploy.
+Không còn blocker/checkpoint kế tiếp; dừng sau C100.
 
 ## Khắc phục fixture trong gate chốt
 
@@ -78,5 +90,5 @@ kịch bản task-removal/focus fallback. Không giảm assertion/tăng timeout/
 Kiểm điều kiện lịch cho1.826ngày từ2026–2030 (có năm nhuận) đạt: ngày giải ngân không ở tương
 lai, ngày chốt trong tháng, ngày chốt kế tiếp ngoài tháng. Đây là kiểm điều kiện fixture, không
 thay thế E2E hoặc đo iPhone. Targeted6/6 PASS,0FAIL/0SKIP, exit0 trong2,9phút với fixture kỳ30ngày đã sửa. Lint/typecheck
-local đạt; đang đồng bộ source mới để chạy lại CI đầy đủ. C117 vẫn
+local đạt; CI source `f31ceeb` đã SUCCESS đủ6job như trên. C117 vẫn
 bao phủ lịch cả tháng; không thay Dashboard/SQL/financial engine hoặc hợp thức hóa kỳ32ngày.

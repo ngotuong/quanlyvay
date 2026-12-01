@@ -1,12 +1,12 @@
 ---
 project: QuanLyVayCaNhan
-roadmap_version: 1.0.414
+roadmap_version: 1.0.415
 last_updated: 2026-12-01
 timezone: Asia/Ho_Chi_Minh
 current_checkpoint: C100
-current_status: IN_PROGRESS
-last_completed_checkpoint: C130
-next_checkpoint: C100
+current_status: COMPLETED
+last_completed_checkpoint: C100
+next_checkpoint: null
 ---
 
 # Project Context
@@ -15,7 +15,7 @@ next_checkpoint: C100
 [roadmap](docs/IMPLEMENTATION_PLAN.md), mục lục tài liệu ở [docs](docs/README.md).
 [Lịch sử đến C130](docs/history/project-context-through-c130.md) chỉ dùng truy vết.
 
-## Công việc đang chốt
+## Trạng thái hoàn tất
 
 - OWNER yêu cầu hoàn tất C100 và dọn worktree/docs ngày01/12/2026, xác nhận rõ
   **“Đóng C100 và miễn nghiệm thu định lượng iPhone”**. Phần đo iPhone được miễn theo chỉ dẫn
@@ -23,15 +23,17 @@ next_checkpoint: C100
 - Backend/rollout C100 đã đạt: RPC v4 giữ parity tài chính, remote warm median1415,9ms/
   p95mẫu1491,5ms so baseline5319,2/5489,3ms; client median3095ms so5811ms. Chi tiết gate,
   provenance/migration/CI tại [báo cáo C100](docs/dashboard-c100/report.md).
-- Đang chốt hồ sơ/kiểm liên kết/quét secret và CI cho source đồng bộ. Không thay mã runtime,
-  migration, secret, dữ liệu hoặc tái phát hành. Không còn việc đo iPhone đang chờ trong C100.
-- CI `46570459515` tại source `87a3513` lỗi1case C96 vào ngày01/12: kỳ30ngày kế tiếp vẫn trong
-  tháng, test task-removal lại mong không còn task của khoản. Shard2 đạt41PASS/15SKIP/1FAIL;
-  các job còn lại trước gate đã PASS. Local tái hiện failure; fixture sửa giữ kỳ30ngày, chốt
-  ngày mai trong tháng hoặc hôm nay ở cuối tháng để kỳ kế tiếp ngoài window. Targeted6/6 PASS
-  (2,9phút), lint/typecheck đạt; không sửa Dashboard/SQL/assertion/timeout/retry/skip. Phương án
-  kỳ32ngày bị schema chặn đã bỏ, không tính PASS. Đang đồng bộ/chạy CI mới; C100 chưa COMPLETED.
-- C0–C99 và C101–C130 đã hoàn tất; không dùng revision log/báo cáo cũ làm quyền thao tác mới.
+- C100 đã `COMPLETED` ngày01/12/2026 theo acceptance điều chỉnh. Source `f31ceeb` đã đồng bộ
+  `origin/main`; Required CI `46575797197` SUCCESS đủ6job: lint/typecheck/build, unit172,
+  pgTAP664/31file, Auth6 và E2E106PASS/19SKIP/0FAIL, workflow/dependency/secret scan/gate tổng.
+  [CI đúng SHA](https://github.com/ngotuong/quanlyvay/actions/runs/46575797197).
+- CI đầu lỗi fixture C96 vào ngày01/12 vì kỳ30ngày kế tiếp vẫn trong tháng. Đã tái hiện local,
+  sửa riêng ngày fixture giả với kỳ30ngày hợp lệ; targeted6/6PASS và CI mới đạt. Không sửa
+  Dashboard/SQL/assertion/timeout/retry/skip. Các lần thử lỗi được giữ trong hồ sơ, không tính PASS.
+- Đã dọn worktree/docs, kiểm liên kết local và secret. Không đổi runtime/migration/secret/dữ liệu
+  hoặc tái phát hành. Chi tiết và giới hạn ở [hồ sơ chốt](docs/dashboard-c100/closure-and-cleanup.md).
+- C0–C130 đã hoàn tất; không có blocker hoặc checkpoint kế tiếp đang chờ duyệt. Dừng tại đây;
+  revision log/báo cáo cũ không cấp quyền thao tác mới.
 
 ## Môi trường hiện hành (nghiệm thu C130 ngày01/12/2026)
 
@@ -60,8 +62,8 @@ next_checkpoint: C100
 
 ## Source và workspace
 
-- Repository chuẩn `/Users/ngotuong/AppsScript/QuanLyVayCaNhan`, branch `main`; C130 đã chốt
-  local commit `3901e3d`. Chốt C100/docs đang thực hiện theo yêu cầu trực tiếp.
+- Repository chuẩn `/Users/ngotuong/AppsScript/QuanLyVayCaNhan`, branch `main`; source C100
+  `f31ceeb` đã push/CI đạt. Commit hồ sơ kết thúc chỉ lưu local, không đổi mã đã qua CI.
 - Tài liệu lịch sử đã tách vào `docs/history`; báo cáo/ảnh/video/evidence checkpoint giữ nguyên.
   `README.md`/bàn giao chỉ trỏ trạng thái tại đây, không nhân bản danh sách deployment lỗi thời.
 - Worktree phụ `8dc1` có3tệp tài liệu chưa commit. Đã lưu toàn bộ checkout (gồm tệp ignored)

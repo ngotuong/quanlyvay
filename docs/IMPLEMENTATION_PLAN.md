@@ -15,7 +15,7 @@ hiện hành. [Mục lục docs](README.md) dẫn tới tài liệu vận hành 
 | ID | Kết quả | Trạng thái |
 | --- | --- | --- |
 | C0–C99 | Nền tảng, nghiệp vụ, Auth/PWA, UI/UX, vận hành và rollout | `COMPLETED` |
-| C100 | Tối ưu lời gọi đọc Tổng quan; chốt theo miễn nghiệm thu iPhone của OWNER | `IN_PROGRESS` |
+| C100 | Tối ưu lời gọi đọc Tổng quan; chốt theo miễn nghiệm thu iPhone của OWNER | `COMPLETED` |
 | C101–C130 | UI/UX, Push, integrity/Auth, backup/Sync và rotation đã nghiệm thu | `COMPLETED` |
 
 Chưa có checkpoint mới chờ duyệt. Chi tiết C0–C130 tại
@@ -46,7 +46,9 @@ Acceptance hiện hành:
 
 Không có checkpoint kế tiếp đã được duyệt.
 
-Tiến độ gate01/12: CI source `87a3513` lỗi1case fixture C96 task-removal do kỳ30ngày kế tiếp
-còn trong tháng ở ngày đầu tháng. Đã tái hiện local và sửa fixture kỳ30ngày chốt ngày mai
-trong tháng hoặc hôm nay ở cuối tháng. Targeted6/6 PASS (2,9phút), lint/typecheck đạt, giữ mọi
-assertion/runtime/SQL/timeout/retry/skip; đang chạy CI mới trước chốt.
+Kết quả chốt01/12: source `f31ceeb` đã đồng bộ `origin/main`; Required CI `46575797197`
+SUCCESS đủ6job, unit172/pgTAP664/Auth6, E2E106PASS/19SKIP/0FAIL. Fixture C96 đã sửa ngày
+để giữ kỳ30ngày hợp lệ và đúng kịch bản task-removal; targeted6/6PASS, không đổi assertion,
+runtime, SQL, timeout/retry/skip. Hồ sơ giữ cả failure đầu và phương án32ngày bị schema chặn.
+Tài liệu/backup worktree đã kiểm; C100 `COMPLETED` với nghiệm thu iPhone được miễn, không
+được ghi là đã đo đạt. Commit kết thúc chỉ thay hồ sơ local; dừng, không mở checkpoint mới.

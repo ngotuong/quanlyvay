@@ -1,8 +1,8 @@
 # C100 — Tối ưu lời gọi đọc Tổng quan
 
-Trạng thái: `IN_PROGRESS`, đang chốt hồ sơ/CI ngày01/12/2026. OWNER đã miễn nghiệm thu định
-lượng iPhone; không còn chờ số đo thiết bị. Phần triển khai/rollout đã đạt từ14/10/2026.
-Source cuối `beb83017eceac7a549b6d7cbf885655d82c8b64a`; Required CI
+Trạng thái: `COMPLETED` ngày01/12/2026 với nghiệm thu định lượng iPhone được OWNER miễn;
+không có chuỗi đo iPhone và không ghi là đã đo đạt. Phần triển khai/rollout đạt từ14/10/2026.
+Source triển khai C100 `beb83017eceac7a549b6d7cbf885655d82c8b64a`; Required CI
 `38397792297` đạt đủ 5 job. Hai migration v4 và correction đã áp, remote database lint sạch.
 Preview và Production đã phát hành; các gate tự động, Auth smoke và runtime hậu kiểm đều đạt.
 
@@ -121,8 +121,11 @@ Các phản hồi16/10 và20–21/10 được giữ tại [nhật ký nghiệm t
 hiện hành không lấy khoảng ước lượng2–3giây làm số đo định lượng. Loading/UI các checkpoint sau
 đã hoàn tất riêng, không mở lại trong C100.
 
-Đang chốt tài liệu, dọn worktree/docs và CI đúng source đồng bộ; không đổi app/SQL hoặc lặp
-migration/deploy/rollback. [Hồ sơ chốt và dọn local](closure-and-cleanup.md).
+Đã chốt tài liệu/dọn worktree. Source `f31ceeb` đã push; [Required CI `46575797197`](https://github.com/ngotuong/quanlyvay/actions/runs/46575797197)
+SUCCESS cả6job: unit172, pgTAP664/31file, Auth6 và E2E106PASS/19SKIP/0FAIL. Fixture C96 sửa
+riêng ngày tổng hợp để kỳ30ngày tiếp theo ngoài tháng; targeted6/6PASS, giữ assertion và mọi
+budget/skip. Không đổi app/SQL hoặc lặp migration/deploy/rollback. Commit kết thúc chỉ lưu hồ
+sơ local. [Hồ sơ chốt và dọn local](closure-and-cleanup.md).
 
 Thông tin deployment C100 ở trên là bằng chứng lịch sử tại thời điểm rollout. Production/
 rollback hiện hành lấy từ [Project Context](../../PROJECT_CONTEXT.md); không dùng URL cũ để vận hành.

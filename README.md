@@ -11,7 +11,7 @@ hành với lịch sử checkpoint, tránh tiếp tục từ một báo cáo đ�
 
 - [Production](https://tindung.vercel.app) và [Stable Preview](https://tindung-preview.vercel.app).
 - Repository GitHub public; Supabase Singapore, Vercel và Google Apps Script đã liên kết.
-- C130 đã hoàn tất; C100 đang chốt hồ sơ theo chỉ dẫn miễn nghiệm thu định lượng iPhone.
+- C0–C130 đã hoàn tất; C100 đóng theo chỉ dẫn miễn nghiệm thu định lượng iPhone.
 
 ## Kiến trúc
 
