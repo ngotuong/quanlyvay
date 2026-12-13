@@ -1,0 +1,47 @@
+{
+  "checkpoint": "C132",
+  "investmentChecks": {
+    "sync": {
+      "exported": 14,
+      "mapped": 13,
+      "unmapped": [
+        "interestCycleResets"
+      ],
+      "auditMetadataOnly": true,
+      "cursorChanged": true,
+      "otherTablesUnchanged": true
+    },
+    "rows": 14,
+    "auditRows": 14,
+    "summary": {
+      "net": "7500000",
+      "debt": "20000000",
+      "funded": "150000000",
+      "capital": "130000000",
+      "pending": "4000000",
+      "interest": "500000",
+      "received": "8000000",
+      "returned": "20000000",
+      "allocated": "12000000"
+    },
+    "benchmarkVnd": "51000",
+    "portfolioAndJournalExact": true,
+    "reversalAndRates": true,
+    "accessChecks": true,
+    "retryAndConflict": true,
+    "newWriteAndAudit": true
+  },
+  "syntheticOnly": true,
+  "snapshotMutationObserved": true,
+  "migrationVersion": "20261213090000",
+  "files": 1,
+  "schemaAndDataSingleSnapshot": true,
+  "authGenerationAndPassword": "PASS",
+  "rlsAndAcl": "PASS",
+  "foreignKeys": "PASS",
+  "financialRpcRoundTrip": "PASS",
+  "principalVnd": "10000000",
+  "reversalRoundTrip": "PASS",
+  "restoreMs": 1636,
+  "totalMs": 3405
+}

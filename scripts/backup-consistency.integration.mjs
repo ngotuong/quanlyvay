@@ -1,5 +1,6 @@
 // Opt-in C126 rehearsal: schema-only input from the guarded local test project;
 // all data are generated here in newly created databases. Never uses linked/remote config.
+import { seedInvestments, mutateInvestment, verifyInvestments } from "./lib/investment-rehearsal.mjs";
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { randomBytes } from "node:crypto";
@@ -66,6 +67,7 @@ try {
     create table public.c126_padding(id integer primary key, padding text);
     insert into public.c126_padding select i,repeat(md5(i::text),128) from generate_series(1,2000) i;
   `);
+  const investments = seedInvestments(input => sql(source, input), user);
   const before = JSON.parse(sql(source, calculation));
   assert.equal(before.principalOutstandingVnd, "10000000");
   let mutated = false;
@@ -76,6 +78,7 @@ try {
       mutated = true;
       assert.equal(sql(source, "select count(*) from pg_stat_activity where application_name='qlv-c126-dump' and backend_xmin is not null;"), "1");
       sql(source, `begin;
+        ${mutateInvestment(user)}
         update auth.users set encrypted_password=extensions.crypt('SyntheticPasswordV2!',extensions.gen_salt('bf')) where id='${user}';
         update public.profiles set password_reset_generation=2,must_change_password=true where user_id='${user}';
         insert into supabase_migrations.schema_migrations(version) values('20990101000000');
@@ -85,6 +88,8 @@ try {
   assert(mutated, "Mutation must occur while pg_dump owns a snapshot");
   assert.equal(result.manifest.migrationVersion, versions.at(-1));
   assert.equal(result.manifest.rowCounts["public.transactions"], 3);
+  assert.equal(result.manifest.rowCounts["private.investment_entries"], 14);
+  assert.equal(sql(source, "select count(*) from private.investment_entries;"), "15");
   const ciphertext = join(result.destination, result.manifest.files[0].path);
   const decryptArgs = [join(root, "scripts/backup-crypto.mjs"), "decrypt", ciphertext];
   // Authenticate the entire ciphertext before piping any SQL into the restore destination.
@@ -105,7 +110,7 @@ try {
   assert.equal(sql(restored, "select has_table_privilege('authenticated','public.loan_term_corrections','TRUNCATE');"), "f");
   // Validate every restored FK using actual table rows, not only pg_constraint.convalidated.
   sql(restored, `do $$ declare c record; condition text; nonnull text; bad boolean; begin
-    for c in select * from pg_constraint where contype='f' and connamespace in ('public'::regnamespace,'auth'::regnamespace) loop
+    for c in select * from pg_constraint where contype='f' and connamespace in ('public'::regnamespace,'auth'::regnamespace,'private'::regnamespace) loop
       select string_agg(format('s.%I=t.%I',a.attname,b.attname),' and '),string_agg(format('s.%I is not null',a.attname),' and ')
         into condition,nonnull from unnest(c.conkey,c.confkey) k(a,b)
         join pg_attribute a on a.attrelid=c.conrelid and a.attnum=k.a
@@ -113,7 +118,8 @@ try {
       execute format('select exists(select 1 from %s s where %s and not exists(select 1 from %s t where %s))',c.conrelid::regclass,nonnull,c.confrelid::regclass,condition) into bad;
       if bad then raise exception 'Synthetic restore orphan'; end if;
     end loop; end $$;`);
-  const evidence = { checkpoint: "C126", syntheticOnly: true, snapshotMutationObserved: mutated,
+  const investmentChecks = verifyInvestments(input => sql(restored, input), user, investments);
+  const evidence = { checkpoint: "C132", investmentChecks, syntheticOnly: true, snapshotMutationObserved: mutated,
     migrationVersion: result.manifest.migrationVersion, files: result.manifest.files.length,
     schemaAndDataSingleSnapshot: true, authGenerationAndPassword: "PASS", rlsAndAcl: "PASS", foreignKeys: "PASS",
     financialRpcRoundTrip: "PASS", principalVnd: after.principalOutstandingVnd,

@@ -18,7 +18,8 @@ hiện hành. [Mục lục docs](README.md) dẫn tới tài liệu vận hành 
 | C100 | Tối ưu lời gọi đọc Tổng quan; chốt theo miễn nghiệm thu iPhone của OWNER | `COMPLETED` |
 | C101–C130 | UI/UX, Push, integrity/Auth, backup/Sync và rotation đã nghiệm thu | `COMPLETED` |
 | C131 | Module Đầu tư theo dự án, triển khai và kiểm thử local | `COMPLETED` |
-| C132 | Diễn tập khôi phục và đánh giá đối chiếu Đầu tư với Sheets trên local | `AWAITING_APPROVAL` |
+| C132 | Diễn tập khôi phục và đánh giá đối chiếu Đầu tư với Sheets trên local | `COMPLETED` |
+| C133 | CI, migration C131 và Preview Đầu tư, giữ nguyên Sheets | `AWAITING_APPROVAL` |
 
 Chi tiết C0–C130 tại
 [lịch sử roadmap](history/implementation-plan-through-c130.md); trạng thái cũ trong archive
@@ -56,11 +57,24 @@ menu Thêm trên điện thoại và thanh điều hướng trên máy tính. S�
 
 <a id="c132"></a>
 
-## C132 — Kiểm tra trước phát hành, chờ duyệt
+## C132 — Kiểm tra trước phát hành, đã duyệt ngày 13/12/2026
 
 Dùng dữ liệu giả trong môi trường cô lập để diễn tập backup và restore, đối chiếu số dư,
 lịch sử đảo, lãi suất, phân quyền và khóa chống ghi lặp sau restore. Đánh giá các phương án
 đối chiếu Sheets một chiều và đề xuất kế hoạch rollout, rollback. Không thao tác remote.
+
+Hoàn tất local ngày 13/12/2026. [Kết quả và kế hoạch quay lui](investments-c132/report.md).
+
+<a id="c133"></a>
+
+## C133 — Đề xuất phát hành Preview, chờ duyệt
+
+Đẩy các commit local đã kiểm lên origin/main, chờ CI đúng SHA. Xác minh môi trường, tạo và
+xác thực backup mới, chỉ áp migration C131 nếu ledger phù hợp. Nếu dùng chung Supabase,
+thay đổi schema cũng áp dụng cho cơ sở dữ liệu Production. Kiểm quyền, tương thích và lint DB.
+Thực hiện đủ gate Preview theo AGENTS.md, kiểm trang Đầu tư qua Auth và hậu kiểm alias.
+Giữ nguyên Sheets, không ghi thử dữ liệu thật hoặc phát hành ứng dụng Production.
+Dừng nếu có sai lệch và thực hiện kế hoạch quay lui trong báo cáo C132 khi cần.
 
 ## C100 — Chốt hồ sơ và dọn local
 

@@ -86,6 +86,7 @@ chờ trong hồ sơ cũ là lịch sử; không dùng chúng thay bảng môi t
 | C129 | [sync-c129](sync-c129/report.md) |
 | C130 | [rotation-c130](rotation-c130/report.md) |
 | C131 | [Đầu tư theo dự án](investments-c131/report.md) |
+| C132 | [Khôi phục Đầu tư và đánh giá Sheets](investments-c132/report.md) |
 
 ## Lịch sử và phạm vi gốc
 

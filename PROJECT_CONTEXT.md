@@ -1,12 +1,12 @@
 ---
 project: QuanLyVayCaNhan
-roadmap_version: 1.0.417
+roadmap_version: 1.0.418
 last_updated: 2026-12-13
 timezone: Asia/Ho_Chi_Minh
-current_checkpoint: C132
+current_checkpoint: C133
 current_status: AWAITING_APPROVAL
-last_completed_checkpoint: C131
-next_checkpoint: C132
+last_completed_checkpoint: C132
+next_checkpoint: C133
 ---
 
 # Project Context
@@ -23,8 +23,13 @@ next_checkpoint: C132
   0 lỗi trong 28,2 phút. C20-test sau dọn có 0 tài khoản, khoản vay, giao dịch và dòng đầu tư.
 - Không có blocker local. Migration `20261213090000` chỉ áp dụng trên C20-test.
   Chưa push, thay đổi Sheets hoặc phát hành. Môi trường bên dưới là lần nghiệm thu C130.
-- C132 `AWAITING_APPROVAL` theo [roadmap](docs/IMPLEMENTATION_PLAN.md#c132).
-  Đề xuất diễn tập phục hồi và xác định phạm vi Sheets trước khi lập kế hoạch phát hành.
+- C132 hoàn tất local. [Diễn tập](docs/investments-c132/report.md) khớp 14 dòng sổ và 14 dòng
+  nhật ký, số dư, lãi suất, đảo, quyền và gửi lặp. Unit 172/172, pgTAP 681/681 đạt.
+  Đã dọn hai database tạm. Không thay runtime, Sheets hoặc môi trường remote.
+- Snapshot xuất 14 bộ, Apps Script ánh xạ 13 bộ. interestCycleResets chưa có tab riêng.
+  Sheets chỉ nhận metadata nhật ký đầu tư. Chưa có blocker local.
+- [C133](docs/IMPLEMENTATION_PLAN.md#c133) chờ duyệt CI, backup, migration và Preview.
+  Chưa thực hiện bước nào của C133.
 
 ## Kết quả C100
 
