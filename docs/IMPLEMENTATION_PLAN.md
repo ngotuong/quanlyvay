@@ -19,7 +19,7 @@ hiện hành. [Mục lục docs](README.md) dẫn tới tài liệu vận hành 
 | C101–C130 | UI/UX, Push, integrity/Auth, backup/Sync và rotation đã nghiệm thu | `COMPLETED` |
 | C131 | Module Đầu tư theo dự án, triển khai và kiểm thử local | `COMPLETED` |
 | C132 | Diễn tập khôi phục và đánh giá đối chiếu Đầu tư với Sheets trên local | `COMPLETED` |
-| C133 | CI, migration C131 và Preview Đầu tư, giữ nguyên Sheets | `AWAITING_APPROVAL` |
+| C133 | CI, migration C131 và Preview Đầu tư, giữ nguyên Sheets | `IN_PROGRESS` |
 
 Chi tiết C0–C130 tại
 [lịch sử roadmap](history/implementation-plan-through-c130.md); trạng thái cũ trong archive
@@ -67,7 +67,7 @@ Hoàn tất local ngày 13/12/2026. [Kết quả và kế hoạch quay lui](inve
 
 <a id="c133"></a>
 
-## C133 — Đề xuất phát hành Preview, chờ duyệt
+## C133 — Phát hành Preview, đã duyệt
 
 Đẩy các commit local đã kiểm lên origin/main, chờ CI đúng SHA. Xác minh môi trường, tạo và
 xác thực backup mới, chỉ áp migration C131 nếu ledger phù hợp. Nếu dùng chung Supabase,

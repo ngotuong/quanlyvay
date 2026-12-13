@@ -4,7 +4,7 @@ roadmap_version: 1.0.418
 last_updated: 2026-12-13
 timezone: Asia/Ho_Chi_Minh
 current_checkpoint: C133
-current_status: AWAITING_APPROVAL
+current_status: IN_PROGRESS
 last_completed_checkpoint: C132
 next_checkpoint: C133
 ---
@@ -28,8 +28,7 @@ next_checkpoint: C133
   Đã dọn hai database tạm. Không thay runtime, Sheets hoặc môi trường remote.
 - Snapshot xuất 14 bộ, Apps Script ánh xạ 13 bộ. interestCycleResets chưa có tab riêng.
   Sheets chỉ nhận metadata nhật ký đầu tư. Chưa có blocker local.
-- [C133](docs/IMPLEMENTATION_PLAN.md#c133) chờ duyệt CI, backup, migration và Preview.
-  Chưa thực hiện bước nào của C133.
+- [C133](docs/IMPLEMENTATION_PLAN.md#c133) đã duyệt, đang kiểm tra CI, backup, migration và Preview.
 
 ## Kết quả C100
 
