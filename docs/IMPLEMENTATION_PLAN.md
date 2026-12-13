@@ -19,7 +19,8 @@ hiện hành. [Mục lục docs](README.md) dẫn tới tài liệu vận hành 
 | C101–C130 | UI/UX, Push, integrity/Auth, backup/Sync và rotation đã nghiệm thu | `COMPLETED` |
 | C131 | Module Đầu tư theo dự án, triển khai và kiểm thử local | `COMPLETED` |
 | C132 | Diễn tập khôi phục và đánh giá đối chiếu Đầu tư với Sheets trên local | `COMPLETED` |
-| C133 | CI, migration C131 và Preview Đầu tư, giữ nguyên Sheets | `IN_PROGRESS` |
+| C133 | CI, migration C131 và Preview Đầu tư, giữ nguyên Sheets | `COMPLETED` |
+| C134 | Phát hành giao diện Đầu tư lên Production | `AWAITING_APPROVAL` |
 
 Chi tiết C0–C130 tại
 [lịch sử roadmap](history/implementation-plan-through-c130.md); trạng thái cũ trong archive
@@ -75,6 +76,21 @@ thay đổi schema cũng áp dụng cho cơ sở dữ liệu Production. Kiểm 
 Thực hiện đủ gate Preview theo AGENTS.md, kiểm trang Đầu tư qua Auth và hậu kiểm alias.
 Giữ nguyên Sheets, không ghi thử dữ liệu thật hoặc phát hành ứng dụng Production.
 Dừng nếu có sai lệch và thực hiện kế hoạch quay lui trong báo cáo C132 khi cần.
+
+Ngày 13/12/2026 hoàn tất C133. [CI](https://github.com/ngotuong/quanlyvay/actions/runs/49110360651)
+đạt trên `ae2455d`. Backup, migration, Auth và chuyển alias Preview đã đạt.
+[Bằng chứng và đích quay lui](../PROJECT_CONTEXT.md).
+
+<a id="c134"></a>
+
+## C134 — Đề xuất phát hành Production, chờ duyệt
+
+Xác minh lại source, CI, migration và đích quay lui C130. Tạo candidate Production
+từ mã đã kiểm tra, chưa đổi domain. Kiểm tra đúng project, vùng sin1, URL bất biến,
+Auth OWNER, ẩn tiền, các trang Đầu tư và Tổng quan, console và runtime trước promote.
+Sau khi đạt mới chuyển domain Production, kiểm tra lại cả hai alias và log. Nếu hậu kiểm
+lỗi thì trả domain về bản tốt trước đó và kiểm tra lại. Không chạy lại migration,
+ghi thử dữ liệu tài chính, thay đổi Sheets hoặc xóa deployment.
 
 ## C100 — Chốt hồ sơ và dọn local
 

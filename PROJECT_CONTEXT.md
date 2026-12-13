@@ -1,12 +1,12 @@
 ---
 project: QuanLyVayCaNhan
-roadmap_version: 1.0.418
+roadmap_version: 1.0.420
 last_updated: 2026-12-13
 timezone: Asia/Ho_Chi_Minh
-current_checkpoint: C133
-current_status: IN_PROGRESS
-last_completed_checkpoint: C132
-next_checkpoint: C133
+current_checkpoint: C134
+current_status: AWAITING_APPROVAL
+last_completed_checkpoint: C133
+next_checkpoint: C134
 ---
 
 # Project Context
@@ -21,14 +21,30 @@ next_checkpoint: C133
   so sánh tiền gửi, ghi dư nợ và chi phí vay tại `/investments`. [Hướng dẫn và kết quả](docs/investments-c131/report.md).
 - Lint, typecheck, 172 unit test, build, pgTAP 681/32 tệp và E2E 108 đạt, 18 bỏ qua,
   0 lỗi trong 28,2 phút. C20-test sau dọn có 0 tài khoản, khoản vay, giao dịch và dòng đầu tư.
-- Không có blocker local. Migration `20261213090000` chỉ áp dụng trên C20-test.
-  Chưa push, thay đổi Sheets hoặc phát hành. Môi trường bên dưới là lần nghiệm thu C130.
+- Không có blocker local. Đã kiểm thử migration `20261213090000` trên C20-test trước C133.
 - C132 hoàn tất local. [Diễn tập](docs/investments-c132/report.md) khớp 14 dòng sổ và 14 dòng
   nhật ký, số dư, lãi suất, đảo, quyền và gửi lặp. Unit 172/172, pgTAP 681/681 đạt.
   Đã dọn hai database tạm. Không thay runtime, Sheets hoặc môi trường remote.
 - Snapshot xuất 14 bộ, Apps Script ánh xạ 13 bộ. interestCycleResets chưa có tab riêng.
   Sheets chỉ nhận metadata nhật ký đầu tư. Chưa có blocker local.
-- [C133](docs/IMPLEMENTATION_PLAN.md#c133) đã duyệt, đang kiểm tra CI, backup, migration và Preview.
+- [C133](docs/IMPLEMENTATION_PLAN.md#c133) hoàn tất Preview. Không có blocker C133.
+  CI đầu 49110208675 lỗi audit cross-spawn của ESLint. Chỉ cập nhật lockfile 7.0.6 → 7.1.2
+  trong dải cho phép. Còn 2 cảnh báo moderate minimatch, audit prod sạch.
+  [CI 49110360651](https://github.com/ngotuong/quanlyvay/actions/runs/49110360651) đạt 6/6 trên `ae2455d` đã push.
+- Backup mới `qlv-prod-20261213T130736Z` xác thực thành công trước khi áp duy nhất C131
+  trên Supabase chung. CLI báo thiếu chứng chỉ khi lưu cache pg-delta. Kiểm trực tiếp khớp
+  45/45 migration, lint sạch, RLS, ACL, trigger audit, RPC Dashboard và Sync đạt.
+- Candidate Preview `dpl_SaMpPKF5aCoLbtia41rrTF4FnSTr`, [URL bất biến](https://quan-ly-vay-ca-nhan-4dw4tz16m-ngotuong2105.vercel.app),
+  Ready, Functions sin1. Root wrapper đạt diff/lint/typecheck/unit 172/build/E2E 108 đạt, 18 bỏ qua,
+  0 lỗi (27,4 phút). Login và manifest 200, connectivity 204, Sync và scheduler không xác thực 401,
+  CSP đạt, log ban đầu error/fatal/500 đều 0. Auth OWNER trên URL bất biến đạt qua Tổng quan → Thêm → Đầu tư.
+  Đã kiểm biểu mẫu, bật lại ẩn tiền, không ghi thử, console sạch và log sau Auth không lỗi.
+- Resume từ root đạt lại diff, lint, typecheck, unit 172, build và E2E 108 đạt, 18 bỏ qua,
+  0 lỗi (27,7 phút). Alias Preview đã chuyển. Hậu kiểm alias Preview và tindung.vercel.app
+  cùng đạt login/manifest 200, connectivity 204, Sync/scheduler 401 khi thiếu xác thực, CSP đạt,
+  log 30 phút không có error, fatal hoặc HTTP 500. Auth kiểm trên URL bất biến.
+- [C134](docs/IMPLEMENTATION_PLAN.md#c134) chờ phê duyệt phát hành giao diện Production.
+  Giữ nguyên Sheets. Không lặp migration C131.
 
 ## Kết quả C100
 
@@ -49,20 +65,20 @@ next_checkpoint: C133
   hoặc tái phát hành. Chi tiết và giới hạn ở [hồ sơ chốt](docs/dashboard-c100/closure-and-cleanup.md).
 - C0–C130 đã hoàn tất. Revision log và báo cáo cũ không cấp quyền thao tác mới.
 
-## Môi trường hiện hành (nghiệm thu C130 ngày01/12/2026)
+## Môi trường hiện hành sau C133 ngày 13/12/2026
 
 | Vai trò | Deployment / URL bất biến | Alias và kiểm chứng |
 | --- | --- | --- |
 | Production C130 | `dpl_n7vGWRi7sr58A5Ku2dSn8ffWJLJo` / `quan-ly-vay-ca-nhan-n6hl5dngr-ngotuong2105.vercel.app` | `tindung.vercel.app`, `quan-ly-vay-ca-nhan-ngotuong2105.vercel.app`; Production/Ready/Functions `sin1`, Auth/CSP/connectivity/runtime đạt |
-| Stable Preview C130 | `dpl_D651h3BbzkkWcfmUwYKg6WNvBcMq` / `quan-ly-vay-ca-nhan-kqt7ujw2a-ngotuong2105.vercel.app` | `tindung-preview.vercel.app`; Preview/Ready/Functions `sin1`, immutable Auth và alias smoke/runtime đạt |
+| Stable Preview C133 | `dpl_SaMpPKF5aCoLbtia41rrTF4FnSTr` / `quan-ly-vay-ca-nhan-4dw4tz16m-ngotuong2105.vercel.app` | `tindung-preview.vercel.app`, Preview/Ready/Functions `sin1`, Auth bất biến và hậu kiểm alias đạt |
+| Preview rollback C130 | `dpl_D651h3BbzkkWcfmUwYKg6WNvBcMq` / `quan-ly-vay-ca-nhan-kqt7ujw2a-ngotuong2105.vercel.app` | Đích trước khi chuyển alias, chưa kích hoạt |
 | Production rollback C130 | `dpl_4TCX9zwXjDJXUwEz2hmGhV5Vt3qo` / `quan-ly-vay-ca-nhan-julknbf2k-ngotuong2105.vercel.app` | Credential mới/public/runtime đã kiểm, chưa kích hoạt |
-| Preview rollback C124 | `dpl_HRS543VmpULX4yh6KZN88mzgByHx` / `quan-ly-vay-ca-nhan-388q5vt64-ngotuong2105.vercel.app` | Giữ nguyên, không nhận secret Sync cũ |
 
 - Vercel project `prj_F9OEZuPZx9mXyUfHi3cU1cYDxq7F`, root `apps/web`; Preview theo
-  [runbook](docs/VERCEL_PREVIEW_RUNBOOK.md). Mã web/SQL vẫn nền C124 `2511ee9`, CI
-  `46222500053` đạt sáu job; C130 chỉ xoay cấu hình và sửa fixture E2E local.
+  [runbook](docs/VERCEL_PREVIEW_RUNBOOK.md). Preview dùng source `ae2455d`. Giao diện Production
+  vẫn ở deployment C130, dùng chung Supabase đã áp C131.
 - Supabase `Tín Dụng`, ref `hmfxnstrqfqpvsgfmjmd`, Singapore; migration hiện hành
-  `20261128170000`. PostgreSQL authoritative; Google Sheets chỉ đối chiếu một chiều.
+  `20261213090000`. PostgreSQL authoritative; Google Sheets chỉ đối chiếu một chiều.
 - C130: secret Sync Production đã xoay đồng bộ; bypass thu hồi/property gỡ. Sáu deployment
   Production chứa secret cũ đã xóa theo phê duyệt, URL404;9deployment còn lại đều từ chối
   secret cũ401. Không dùng URL rollback Production cũ trong các báo cáo lịch sử.
@@ -76,8 +92,8 @@ next_checkpoint: C133
 
 ## Source và workspace
 
-- Repository chuẩn `/Users/ngotuong/AppsScript/QuanLyVayCaNhan`, branch `main`; source C100
-  `f31ceeb` đã push/CI đạt. Commit hồ sơ kết thúc chỉ lưu local, không đổi mã đã qua CI.
+- Repository chuẩn `/Users/ngotuong/AppsScript/QuanLyVayCaNhan`, branch `main`.
+  Source `ae2455d` đã push và CI đạt. Hồ sơ kết thúc C133 lưu local.
 - Tài liệu lịch sử đã tách vào `docs/history`; báo cáo/ảnh/video/evidence checkpoint giữ nguyên.
   `README.md`/bàn giao chỉ trỏ trạng thái tại đây, không nhân bản danh sách deployment lỗi thời.
 - Worktree phụ `8dc1` có3tệp tài liệu chưa commit. Đã lưu toàn bộ checkout (gồm tệp ignored)
