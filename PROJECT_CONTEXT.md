@@ -1,12 +1,12 @@
 ---
 project: QuanLyVayCaNhan
-roadmap_version: 1.0.420
+roadmap_version: 1.0.422
 last_updated: 2026-12-13
 timezone: Asia/Ho_Chi_Minh
 current_checkpoint: C134
-current_status: AWAITING_APPROVAL
-last_completed_checkpoint: C133
-next_checkpoint: C134
+current_status: COMPLETED
+last_completed_checkpoint: C134
+next_checkpoint: null
 ---
 
 # Project Context
@@ -43,8 +43,19 @@ next_checkpoint: C134
   0 lỗi (27,7 phút). Alias Preview đã chuyển. Hậu kiểm alias Preview và tindung.vercel.app
   cùng đạt login/manifest 200, connectivity 204, Sync/scheduler 401 khi thiếu xác thực, CSP đạt,
   log 30 phút không có error, fatal hoặc HTTP 500. Auth kiểm trên URL bất biến.
-- [C134](docs/IMPLEMENTATION_PLAN.md#c134) chờ phê duyệt phát hành giao diện Production.
-  Giữ nguyên Sheets. Không lặp migration C131.
+- [C134](docs/IMPLEMENTATION_PLAN.md#c134) đã hoàn tất trên Production. Không còn blocker hoặc checkpoint chờ duyệt.
+  Source ứng dụng trùng `ae2455d`, CI 49110360651 đạt 6/6, ledger khớp 45/45.
+  Đã kiểm cả hai alias C130 và đích quay lui `dpl_n7vGWRi7sr58A5Ku2dSn8ffWJLJo`.
+  Candidate `dpl_5GMESVZQdcohFm14mwo4fsSfnyLy` tại [URL riêng](https://quan-ly-vay-ca-nhan-fzz0quz3c-ngotuong2105.vercel.app)
+  tạo với --skip-domain, Production Ready sin1, 260 tệp nguồn trùng Preview.
+  Login/manifest 200, connectivity 204, Sync/scheduler 401 khi chưa xác thực, CSP đạt,
+  log ban đầu không có error/fatal/500. Chrome OWNER trên URL riêng đã mở Tổng quan → Thêm →
+  Đầu tư → Tổng quan. Xác nhận ẩn tiền, hiện biểu mẫu và ẩn lại, console 0 thông báo.
+  Không ghi thử giao dịch, chạy lại migration, thay Sheets hoặc xóa deployment.
+- Vercel promote thành công. Kiểm tra công khai trên cả hai alias sau chuyển đạt login và
+  manifest 200, connectivity 204, Sync và scheduler 401 khi thiếu xác thực, CSP đạt.
+  Cả hai trỏ đúng C134 tại sin1, log truy vấn trong 30 phút gần nhất có 0 error, fatal và HTTP 500.
+  Auth kiểm trên URL riêng trước chuyển. Giữ bản C130 ngay trước phát hành để quay lui.
 
 ## Kết quả C100
 
@@ -65,18 +76,18 @@ next_checkpoint: C134
   hoặc tái phát hành. Chi tiết và giới hạn ở [hồ sơ chốt](docs/dashboard-c100/closure-and-cleanup.md).
 - C0–C130 đã hoàn tất. Revision log và báo cáo cũ không cấp quyền thao tác mới.
 
-## Môi trường hiện hành sau C133 ngày 13/12/2026
+## Môi trường hiện hành sau C134 ngày 13/12/2026
 
 | Vai trò | Deployment / URL bất biến | Alias và kiểm chứng |
 | --- | --- | --- |
-| Production C130 | `dpl_n7vGWRi7sr58A5Ku2dSn8ffWJLJo` / `quan-ly-vay-ca-nhan-n6hl5dngr-ngotuong2105.vercel.app` | `tindung.vercel.app`, `quan-ly-vay-ca-nhan-ngotuong2105.vercel.app`; Production/Ready/Functions `sin1`, Auth/CSP/connectivity/runtime đạt |
+| Production C134 | `dpl_5GMESVZQdcohFm14mwo4fsSfnyLy` / `quan-ly-vay-ca-nhan-fzz0quz3c-ngotuong2105.vercel.app` | `tindung.vercel.app`, `quan-ly-vay-ca-nhan-ngotuong2105.vercel.app`, Production Ready sin1, hậu kiểm đạt |
+| Đích quay lui C130 | `dpl_n7vGWRi7sr58A5Ku2dSn8ffWJLJo` / `quan-ly-vay-ca-nhan-n6hl5dngr-ngotuong2105.vercel.app` | Đích hai alias trước khi promote, đã kiểm Ready sin1 và runtime |
 | Stable Preview C133 | `dpl_SaMpPKF5aCoLbtia41rrTF4FnSTr` / `quan-ly-vay-ca-nhan-4dw4tz16m-ngotuong2105.vercel.app` | `tindung-preview.vercel.app`, Preview/Ready/Functions `sin1`, Auth bất biến và hậu kiểm alias đạt |
 | Preview rollback C130 | `dpl_D651h3BbzkkWcfmUwYKg6WNvBcMq` / `quan-ly-vay-ca-nhan-kqt7ujw2a-ngotuong2105.vercel.app` | Đích trước khi chuyển alias, chưa kích hoạt |
-| Production rollback C130 | `dpl_4TCX9zwXjDJXUwEz2hmGhV5Vt3qo` / `quan-ly-vay-ca-nhan-julknbf2k-ngotuong2105.vercel.app` | Credential mới/public/runtime đã kiểm, chưa kích hoạt |
+| Dự phòng cũ C130 | `dpl_4TCX9zwXjDJXUwEz2hmGhV5Vt3qo` / `quan-ly-vay-ca-nhan-julknbf2k-ngotuong2105.vercel.app` | Credential mới/public/runtime đã kiểm, chưa kích hoạt |
 
 - Vercel project `prj_F9OEZuPZx9mXyUfHi3cU1cYDxq7F`, root `apps/web`; Preview theo
-  [runbook](docs/VERCEL_PREVIEW_RUNBOOK.md). Preview dùng source `ae2455d`. Giao diện Production
-  vẫn ở deployment C130, dùng chung Supabase đã áp C131.
+  [runbook](docs/VERCEL_PREVIEW_RUNBOOK.md). Preview và Production dùng cùng mã ứng dụng `ae2455d` và Supabase đã áp C131.
 - Supabase `Tín Dụng`, ref `hmfxnstrqfqpvsgfmjmd`, Singapore; migration hiện hành
   `20261213090000`. PostgreSQL authoritative; Google Sheets chỉ đối chiếu một chiều.
 - C130: secret Sync Production đã xoay đồng bộ; bypass thu hồi/property gỡ. Sáu deployment
@@ -93,7 +104,7 @@ next_checkpoint: C134
 ## Source và workspace
 
 - Repository chuẩn `/Users/ngotuong/AppsScript/QuanLyVayCaNhan`, branch `main`.
-  Source `ae2455d` đã push và CI đạt. Hồ sơ kết thúc C133 lưu local.
+  Source `ae2455d` đã push và CI đạt. Hồ sơ kết thúc C133 và C134 lưu local.
 - Tài liệu lịch sử đã tách vào `docs/history`; báo cáo/ảnh/video/evidence checkpoint giữ nguyên.
   `README.md`/bàn giao chỉ trỏ trạng thái tại đây, không nhân bản danh sách deployment lỗi thời.
 - Worktree phụ `8dc1` có3tệp tài liệu chưa commit. Đã lưu toàn bộ checkout (gồm tệp ignored)

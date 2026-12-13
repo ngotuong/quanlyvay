@@ -20,7 +20,7 @@ hiện hành. [Mục lục docs](README.md) dẫn tới tài liệu vận hành 
 | C131 | Module Đầu tư theo dự án, triển khai và kiểm thử local | `COMPLETED` |
 | C132 | Diễn tập khôi phục và đánh giá đối chiếu Đầu tư với Sheets trên local | `COMPLETED` |
 | C133 | CI, migration C131 và Preview Đầu tư, giữ nguyên Sheets | `COMPLETED` |
-| C134 | Phát hành giao diện Đầu tư lên Production | `AWAITING_APPROVAL` |
+| C134 | Phát hành giao diện Đầu tư lên Production | `COMPLETED` |
 
 Chi tiết C0–C130 tại
 [lịch sử roadmap](history/implementation-plan-through-c130.md); trạng thái cũ trong archive
@@ -83,7 +83,7 @@ Ngày 13/12/2026 hoàn tất C133. [CI](https://github.com/ngotuong/quanlyvay/ac
 
 <a id="c134"></a>
 
-## C134 — Đề xuất phát hành Production, chờ duyệt
+## C134 — Phát hành Production, đã duyệt
 
 Xác minh lại source, CI, migration và đích quay lui C130. Tạo candidate Production
 từ mã đã kiểm tra, chưa đổi domain. Kiểm tra đúng project, vùng sin1, URL bất biến,
@@ -91,6 +91,10 @@ Auth OWNER, ẩn tiền, các trang Đầu tư và Tổng quan, console và runt
 Sau khi đạt mới chuyển domain Production, kiểm tra lại cả hai alias và log. Nếu hậu kiểm
 lỗi thì trả domain về bản tốt trước đó và kiểm tra lại. Không chạy lại migration,
 ghi thử dữ liệu tài chính, thay đổi Sheets hoặc xóa deployment.
+
+Hoàn tất ngày 13/12/2026. Đã kiểm OWNER trên URL riêng, chuyển cả hai tên miền và
+xác nhận log, CSP, chức năng công khai. [Bản đang chạy và đích quay lui](../PROJECT_CONTEXT.md).
+Chưa có checkpoint kế tiếp.
 
 ## C100 — Chốt hồ sơ và dọn local
 
