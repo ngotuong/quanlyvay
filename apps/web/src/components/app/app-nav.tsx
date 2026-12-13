@@ -4,7 +4,7 @@ import Link from "next/link";
 import Image from "next/image";
 import { usePathname } from "next/navigation";
 import { useEffect, useId, useRef, useState } from "react";
-import { ArrowLeftRight, BellDot, ContactRound, LayoutGrid, MoreHorizontal, ScrollText, SlidersHorizontal, WalletCards } from "lucide-react";
+import { ChartNoAxesCombined, ArrowLeftRight, BellDot, ContactRound, LayoutGrid, MoreHorizontal, ScrollText, SlidersHorizontal, WalletCards } from "lucide-react";
 import { BottomSheet, Button } from "@/components/ui";
 
 const primaryItems = [
@@ -15,6 +15,7 @@ const primaryItems = [
 ];
 
 const secondaryItems = [
+  { href: "/investments", label: "Đầu tư", icon: ChartNoAxesCombined, ownerOnly: true },
   { href: "/expenses", label: "Chi phí", icon: WalletCards },
   { href: "/audit", label: "Nhật ký hệ thống", icon: ScrollText, ownerOnly: true },
   { href: "/settings", label: "Cài đặt", icon: SlidersHorizontal },

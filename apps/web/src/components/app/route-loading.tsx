@@ -1,11 +1,12 @@
-import { ArrowLeftRight, BellDot, ChartSpline, ContactRound, ScrollText, SlidersHorizontal, WalletCards } from "lucide-react";
+import { ChartNoAxesCombined, ArrowLeftRight, BellDot, ChartSpline, ContactRound, ScrollText, SlidersHorizontal, WalletCards } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
 
-type Screen = "dashboard" | "loans" | "loan" | "new-loan" | "counterparties" | "expenses" | "notifications" | "audit" | "settings" | "generic";
+type Screen = "dashboard" | "loans" | "loan" | "new-loan" | "counterparties" | "investments" | "expenses" | "notifications" | "audit" | "settings" | "generic";
 const screens = {
   dashboard: { title: "Tổng quan", description: "Số dư, lãi và lịch thu/trả lãi.", icon: ChartSpline },
   loans: { title: "Các khoản vay", description: "Tìm theo đối tác, trạng thái hoặc thời điểm giải ngân.", icon: ArrowLeftRight },
   counterparties: { title: "Đối tác", description: "Tìm liên hệ trước, chỉ mở biểu mẫu khi cần thêm hoặc sửa.", icon: ContactRound },
+  investments: { title: "Đầu tư", icon: ChartNoAxesCombined },
   expenses: { title: "Chi phí chung", icon: WalletCards },
   notifications: { title: "Thông báo", icon: BellDot },
   audit: { title: "Nhật ký hệ thống", icon: ScrollText },

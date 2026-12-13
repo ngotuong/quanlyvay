@@ -1,0 +1,76 @@
+import { expect, test } from "@playwright/test";
+import { createClient } from "@supabase/supabase-js";
+import { randomUUID } from "node:crypto";
+import { readFileSync } from "node:fs";
+import { localSupabaseEnvironment } from "./helpers";
+
+test("C131 portfolio, receipts, bank interest, privacy and competing returns", async ({page}) => {
+  test.setTimeout(120_000);
+  const local = localSupabaseEnvironment();
+  const options = { auth: { persistSession: false, autoRefreshToken: false } };
+  const admin = createClient(local.API_URL, local.SECRET_KEY || local.SERVICE_ROLE_KEY, options);
+  const client = createClient(local.API_URL, local.PUBLISHABLE_KEY || local.ANON_KEY, options);
+  const username = "c6_owner_e2e";
+  const email = username+"@auth.local";
+  let password = readFileSync("test/e2e/global-setup.ts","utf8").match(/password: "([^"]+)"/)![1];
+  let signed = await client.auth.signInWithPassword({email,password});
+  if (signed.error) {
+    // business-flow changes the shared synthetic owner's initial password.
+    password = readFileSync("test/e2e/business-flow.spec.ts","utf8").match(/Mật khẩu mới.*?fill\("([^"]+)"/)![1];
+    signed = await client.auth.signInWithPassword({email,password});
+  }
+  expect(signed.error).toBeNull();
+  const ownerId = signed.data.user!.id;
+  expect((await admin.from("profiles").update({must_change_password:false}).eq("user_id",ownerId)).error).toBeNull();
+  await page.setViewportSize({width:375,height:812});
+  await page.context().addCookies([{name:"qlv_privacy_mode",value:"false",url:"http://127.0.0.1:3101"}]);
+  await page.goto("/login");
+  await page.getByLabel("Tên đăng nhập").fill(username);
+  await page.getByLabel("Mật khẩu",{exact:true}).fill(password);
+  await page.getByRole("button",{name:"Đăng nhập",exact:true}).click();
+  await expect(page).toHaveURL(/dashboard/);
+  await page.getByRole("button",{name:"Thêm",exact:true}).click();
+  await page.getByRole("link",{name:"Đầu tư",exact:true}).click();
+  await page.getByLabel("Tên dự án").fill("Dự án thử");
+  await page.getByRole("button",{name:"Tạo dự án"}).click();
+  const project = page.locator(".investments article");
+  await project.locator("summary").click();
+  const kind = project.locator('[name="kind"]');
+  async function record(type:string,value:string,expected:string) {
+    await kind.selectOption(type);
+    if (type==="receipt") await project.locator('[name="target"]').selectOption({index:1});
+    await project.locator('[name="amount"],[name="rate"]').fill(value);
+    await project.getByRole("button",{name:"Ghi giao dịch"}).click();
+    await expect(project.locator(".inv-entry")).toContainText([expected]);
+  }
+  await record("fund","100000000","Góp vốn");
+  await record("deposit_rate","3,65","3,65%/năm");
+  await record("period","12000000","Lãi gửi giả định 10.000");
+  await record("receipt","8000000","Nhận lợi nhuận");
+  await record("borrow","10000000","Vay ngân hàng");
+  await record("loan_rate","8,5","8,5%/năm");
+  await record("repay","2000000","Trả gốc ngân hàng");
+  await expect(project.locator("dl")).toContainText("8.000.000");
+  await record("interest","500000","Trả lãi ngân hàng");
+  await expect(project.locator("dl")).toContainText("7.500.000");
+  await expect(project.locator("dl")).toContainText("4.000.000");
+  for (const width of [320,390,1280]) {
+    await page.setViewportSize({width,height:850});
+    expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
+  }
+  await kind.selectOption("reverse");
+  await project.locator('[name="target"]').selectOption({index:1});
+  await project.locator('[name="note"]').fill("Nhập nhầm");
+  await project.getByRole("button",{name:"Đảo giao dịch"}).click();
+  await expect(project.locator("dl div").filter({hasText:"Lãi ròng thực nhận"})).toContainText("8.000.000");
+  await expect(project.locator(".inv-entry")).toContainText(["Đã đảo"]);
+  await page.context().addCookies([{name:"qlv_privacy_mode",value:"true",url:"http://127.0.0.1:3101"}]);
+  await page.reload();
+  await expect(page.getByText("Dự án thử")).toHaveCount(0);
+  const {data} = await client.rpc("read_investments");
+  const p = data.projects[0];
+  const args = {p_project:p.id,p_day:p.entries[0].day,p_kind:"return",p_amount:"70000000"};
+  const results = await Promise.all([1,2].map(()=>client.rpc("record_investment",{...args,p_id:randomUUID()})));
+  expect(results.filter(r=>!r.error)).toHaveLength(1);
+  expect(results.find(r=>r.error)?.error?.message).toBe("negative_balance");
+});

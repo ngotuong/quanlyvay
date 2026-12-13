@@ -1,6 +1,6 @@
 # Implementation Plan
 
-Cập nhật01/12/2026. Chỉ tệp này và [Project Context](../PROJECT_CONTEXT.md) mô tả công việc
+Cập nhật 13/12/2026. Chỉ tệp này và [Project Context](../PROJECT_CONTEXT.md) mô tả công việc
 hiện hành. [Mục lục docs](README.md) dẫn tới tài liệu vận hành và báo cáo.
 
 ## Quy tắc
@@ -17,10 +17,50 @@ hiện hành. [Mục lục docs](README.md) dẫn tới tài liệu vận hành 
 | C0–C99 | Nền tảng, nghiệp vụ, Auth/PWA, UI/UX, vận hành và rollout | `COMPLETED` |
 | C100 | Tối ưu lời gọi đọc Tổng quan; chốt theo miễn nghiệm thu iPhone của OWNER | `COMPLETED` |
 | C101–C130 | UI/UX, Push, integrity/Auth, backup/Sync và rotation đã nghiệm thu | `COMPLETED` |
+| C131 | Module Đầu tư theo dự án, triển khai và kiểm thử local | `COMPLETED` |
+| C132 | Diễn tập khôi phục và đánh giá đối chiếu Đầu tư với Sheets trên local | `AWAITING_APPROVAL` |
 
-Chưa có checkpoint mới chờ duyệt. Chi tiết C0–C130 tại
+Chi tiết C0–C130 tại
 [lịch sử roadmap](history/implementation-plan-through-c130.md); trạng thái cũ trong archive
 không thay thế bảng trên hoặc cho phép chạy lại thao tác remote.
+
+<a id="c131"></a>
+
+## C131 — Đầu tư theo dự án
+
+OWNER duyệt phương án C ngày 13/12/2026. Bản đầu chỉ dành cho OWNER. Mục Đầu tư nằm trong
+menu Thêm trên điện thoại và thanh điều hướng trên máy tính. Số liệu tách khỏi khoản vay.
+
+1. Tạo dự án, ghi nhiều đợt góp và hoàn vốn theo ngày, số tiền VND và ghi chú. Hiển thị
+   tổng đã góp, đã thu hồi, vốn còn trong dự án và lợi nhuận thực nhận theo dự án và toàn danh mục.
+   Vốn còn lại bằng tổng góp trừ hoàn vốn. Chặn hoàn vượt vốn kể cả khi nhập lùi ngày hoặc đảo.
+2. Mỗi kỳ chia có ngày bắt đầu, kết thúc và phần lợi nhuận được chia cho chủ tài khoản.
+   Ghi từng lần nhận theo ngày, tính còn chờ nhận. Chỉ cộng tiền thực nhận vào tổng đã nhận.
+   Ví dụ góp 100 triệu rồi 50 triệu, hoàn 20 triệu, chia 12 triệu và nhận 8 triệu thì tổng góp
+   là 150 triệu, còn vốn 130 triệu, đã nhận lãi 8 triệu, chờ nhận 4 triệu.
+3. Đề xuất dùng lãi suất tiền gửi nhập tay theo %/năm và ngày hiệu lực từng dự án. So sánh
+   phần được chia của kỳ với lãi đơn giả định trên vốn cuối từng ngày trong kỳ, tính cả hai
+   ngày đầu và ngày cuối theo lịch Việt Nam, chia 365, làm tròn một lần đến đồng ở cuối kỳ. Thiếu lãi suất
+   cho ngày có vốn thì báo thiếu dữ liệu. Không ghi lãi giả định vào dòng tiền thực.
+   Ghi vay, trả gốc, lãi suất vay theo ngày hiệu lực và lãi thực trả riêng từng dự án.
+   Dư nợ bằng tiền vay trừ gốc đã trả. Lợi nhuận ròng thực nhận bằng tiền đã nhận trừ lãi đã trả.
+   Không tự cộng tiền vay vào vốn góp hoặc tự trừ lãi ước tính.
+4. Migration và RPC PostgreSQL local, RLS và Server Actions kiểm quyền, chống gửi lặp và
+   ghi đồng thời, đảo có nhật ký. Kiểm tra giao diện ẩn tiền, tải, lỗi, offline và nhập liệu.
+5. Nghiệm thu bằng dữ liệu giả trên mobile và desktop. Kiểm ví dụ trên, biến động vốn và
+   lãi suất giữa kỳ, nhận nhiều lần, phân quyền, gửi trùng, đảo và hồi quy khoản vay.
+   Chạy lint, typecheck, unit, build, pgTAP, E2E và kiểm diff. Chưa push, chạy migration
+   remote hoặc deploy. Đánh giá backup, phục hồi và Sheets trước khi phát hành riêng.
+
+Đã hoàn tất local ngày 13/12/2026. [Báo cáo nghiệm thu](investments-c131/report.md).
+
+<a id="c132"></a>
+
+## C132 — Kiểm tra trước phát hành, chờ duyệt
+
+Dùng dữ liệu giả trong môi trường cô lập để diễn tập backup và restore, đối chiếu số dư,
+lịch sử đảo, lãi suất, phân quyền và khóa chống ghi lặp sau restore. Đánh giá các phương án
+đối chiếu Sheets một chiều và đề xuất kế hoạch rollout, rollback. Không thao tác remote.
 
 ## C100 — Chốt hồ sơ và dọn local
 

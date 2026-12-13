@@ -1,12 +1,12 @@
 ---
 project: QuanLyVayCaNhan
-roadmap_version: 1.0.415
-last_updated: 2026-12-01
+roadmap_version: 1.0.417
+last_updated: 2026-12-13
 timezone: Asia/Ho_Chi_Minh
-current_checkpoint: C100
-current_status: COMPLETED
-last_completed_checkpoint: C100
-next_checkpoint: null
+current_checkpoint: C132
+current_status: AWAITING_APPROVAL
+last_completed_checkpoint: C131
+next_checkpoint: C132
 ---
 
 # Project Context
@@ -15,7 +15,18 @@ next_checkpoint: null
 [roadmap](docs/IMPLEMENTATION_PLAN.md), mục lục tài liệu ở [docs](docs/README.md).
 [Lịch sử đến C130](docs/history/project-context-through-c130.md) chỉ dùng truy vết.
 
-## Trạng thái hoàn tất
+## Trạng thái ngày 13/12/2026
+
+- C131 `COMPLETED` local theo phương án C. OWNER có thể quản lý vốn, chia lợi nhuận,
+  so sánh tiền gửi, ghi dư nợ và chi phí vay tại `/investments`. [Hướng dẫn và kết quả](docs/investments-c131/report.md).
+- Lint, typecheck, 172 unit test, build, pgTAP 681/32 tệp và E2E 108 đạt, 18 bỏ qua,
+  0 lỗi trong 28,2 phút. C20-test sau dọn có 0 tài khoản, khoản vay, giao dịch và dòng đầu tư.
+- Không có blocker local. Migration `20261213090000` chỉ áp dụng trên C20-test.
+  Chưa push, thay đổi Sheets hoặc phát hành. Môi trường bên dưới là lần nghiệm thu C130.
+- C132 `AWAITING_APPROVAL` theo [roadmap](docs/IMPLEMENTATION_PLAN.md#c132).
+  Đề xuất diễn tập phục hồi và xác định phạm vi Sheets trước khi lập kế hoạch phát hành.
+
+## Kết quả C100
 
 - OWNER yêu cầu hoàn tất C100 và dọn worktree/docs ngày01/12/2026, xác nhận rõ
   **“Đóng C100 và miễn nghiệm thu định lượng iPhone”**. Phần đo iPhone được miễn theo chỉ dẫn
@@ -32,8 +43,7 @@ next_checkpoint: null
   Dashboard/SQL/assertion/timeout/retry/skip. Các lần thử lỗi được giữ trong hồ sơ, không tính PASS.
 - Đã dọn worktree/docs, kiểm liên kết local và secret. Không đổi runtime/migration/secret/dữ liệu
   hoặc tái phát hành. Chi tiết và giới hạn ở [hồ sơ chốt](docs/dashboard-c100/closure-and-cleanup.md).
-- C0–C130 đã hoàn tất; không có blocker hoặc checkpoint kế tiếp đang chờ duyệt. Dừng tại đây;
-  revision log/báo cáo cũ không cấp quyền thao tác mới.
+- C0–C130 đã hoàn tất. Revision log và báo cáo cũ không cấp quyền thao tác mới.
 
 ## Môi trường hiện hành (nghiệm thu C130 ngày01/12/2026)
 
@@ -69,8 +79,7 @@ next_checkpoint: null
 - Worktree phụ `8dc1` có3tệp tài liệu chưa commit. Đã lưu toàn bộ checkout (gồm tệp ignored)
   vào bản lưu local quyền600 trong `.backups/worktrees/`, kiểm từng hash/symlink trước dọn.
   Metadata và hướng phục hồi nằm ở [hồ sơ dọn local](docs/dashboard-c100/closure-and-cleanup.md).
-- Không xóa backup/secret/evidence hoặc đổi app/DB để dọn tài liệu. Dừng sau C100; checkpoint
-  mới hoặc thao tác remote ngoài phạm vi phải có chỉ dẫn mới.
+- Giữ bản lưu và bằng chứng C100. Thao tác remote ngoài phạm vi cần chỉ dẫn mới.
 
 ## Điểm vào phiên mới
 

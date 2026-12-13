@@ -1,0 +1,47 @@
+begin;
+create extension if not exists pgtap with schema extensions;
+select no_plan();
+insert into auth.users(id,email) values ('00000000-0000-4000-8000-000000000090','owner131@example.test'),('00000000-0000-4000-8000-000000000091','editor131@example.test');
+insert into public.profiles(user_id,username,display_name,role,is_active,must_change_password)
+values ('00000000-0000-4000-8000-000000000090','owner131','Owner','OWNER',true,false),('00000000-0000-4000-8000-000000000091','editor131','Editor','EDITOR',true,false);
+select ok(not has_function_privilege('anon','public.read_investments()','EXECUTE'),'anonymous denied');
+select ok(not has_table_privilege('authenticated','private.investment_entries','INSERT'),'no direct writes');
+set local role authenticated;
+select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000091',true);
+select throws_ok($$select public.read_investments()$$,'42501',null,'editor denied');
+select throws_ok($$select public.record_investment('00000000-0000-4000-8000-000000000001','project','2025-01-1',null,p_note=>'Mẫu')$$,'42501',null,'editor cannot write');
+select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000090',true);
+select public.record_investment('00000000-0000-4000-8000-000000000001','project','2025-01-1',null,p_note=>'Mẫu');
+select public.record_investment('00000000-0000-4000-8000-000000000001','project','2025-01-1',null,p_note=>'Mẫu');
+select is(jsonb_array_length(public.read_investments()->'projects'),1,'retry creates once');
+select public.record_investment('00000000-0000-4000-8000-000000000002','fund','2025-01-1','00000000-0000-4000-8000-000000000001',100000000);
+select public.record_investment('00000000-0000-4000-8000-000000000003','fund','2025-01-2','00000000-0000-4000-8000-000000000001',50000000);
+select public.record_investment('00000000-0000-4000-8000-000000000004','return','2025-01-3','00000000-0000-4000-8000-000000000001',20000000);
+select public.record_investment('00000000-0000-4000-8000-000000000005','period','2025-01-1','00000000-0000-4000-8000-000000000001',12000000,p_until=>'2025-01-03');
+select public.record_investment('00000000-0000-4000-8000-000000000006','receipt','2025-01-4','00000000-0000-4000-8000-000000000001',8000000,p_target=>'00000000-0000-4000-8000-000000000005');
+select public.record_investment('00000000-0000-4000-8000-000000000007','borrow','2025-01-1','00000000-0000-4000-8000-000000000001',30000000);
+select public.record_investment('00000000-0000-4000-8000-000000000008','repay','2025-01-2','00000000-0000-4000-8000-000000000001',10000000);
+select public.record_investment('00000000-0000-4000-8000-000000000009','interest','2025-01-3','00000000-0000-4000-8000-000000000001',500000);
+select is(public.read_investments()->'summary','{"funded":"150000000","returned":"20000000","capital":"130000000","received":"8000000","allocated":"12000000","pending":"4000000","debt":"20000000","interest":"500000","net":"7500000"}'::jsonb,'portfolio and net');
+create function pg_temp.benchmark() returns text language sql as $$
+ select e->>'benchmark' from jsonb_array_elements(public.read_investments()#>'{projects,0,entries}') e where e->>'kind'='period'
+$$;
+select is(pg_temp.benchmark(),null,'missing rate');
+select public.record_investment('00000000-0000-4000-8000-000000000010','deposit_rate','2025-01-1','00000000-0000-4000-8000-000000000001',p_rate=>3.65);
+select public.record_investment('00000000-0000-4000-8000-000000000011','deposit_rate','2025-01-3','00000000-0000-4000-8000-000000000001',p_rate=>7.30);
+select is(pg_temp.benchmark(),'51000','10000 + 15000 + 26000');
+select throws_ok($$select public.record_investment('00000000-0000-4000-8000-000000000012','receipt','2025-01-5','00000000-0000-4000-8000-000000000001',5000000,p_target=>'00000000-0000-4000-8000-000000000005')$$,'P0001','excess_receipt','receipt excess_receipt');
+select throws_ok($$select public.record_investment('00000000-0000-4000-8000-000000000013','reverse','2025-01-6','00000000-0000-4000-8000-000000000001',p_target=>'00000000-0000-4000-8000-000000000005',p_note=>'test')$$,'P0001','linked_receipts','reverse linked_receipts');
+select throws_ok($$select public.record_investment('00000000-0000-4000-8000-000000000014','return','2025-01-1','00000000-0000-4000-8000-000000000001',110000000)$$,'P0001','negative_balance','return negative_balance');
+select throws_ok($$select public.record_investment('00000000-0000-4000-8000-000000000015','repay','2025-01-5','00000000-0000-4000-8000-000000000001',20000001)$$,'P0001','negative_balance','repay negative_balance');
+select throws_ok($$select public.record_investment('00000000-0000-4000-8000-000000000016','reverse','2025-01-5','00000000-0000-4000-8000-000000000001',p_target=>'00000000-0000-4000-8000-000000000007',p_note=>'test')$$,'P0001','negative_balance','reverse negative_balance');
+select throws_ok($$select public.record_investment('00000000-0000-4000-8000-000000000002','fund','2025-01-1','00000000-0000-4000-8000-000000000001',2)$$,'P0001','request_conflict','fund request_conflict');
+select public.record_investment('00000000-0000-4000-8000-000000000017','reverse','2025-01-6','00000000-0000-4000-8000-000000000001',p_target=>'00000000-0000-4000-8000-000000000006',p_note=>'test');
+select is(public.read_investments()#>>'{summary,net}','-500000','corrected net');
+select public.record_investment(gen_random_uuid(),'receipt','2025-01-07','00000000-0000-4000-8000-000000000001',7000000,p_target=>'00000000-0000-4000-8000-000000000005');
+select public.record_investment(gen_random_uuid(),'receipt','2025-01-08','00000000-0000-4000-8000-000000000001',5000000,p_target=>'00000000-0000-4000-8000-000000000005');
+select is(public.read_investments()#>>'{summary,pending}','0','multiple receipts clear period');
+reset role;
+select is((select count(*) from public.audit_logs where table_name='investment_entries' and record_id='00000000-0000-4000-8000-000000000017'),1::bigint,'reversal audited');
+select * from finish();
+rollback;
