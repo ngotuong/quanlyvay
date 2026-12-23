@@ -10,6 +10,7 @@ import { notFound } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import type { AppProfile } from "@/lib/auth/types";
 import { todayInVietnam } from "./format";
+import { e2eFaultRequested } from "@/lib/app/e2e-faults";
 import type {
   AuditLog,
   CalculationSnapshot,
@@ -90,15 +91,17 @@ export async function getNotificationCenter(page = 1, unreadOnly = false) {
   return { items: (data ?? []) as unknown as AppNotification[], totalCount };
 }
 
-export async function getUnreadNotificationCount() {
+/** Returns null when the count cannot be read; callers must not treat that as "no unread". */
+export async function getUnreadNotificationCount(): Promise<number | null> {
+  if (await e2eFaultRequested("notifications-count")) return null;
   const supabase = await createClient();
   const { count, error } = await readWithTiming("notifications.count", () => supabase
     .from("notifications")
     .select("id", { count: "exact", head: true })
     .is("superseded_at", null)
     .is("read_at", null));
-  if (error) return 0;
-  return count ?? 0;
+  if (error || typeof count !== "number") return null;
+  return count;
 }
 
 export async function getDashboard(periodStart: string, periodEnd: string) {

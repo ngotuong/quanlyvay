@@ -22,6 +22,7 @@ export default async function NotificationsPage({ searchParams }: { searchParams
   if (page !== canonicalPage) redirect(pageHref(params.unread === "true" ? "/notifications?unread=true" : "/notifications", canonicalPage));
   const notifications = result.items;
   const unreadCount = await getUnreadNotificationCount();
+  if (unreadCount === null) throw new Error("Không thể tải trung tâm thông báo.");
   const publicKey = process.env.NEXT_PUBLIC_WEB_PUSH_PUBLIC_KEY?.trim() ?? "";
 
   return <>

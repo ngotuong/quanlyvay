@@ -99,7 +99,7 @@ export function PushManager({ publicKey, initialDeliveryHour, showTestButton = f
           channel.port1.onmessage = event => { clearTimeout(timer); channel.port1.close(); resolve(event.data?.version ?? 0); };
           registration.active?.postMessage({ type: "QLV_PUSH_VERSION" }, [channel.port2]);
         });
-        if (version !== 122) return setMessage("App đang cập nhật phần nhận thông báo. Hãy đóng, mở lại app và thử kiểm tra lần nữa.");
+        if (version !== 135) return setMessage("App đang cập nhật phần nhận thông báo. Hãy đóng, mở lại app và thử kiểm tra lần nữa.");
         const subscription = await registration.pushManager.getSubscription();
         if (!subscription) return setMessage("Thiết bị này chưa đăng ký nhận thông báo.");
         const result = await schedulePushDiagnosticAction(subscription.endpoint);

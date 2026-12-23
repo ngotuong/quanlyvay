@@ -11,7 +11,7 @@ self.addEventListener("install", (event) => event.waitUntil((async () => {
 self.addEventListener("activate", (event) => event.waitUntil(self.clients.claim()));
 
 self.addEventListener("message", (event) => {
-  if (event.data?.type === "QLV_PUSH_VERSION") event.ports?.[0]?.postMessage({ version: 122 });
+  if (event.data?.type === "QLV_PUSH_VERSION") event.ports?.[0]?.postMessage({ version: 135 });
 });
 
 self.addEventListener("fetch", (event) => {
@@ -67,7 +67,10 @@ self.addEventListener("push", (event) => {
   if (!payload || typeof payload !== "object") payload = {};
   const notification = payload.web_push === 8030 && payload.notification ? payload.notification : {};
   const title = notification.title || payload.title || "Quản Lý Vay";
-  const count = notification.app_badge !== undefined ? Number(notification.app_badge) : payload.badgeCount;
+  const declaredBadge = payload.web_push === 8030 ? (payload.app_badge ?? notification.app_badge) : undefined;
+  // Coercing null, false or an empty string to zero would clear a valid badge.
+  const candidate = declaredBadge === undefined ? payload.badgeCount : declaredBadge;
+  const count = typeof candidate === "string" && /^\d+$/.test(candidate) ? Number(candidate) : candidate;
   // Start independently: a thrown/rejected badge call cannot skip showNotification, or vice versa.
   const showing = Promise.resolve().then(() => self.registration.showNotification(title, {
     body: notification.body || payload.body || "Bạn có thông báo mới.",

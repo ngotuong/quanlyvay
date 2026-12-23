@@ -7,6 +7,8 @@ export function buildPushPayload({ title, body, path, tag, unreadCount, origin, 
   return {
     web_push: 8030,
     mutable,
+    // WebKit reads app_badge at the top level (295319@main); iOS 18.4–18.x read it inside notification.
+    app_badge: String(unreadCount),
     notification: {
       title, body, lang: "vi", dir: "ltr", navigate: navigate.href,
       icon: new URL("/icons/brand-logo-192.png", base).href,

@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { LogOut } from "lucide-react";
 import { logoutAction } from "@/app/actions/auth";
+import { LogoutForm } from "./logout-form";
 import type { AppProfile } from "@/lib/auth/types";
 import { AppNav, BrandIcon } from "./app-nav";
 import { PrivacyToggle } from "./privacy-provider";
@@ -12,11 +13,11 @@ const roleLabels = { OWNER: "Chủ tài khoản", EDITOR: "Biên tập", VIEWER:
 export function AppShell({
   profile,
   children,
-  unreadCount = 0,
+  unreadCount = null,
 }: {
   profile: AppProfile;
   children: React.ReactNode;
-  unreadCount?: number;
+  unreadCount?: number | null;
 }) {
   return (
     <div className="app-frame">
@@ -31,9 +32,9 @@ export function AppShell({
           <span className="profile-avatar" aria-hidden="true">{profile.display_name.slice(0, 1).toUpperCase()}</span>
           <span className="profile-copy"><strong>{profile.display_name}</strong><small>{roleLabels[profile.role]}</small></span>
           <PrivacyToggle />
-          <form action={logoutAction}>
+          <LogoutForm action={logoutAction}>
             <button className="icon-button" type="submit" aria-label="Đăng xuất" title="Đăng xuất"><LogOut size={19} /></button>
-          </form>
+          </LogoutForm>
         </div>
       </aside>
 

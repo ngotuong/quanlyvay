@@ -15,8 +15,11 @@ test("declarative fallback and old SW receive identical title, badge, stable tag
   assert.equal(data.notification.title, data.title);
   assert.equal(data.notification.body, data.body);
   assert.equal(data.notification.tag, data.tag);
+  // WebKit reads the declarative badge at the top level; iOS 18.4–18.x read notification.app_badge.
+  assert.equal(data.app_badge, String(data.badgeCount));
   assert.equal(data.notification.app_badge, String(data.badgeCount));
   assert.equal(data.notification.navigate, origin + data.url);
+  assert.equal(payload(0).app_badge, "0");
   assert.equal(payload(0).notification.app_badge, "0");
   assert.equal(deliveryPath({ loan_id: "fake", notification_type: "INTEREST_DUE" }), "/loans/fake?tab=overview&transaction=interest");
   assert.equal(deliveryPath({}), "/notifications");
@@ -78,6 +81,16 @@ test("show/badge/receipt failures are independent and unsupported/zero badges ar
   }
 });
 
+test("C135 malformed declarative badge values cannot become zero by coercion", async () => {
+  for (const invalid of [null, false, [], "", " ", "0.0", "-1", "NaN"]) {
+    const result = await workerPush({ web_push: 8030, notification: { title: "Test", app_badge: invalid } });
+    assert.deepEqual(result.badges, []);
+    assert.equal(result.shown.length, 1);
+  }
+  const nested = await workerPush({ web_push: 8030, notification: { app_badge: "5" }, badgeCount: 8 });
+  assert.deepEqual(nested.badges, [5]);
+});
+
 test("worker rejects external deep links and does not send malformed receipt tokens", async () => {
   const result = await workerPush({ title: "Safe", url: "https://evil.example", receiptToken: "bad", badgeCount: -1 });
   assert.equal(result.shown[0].data.url, origin + "/notifications");
@@ -98,4 +111,11 @@ test("receipt request validates exact schema and caps bytes even with forged Con
   }
   assert.equal(await parseReceiptRequest(request(completed, { "Content-Type": "text/plain" })), null);
   assert.equal(await parseReceiptRequest(request({ token, stage: "RECEIVED", padding: "x".repeat(600) }, { "Content-Type": "application/json", "Content-Length": "1" })), null);
+});
+
+test("C135 worker prefers the top-level declarative badge and ignores non-declarative app_badge", async () => {
+  const topLevelOnly = { web_push: 8030, app_badge: "4", notification: { title: "Nhắc thử", navigate: origin + "/notifications" }, badgeCount: 9 };
+  assert.deepEqual((await workerPush(topLevelOnly)).badges, [4]);
+  const legacy = { title: "Legacy", body: "Old", url: "/notifications", tag: "old", app_badge: "7", badgeCount: 2 };
+  assert.deepEqual((await workerPush(legacy)).badges, [2]);
 });

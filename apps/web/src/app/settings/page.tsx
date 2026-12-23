@@ -3,6 +3,7 @@ import { RenderRevision } from "@/components/app/render-revision";
 import Link from "next/link";
 import { KeyRound, LogOut, SlidersHorizontal } from "lucide-react";
 import { logoutAction } from "@/app/actions/auth";
+import { LogoutForm } from "@/components/app/logout-form";
 import { UserManagement } from "@/components/auth/user-management";
 import { requireAuthenticatedProfile } from "@/lib/auth/session";
 import { listManagedProfiles } from "@/lib/business/queries";
@@ -24,7 +25,7 @@ export default async function SettingsPage() {
         <div><p className="eyebrow">Tài khoản của tôi</p><h2>{profile.display_name}</h2><p className="notes-copy">{profile.username} · {roleLabels[profile.role]}</p></div>
         <div className="account-settings-actions">
           <Link className="secondary-link" href="/change-password"><KeyRound size={18} />Đổi mật khẩu</Link>
-          <form action={logoutAction}><button className="secondary-button" type="submit"><LogOut size={18} />Đăng xuất</button></form>
+          <LogoutForm action={logoutAction}><button className="secondary-button" type="submit"><LogOut size={18} />Đăng xuất</button></LogoutForm>
         </div>
       </Card>
       {isOwner ? <UserManagement profiles={profiles} ownerId={profile.user_id} /> : null}

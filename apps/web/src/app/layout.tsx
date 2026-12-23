@@ -14,6 +14,7 @@ import { AppShell } from "@/components/app/app-shell";
 import { ApplicationBootLoading, ApplicationReadySignal } from "@/components/app/application-loading";
 import { getAuthenticatedProfile } from "@/lib/auth/session";
 import { getUnreadNotificationCount } from "@/lib/business/queries";
+import { badgeAction } from "@/lib/notifications/badge-state.mjs";
 import { iosStartupImages } from "@/lib/app/ios-startup.mjs";
 
 const inter = Inter({
@@ -65,12 +66,17 @@ async function ResolvedApplication({ children }: { children: ReactNode }) {
     getAuthenticatedProfile(), cookies(), getUnreadNotificationCount(),
   ]);
   const showAppShell = Boolean(profile && !profile.must_change_password);
-  const unreadCount = showAppShell ? notificationCount : 0;
+  // Unknown is not zero: a failed count or missing session leaves the icon badge untouched.
+  const unreadCount = showAppShell ? notificationCount : null;
+  // This records the server decision only, never the count or an OS acknowledgement.
+  const decision = badgeAction(unreadCount, showAppShell);
+  const outcome = decision === "skip" ? (showAppShell ? "skip_error" : "skip_unauth") : decision;
+  console.info("badge.sync", JSON.stringify({ source: "layout", outcome }));
 
   return <PrivacyProvider initialPrivacy={cookieStore.get("qlv_privacy_mode")?.value !== "false"}>
     <ApplicationReadySignal />
     <a className="skip-link" href="#main-content">Bỏ qua đến nội dung chính</a>
-    <PwaRegister unreadCount={unreadCount} />
+    <PwaRegister unreadCount={unreadCount} authenticated={showAppShell} />
     <NetworkStatus />
     <Suspense fallback={null}><NavigationFeedback /><NavigationTiming /></Suspense>
     {showAppShell && profile ? <AppShell profile={profile} unreadCount={unreadCount}>{children}</AppShell> : children}

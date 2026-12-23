@@ -17,6 +17,9 @@ export async function schedulePushDiagnosticAction(endpoint: string) {
   const { data: subscription } = await supabase.from("push_subscriptions").select("id,endpoint,p256dh,auth_secret")
     .eq("user_id", profile.user_id).eq("endpoint", endpoint).maybeSingle();
   if (!subscription) return { ok: false, message: "Thiết bị này chưa đăng ký. Hãy bật thông báo trước." };
+  // Never send a diagnostic Push with a guessed badge: a failed read would otherwise send 0.
+  const count = await getUnreadNotificationCount();
+  if (count === null) return { ok: false, message: "Chưa đọc được số thông báo chưa đọc. Hãy thử lại sau." };
   let origin: string;
   try { origin = await pushAppOrigin(); configureWebPush(); }
   catch { return { ok: false, message: "Chưa thể kiểm tra thông báo tại địa chỉ này." }; }
@@ -28,7 +31,6 @@ export async function schedulePushDiagnosticAction(endpoint: string) {
     p_delivery_id: null, p_subscription_id: subscription.id,
   });
   if (error || !receipt?.token) return { ok: false, message: "Chưa thể gửi lượt kiểm tra. Hãy chờ một phút rồi thử lại." };
-  const count = await getUnreadNotificationCount();
   const payload = buildPushPayload({
     title: "Kiểm tra thông báo nền", body: "Đây là lượt kiểm tra trên thiết bị này. Không thay đổi khoản vay hoặc trạng thái đã đọc.",
     path: "/notifications", tag: `push-check:${receipt.id}`, unreadCount: count, origin, receiptToken: receipt.token,
