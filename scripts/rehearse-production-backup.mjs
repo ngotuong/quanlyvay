@@ -7,13 +7,18 @@ import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { assertOfflineRestoreContainer, backupKey, postgresImage, productionRef } from "./lib/production-backup-adapter.mjs";
 import { readVerifiedSql } from "./lib/consistent-backup.mjs";
+import { downloadedMirror } from "./lib/ops-mirror.mjs";
 import { verifyBackup } from "./production-backup-v2.mjs";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const backupId = process.argv[2];
 if (!/^qlv-prod-\d{8}T\d{6}Z$/.test(backupId ?? "")) throw new Error("Explicit validated Production backup ID required");
-const manifestPath = join(root, ".backups", backupId, "backup.manifest.json");
-const manifest = JSON.parse(await readFile(manifestPath, "utf8"));
+const mirror = process.argv[3] === "--mirror-download";
+if (process.argv.length !== (mirror ? 4 : 3)) throw new Error("Unexpected restore arguments");
+const backups = join(root, ".backups");
+const download = mirror ? await downloadedMirror(backups, backupId) : null;
+const manifestPath = download?.path ?? join(backups, backupId, "backup.manifest.json");
+const manifest = download?.manifest ?? JSON.parse(await readFile(manifestPath, "utf8"));
 if (manifest.projectRef !== productionRef || manifest.dumpLayout !== "SINGLE_PG_DUMP_V1") throw new Error("Unexpected recovery point");
 const key = backupKey();
 await verifyBackup({ path: manifestPath, manifest }, key);
@@ -47,7 +52,7 @@ try {
   created = true;
   assertOfflineRestoreContainer(JSON.parse(command(["inspect", container]))[0]);
   command(["exec", container, "sh", "-c", 'i=0; while :; do read -r process_name </proc/1/comm; case "$process_name" in postgres|.postgres-wrapp) if pg_isready -U supabase_admin -d postgres >/dev/null 2>&1; then exit 0; fi;; esac; i=$((i+1)); [ $i -lt 150 ] || exit 1; sleep 0.2; done']);
-  command(["exec", container, "psql", "-X", "-v", "ON_ERROR_STOP=1", "-U", "supabase_admin", "-d", "postgres", "-c", "create database qlv_c128_restore;"]);
+  command(["exec", container, "psql", "-X", "-v", "ON_ERROR_STOP=1", "-U", "supabase_admin", "-d", "postgres", "-c", "create database qlv_c128_restore owner postgres;"]);
   sql('drop schema public; create schema extensions; create extension pgcrypto with schema extensions; create extension citext with schema extensions; create extension "uuid-ossp" with schema extensions;');
   const restoreStarted = Date.now();
   sql(plaintext);
@@ -59,7 +64,7 @@ try {
   }
   if (sql("select max(version) from supabase_migrations.schema_migrations;") !== manifest.migrationVersion) throw new Error("Restored migration mismatch");
   sql(`do $$ declare c record; condition text; nonnull text; bad boolean; begin
-    for c in select * from pg_constraint where contype='f' and connamespace in ('public'::regnamespace,'auth'::regnamespace) loop
+    for c in select * from pg_constraint where contype='f' and connamespace in ('public'::regnamespace,'auth'::regnamespace,'private'::regnamespace) loop
       select string_agg(format('s.%I=t.%I',a.attname,b.attname),' and '),string_agg(format('s.%I is not null',a.attname),' and ')
         into condition,nonnull from unnest(c.conkey,c.confkey) k(a,b)
         join pg_attribute a on a.attrelid=c.conrelid and a.attnum=k.a join pg_attribute b on b.attrelid=c.confrelid and b.attnum=k.b;
@@ -80,7 +85,7 @@ try {
   const blocked = sql(`begin; ${claim} update public.profiles set must_change_password=true where user_id=auth.uid(); set local role authenticated; select count(*) from public.loans; rollback;`).split("\n").at(-1);
   if (blocked !== "0") throw new Error("Reset gate RLS invariant");
   if (sql("select count(*) from information_schema.role_table_grants where table_schema='public' and grantee in ('anon','authenticated') and privilege_type in ('TRUNCATE','TRIGGER','REFERENCES','MAINTAIN');") !== "0") throw new Error("Restored dangerous ACL");
-  console.log(JSON.stringify({ checkpoint: "C128", backupId, migrationVersion: manifest.migrationVersion,
+  console.log(JSON.stringify({ checkpoint: mirror ? "C136" : "C128", source: mirror ? "mirror-download" : "primary", backupId, migrationVersion: manifest.migrationVersion,
     layout: manifest.dumpLayout, gcmAndMetadata: "PASS", rowCounts: "PASS", foreignKeys: "PASS", authProfileResetGate: "PASS",
     rlsAndAcl: "PASS", calculationAllLoans: "PASS", transactionInvariant: "PASS", restoreMs, totalMs: Date.now() - started,
     networkIsolated: true, dataOnTmpfs: true, privateDataPrinted: false }));

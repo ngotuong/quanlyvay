@@ -16,7 +16,7 @@ type ClaimedDelivery = {
   body: string;
   loan_id: string | null;
   idempotency_key: string;
-  notification_type: "INTEREST_DUE" | "LOAN_OVERDUE";
+  notification_type: "INTEREST_DUE" | "LOAN_OVERDUE" | "OPS_ALERT";
   unread_count: number;
 };
 
@@ -43,12 +43,37 @@ async function runNotifications(request: NextRequest) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
+  const admin = createAdminClient();
+  const monitor = process.env.OPS_MONITORING_ENABLED === "true" && process.env.VERCEL_ENV !== "preview";
+  let success = false;
+  try {
+    if (monitor) {
+      try {
+        const { error } = await admin.rpc("generate_ops_alerts").abortSignal(AbortSignal.timeout(2500));
+        if (error) console.warn("ops.alert.unavailable");
+      } catch { console.warn("ops.alert.unavailable"); }
+    }
+    const response = await deliver(request, admin);
+    success = response.ok;
+    return response;
+  } finally {
+    if (monitor) {
+      try {
+        const { error } = await admin.rpc("record_ops_heartbeat", {
+          p_kind: "notification_runner", p_ok: success, p_error_code: success ? null : "RUNNER_FAILED",
+        }).abortSignal(AbortSignal.timeout(2500));
+        if (error) console.warn("ops.runner.unavailable");
+      } catch { console.warn("ops.runner.unavailable"); }
+    }
+  }
+}
+
+async function deliver(request: NextRequest, supabase: ReturnType<typeof createAdminClient>) {
   const publicKey = required("NEXT_PUBLIC_WEB_PUSH_PUBLIC_KEY");
   const privateKey = required("WEB_PUSH_PRIVATE_KEY");
   webpush.setVapidDetails(process.env.WEB_PUSH_SUBJECT?.trim() || "mailto:admin@example.invalid", publicKey, privateKey);
 
   const startedAt = Date.now();
-  const supabase = createAdminClient();
   try { await supabase.rpc("prune_push_receipts").abortSignal(AbortSignal.timeout(1000)); } catch { /* Diagnostic maintenance cannot block reminders. */ }
   const date = todayInVietnam();
   const deliveryHour = currentHourInVietnam();

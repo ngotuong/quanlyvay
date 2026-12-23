@@ -97,6 +97,36 @@ function installGoogleSyncInfrastructure() {
 
 /** @param {boolean=} forceFull */
 function runGoogleSheetSync(forceFull) {
+  try {
+    const result = synchronizeSheet_(forceFull);
+    reportSyncHeartbeat_(true);
+    return result;
+  } catch (error) {
+    reportSyncHeartbeat_(false);
+    throw error;
+  }
+}
+
+/** @param {boolean} ok */
+function reportSyncHeartbeat_(ok) {
+  try {
+    const properties = PropertiesService.getScriptProperties();
+    const token = properties.getProperty("OPS_HEARTBEAT_SECRET");
+    if (!token || token.length < 32) return;
+    if (ok && properties.getProperty("SYNC_WRITE_STATE") !== "COMPLETED") return;
+    const response = UrlFetchApp.fetch("https://tindung.vercel.app/api/ops/heartbeat", {
+      method: "post", contentType: "application/json", followRedirects: false, muteHttpExceptions: true,
+      headers: { Authorization: "Bearer " + token },
+      payload: JSON.stringify(ok ? {kind:"google_sync",ok:true} : {kind:"google_sync",ok:false,code:"SYNC_FAILED"}),
+    });
+    if (response.getResponseCode() !== 204) console.warn("OPS_HEARTBEAT_UNAVAILABLE");
+  } catch {
+    console.warn("OPS_HEARTBEAT_UNAVAILABLE");
+  }
+}
+
+/** @param {boolean | GoogleAppsScript.Events.TimeDriven} [forceFull] */
+function synchronizeSheet_(forceFull) {
   const lock = LockService.getScriptLock();
   lock.waitLock(30000);
   try {
@@ -130,6 +160,7 @@ function runGoogleSheetSync(forceFull) {
       }
       spreadsheet.setSpreadsheetTimeZone(SYNC_TIME_ZONE);
       properties.setProperty("LAST_SYNC_AT", new Date().toISOString());
+      properties.setProperty("SYNC_WRITE_STATE", "COMPLETED");
       return { unchanged: true, sourceVersion: payload.sourceVersion };
     }
     properties.setProperty("SYNC_WRITE_STATE", "IN_PROGRESS");

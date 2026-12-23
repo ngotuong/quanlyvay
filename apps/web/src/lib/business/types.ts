@@ -235,7 +235,7 @@ export type DashboardData = {
 export type AppNotification = {
   id: string;
   loan_id: string | null;
-  type: "INTEREST_DUE" | "LOAN_OVERDUE";
+  type: "INTEREST_DUE" | "LOAN_OVERDUE" | "OPS_ALERT";
   notification_date: string;
   title: string;
   body: string;

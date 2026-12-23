@@ -77,11 +77,12 @@ export async function openNotificationAction(notificationId: string) {
 
   const supabase = await createClient();
   const { data: notification, error } = await supabase.from("notifications").select("loan_id,type,superseded_at").eq("id", parsed.data).maybeSingle();
-  if (error || !notification?.loan_id) return { ok: false, message: "Chưa thể mở thông báo. Hãy thử lại." };
+  if (error || !notification || (!notification.loan_id && notification.type !== "OPS_ALERT")) return { ok: false, message: "Chưa thể mở thông báo. Hãy thử lại." };
   const marked = await supabase.rpc("mark_notifications_read", { p_notification_ids: [parsed.data] });
   if (marked.error) return { ok: false, message: "Chưa thể đánh dấu đã đọc. Hãy thử lại." };
   revalidatePath("/notifications");
   revalidatePath("/", "layout");
+  if (notification.type === "OPS_ALERT") redirect("/dashboard");
   const query = notification.type === "INTEREST_DUE" && !notification.superseded_at
     ? "?tab=overview&transaction=interest"
     : "?tab=overview";

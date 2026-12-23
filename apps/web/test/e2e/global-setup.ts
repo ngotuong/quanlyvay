@@ -14,6 +14,9 @@ export default async function globalSetup() {
   const admin = createClient(local.API_URL, serviceKey, {
     auth: { autoRefreshToken: false, detectSessionInUrl: false, persistSession: false },
   });
+  for (const job of ["backup", "google_sync", "notification_runner"]) {
+    await admin.rpc("record_ops_heartbeat", {p_kind:job,p_ok:true}).throwOnError();
+  }
   const { data, error } = await admin.auth.admin.createUser({
     email: "c6_owner_e2e@auth.local",
     password: "OwnerE2eTemp123",

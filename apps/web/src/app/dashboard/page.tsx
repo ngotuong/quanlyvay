@@ -1,3 +1,5 @@
+import { Suspense } from "react";
+import { OpsHealth } from "./ops-health";
 import { NameDisclosure } from "@/components/business/name-disclosure";
 import { ResponsiveTable } from "@/components/ui/responsive-table";
 import type { CSSProperties } from "react";
@@ -259,6 +261,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
 
       <DashboardPeriodFilter period={period} periodLabel={periodLabel} />
 
+      {profile.role === "OWNER" && <Suspense fallback={null}><OpsHealth /></Suspense>}
       <ActionHeroBanner upcoming={dashboard.upcoming} overdue={dashboard.overdue} reminderWindow={reminderWindow} />
 
       <div className="dashboard-workspace">

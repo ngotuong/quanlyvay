@@ -45,7 +45,7 @@ export async function withBackupLock(lock, operation) {
   } finally { await rm(join(lock, "pid"), { force: true }); await rmdir(lock); }
 }
 
-export async function main(command = process.argv[2] ?? "ensure") {
+export async function main(command = process.argv[2] ?? "ensure", afterVerify) {
   if (!["ensure", "run", "check"].includes(command)) throw new Error("Use ensure, run or check");
   await mkdir(directory, { recursive: true, mode: 0o700 });
   return withBackupLock(join(directory, ".production-backup.lock"), async () => {
@@ -57,6 +57,7 @@ export async function main(command = process.argv[2] ?? "ensure") {
     if (command === "check" || (command === "ensure" && latest && backupAgeHours(latest.manifest) < threshold)) {
       if (!latest) throw new Error("No backup found");
       const result = await verifyBackup(latest, key);
+      if (command === "ensure") await afterVerify?.(latest);
       console.log(JSON.stringify({ ...result, action: command === "check" ? "checked" : "not-due" }));
       return;
     }
@@ -64,6 +65,7 @@ export async function main(command = process.argv[2] ?? "ensure") {
     const result = await createConsistentBackup({ directory, backupId: `qlv-prod-${stamp}`, projectRef: productionRef,
       key, transport: productionTransport(root) });
     const checked = await verifyBackup({ path: join(result.destination, "backup.manifest.json"), manifest: result.manifest }, key);
+    await afterVerify?.({ path: join(result.destination, "backup.manifest.json"), manifest: result.manifest });
     entries = await readBackupManifests(directory);
     const retention = planRetention(entries.map(entry => entry.manifest), { daily: 7, weekly: 4, monthly: 12 });
     console.log(JSON.stringify({ ...checked, action: "created", retentionDryRun: { kept: retention.keep.length, candidates: retention.candidates.length } }));

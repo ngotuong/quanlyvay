@@ -496,3 +496,25 @@ test("C127 installer failures release the lock without clearing prior data or su
   assert.equal(h.values.get("LAST_SYNC_AT"), "prior-success");
   assert(!h.isLocked());
 });
+
+test("C136 reports completion only after commit and redacts sync failures", () => {
+  const requests = [];
+  const context = makeContext({
+    PropertiesService:{getScriptProperties:()=>({getProperty:k=>k==="OPS_HEARTBEAT_SECRET"?"fake".repeat(10):context.state})},
+    UrlFetchApp:{fetch:(url,options)=>{
+      assert.equal(url,"https://tindung.vercel.app/api/ops/heartbeat");
+      assert.equal(options.followRedirects,false);
+      requests.push(JSON.parse(options.payload));
+      return {getResponseCode:()=>204};
+    }},
+  });
+  context.synchronizeSheet_ = () => "synced";
+  context.state = "IN_PROGRESS";
+  assert.equal(context.runGoogleSheetSync(),"synced");
+  assert.equal(requests.length,0);
+  context.state = "COMPLETED";
+  context.runGoogleSheetSync();
+  context.synchronizeSheet_ = () => {throw new Error("source error");};
+  assert.throws(()=>context.runGoogleSheetSync(),/source error/);
+  assert.deepEqual(requests,[{kind:"google_sync",ok:true},{kind:"google_sync",ok:false,code:"SYNC_FAILED"}]);
+});

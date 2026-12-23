@@ -34,7 +34,7 @@ export default async function NotificationsPage({ searchParams }: { searchParams
       <section className="notification-list" aria-label="Danh sách thông báo">{notifications.map((item) => {
         const overdue = item.type === "LOAN_OVERDUE";
         const content = <><span className="notification-icon" data-overdue={overdue}>{overdue ? <CircleAlert size={20} /> : <BellRing size={20} />}</span><span className="notification-main"><span className="notification-title-row"><strong><PrivacyRegion>{item.title}</PrivacyRegion></strong>{!item.read_at ? <span className="unread-label">Mới</span> : null}</span><span className="notification-body"><PrivacyRegion>{item.body}</PrivacyRegion></span><small>Ngày thông báo: {formatDate(item.notification_date)}</small></span></>;
-        return item.loan_id ? <NotificationAction id={item.id} read={Boolean(item.read_at)} key={item.id}>{content}</NotificationAction> : <article className="notification-item" data-read={Boolean(item.read_at)} key={item.id}>{content}</article>;
+        return item.loan_id || item.type === "OPS_ALERT" ? <NotificationAction id={item.id} read={Boolean(item.read_at)} key={item.id}>{content}</NotificationAction> : <article className="notification-item" data-read={Boolean(item.read_at)} key={item.id}>{content}</article>;
       })}</section>}
     <PushManager publicKey={publicKey} initialDeliveryHour={profile.notification_delivery_hour} showTestButton={process.env.VERCEL_ENV !== "production"} />
     <Pagination page={page} total={result.totalCount} href={params.unread === "true" ? "/notifications?unread=true" : "/notifications"} />
