@@ -25,3 +25,14 @@ export function deliveryPath(delivery) {
     ? `/loans/${delivery.loan_id}?tab=overview${delivery.notification_type === "INTEREST_DUE" ? "&transaction=interest" : ""}`
     : "/notifications";
 }
+
+// Keep the complete period list in the app. The wire payload includes the body
+// twice for older workers, so a long arrears history could exceed Push limits.
+export function reminderPresentation({ notification_type, idempotency_key, body }) {
+  if (notification_type === "OVERDRAFT_INTEREST") return { tag: idempotency_key.replace(/:\d+$/, ""), body };
+  if (notification_type !== "INTEREST_DUE") return { tag: idempotency_key, body };
+  return {
+    tag: idempotency_key.replace(/:\d+$/, ""),
+    body: body.replace(/^(Kỳ còn thiếu \(\d+\)) · .{160,}$/mu, "$1 · Xem chi tiết trong ứng dụng"),
+  };
+}

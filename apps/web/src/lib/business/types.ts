@@ -16,6 +16,7 @@ export type CalculatedInterestPeriod = {
 };
 
 export type CalculationSnapshot = {
+  principalWait?: PrincipalWait;
   loanId: string;
   asOfDate: string;
   maturityDate: string | null;
@@ -235,7 +236,7 @@ export type DashboardData = {
 export type AppNotification = {
   id: string;
   loan_id: string | null;
-  type: "INTEREST_DUE" | "LOAN_OVERDUE" | "OPS_ALERT";
+  type: "INTEREST_DUE" | "LOAN_OVERDUE" | "OPS_ALERT" | "PRINCIPAL_REMINDER" | "OVERDRAFT_INTEREST";
   notification_date: string;
   title: string;
   body: string;
@@ -252,4 +253,27 @@ export type GeneralExpense = {
   reversal_of_id: string | null;
   created_at: string;
   expenses: { category: string } | null;
+};
+
+export type PrincipalWait = {
+  id: string;
+  waiting: boolean;
+  operation: "PAUSE" | "RESUME" | "REMINDER";
+  lastInterestDay: string | null;
+  mode: "MONTHLY" | "ONCE" | "OFF";
+  monthDay: number | null;
+  onceOn: string | null;
+  nextReminder: string | null;
+};
+
+export type WaitPreview = {
+  token: string;
+  asOf: string;
+  effective: string;
+  principal: string;
+  before: string;
+  after: string;
+  delta: string;
+  next: string | null;
+  mode: PrincipalWait["mode"];
 };

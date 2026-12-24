@@ -117,3 +117,114 @@ supabase db reset
 supabase db lint --level warning
 supabase test db
 ```
+
+## 6. Sổ thấu chi C147
+
+Mỗi hạn mức có một mã riêng, gắn với đối tác ngân hàng và sản phẩm `SHOPCASH` hoặc
+`MYCASH`. Không tạo khoản giải ngân trong `loans`. Một hạn mức chưa dùng có dư nợ và
+lãi bằng 0. Sổ này chưa tự thay thế khoản vay đã nhập trước đây. Ghi thêm phần đã rút
+khi khoản cũ còn được tính sẽ làm dư nợ tăng hai lần.
+
+### Ghi sổ
+
+`public.record_overdraft` nhận mã yêu cầu UUID `p_id`, loại `p_kind`, ngày nghiệp vụ
+`p_day` theo giờ Việt Nam và các tham số trong bảng. Mã mở cũng là mã hạn mức
+`p_facility` cho các lần ghi sau. Truyền số tiền VND và phần trăm năm dưới dạng chuỗi
+thập phân qua API để tránh mất độ chính xác. Gửi lại phải giữ mã, người ghi và nội dung.
+
+| Loại | Tham số bổ sung | Quy tắc |
+| --- | --- | --- |
+| OPEN | `p_counterparty_id`, `p_product`, `p_amount_vnd`, `p_annual_percent`, `p_day_basis`, `p_grace_days` | Số tiền là hạn mức. Nhập rõ cơ sở ngày cố định 360, 365 hoặc 366 và số ngày miễn lãi từ 0 đến 366. |
+| DRAW | `p_amount_vnd` | Tăng dư gốc trong hạn mức. |
+| REPAY | `p_amount_vnd` | Giảm dư gốc, có thể về 0 rồi rút lại. |
+| RATE | `p_annual_percent` | Có hiệu lực từ đầu ngày. Mỗi ngày chỉ có một mức, kể cả mức ban đầu. |
+| CLOSE | Không cần thêm | Dư gốc bằng 0 và không có sự kiện còn hiệu lực sau mốc đóng. Khả dụng về 0. |
+| REVERSE | `p_reversal_of`, `p_note` | Ngày phải trùng ngày sự kiện gốc. Ghi lý do sửa sai. Có thể đảo rút, trả, thay lãi suất hoặc đóng. |
+
+OWNER và EDITOR đang hoạt động được ghi, VIEWER chỉ được đọc. Phải hoàn thành đổi mật
+khẩu bắt buộc. Bảng riêng chỉ ghi thêm, có nhật ký. RPC khóa theo mã yêu cầu và hàng
+mở hạn mức trong transaction ở mức cô lập mặc định READ COMMITTED. Khi ghi hồi tố hoặc
+đảo, kiểm tra lại dư sau từng giao dịch theo ngày rồi theo thứ tự ghi. Nếu có thời điểm
+vượt hạn mức hoặc âm dư, toàn bộ thao tác bị hủy. Muốn sửa sổ đã đóng phải đảo lần đóng trước.
+
+### Đọc và đối chiếu
+
+`public.read_overdrafts(p_start,p_end)` trả về các hạn mức và tổng gốc đã sử dụng tại
+cuối ngày kết thúc. Khoảng ước tính lãi bao gồm cả hai đầu ngày. Dư đầu kỳ, mức lãi và
+ưu đãi trước khoảng đọc vẫn được dùng. PostgreSQL gộp các ngày liên tiếp cùng dư cuối
+ngày và lãi suất để tính chính xác bằng `numeric`.
+
+- Ngày miễn đầu tiên là ngày rút hợp lệ đầu tiên, kể cả rút và trả hết trong ngày.
+  Miễn N ngày lịch liên tiếp. Trả hết rồi rút lại không làm mới ưu đãi. Đảo lần rút
+  sai sẽ xác định lại lần sử dụng hợp lệ đầu tiên.
+- Lãi ước tính bằng tổng tích của dư cuối ngày và phần trăm lãi năm trên các ngày
+  phải tính lãi, chia cho 100 lần cơ sở ngày. Lãi suất chấp nhận 0–100%, tối đa 10
+  chữ số thập phân. Làm tròn đến đồng một lần trên cả khoảng cho từng hạn mức,
+  từ nửa đồng làm tròn lên. Không cộng các khoảng đã làm tròn để lập sao kê.
+- Tổng quan, số so sánh và đối tác chỉ cộng dư gốc đã dùng. Lãi ước tính chưa ghi
+  vào lãi đã trả, lãi phát sinh của khoản vay thông thường hay lịch nhắc. C148 xử lý
+  chốt và trả lãi. C149 dành cho giao diện và xem trước chuyển đổi.
+- Các lựa chọn cơ sở ngày, ưu đãi và cách làm tròn ở đây là quy tắc mô hình.
+  Cần đối chiếu hợp đồng và sao kê trước khi dùng số liệu thật.
+
+Kiểm thử bằng dữ liệu giả trong [pgTAP C147](../supabase/tests/database/230_c147_overdraft_ledger.test.sql)
+và [kiểm thử đồng thời qua API và Chrome](../apps/web/test/e2e/zz-overdraft-c147.spec.ts).
+
+## 7. Chốt lãi và thanh toán thấu chi C148
+
+Mỗi kỳ thuộc một hạn mức. Nhập khoảng tính lãi theo chứng từ, gồm cả ngày đầu và
+ngày cuối. Khoảng này có thể qua hai tháng. Không suy ra khoảng tính lãi, ngày đến hạn
+hay ngày nghỉ từ thời điểm hạch toán. Sổ chỉ ghi lại giao dịch đã xảy ra, không kết nối
+ngân hàng hoặc khởi tạo trích tiền.
+
+### Ghi và điều chỉnh
+
+`public.record_overdraft_statement` nhận `p_id` UUID chống gửi lặp, `p_facility`,
+`p_kind`, `p_day` và thông tin bên dưới. Ngày nghiệp vụ theo giờ Việt Nam. Từ sau khi
+mở kỳ, truyền mã kỳ trong `p_statement`. Với lệnh gửi lại, giữ nguyên người ghi, mã
+yêu cầu và toàn bộ tham số. OWNER và EDITOR có thể ghi, VIEWER chỉ đọc.
+
+| Loại | Ngày nghiệp vụ và thông tin cần nhập |
+| --- | --- |
+| CONFIG | Ngày hiệu lực và ngày thông báo hằng tháng `p_notice_day` từ 1 đến 31 cho riêng hạn mức. |
+| STATEMENT | Ngày đầu kỳ, ngày cuối kỳ `p_through`, ngày đầu tháng dự kiến nhận thông báo `p_notice_month`. Mã mở là mã kỳ. Các kỳ trên một hạn mức không chồng ngày. |
+| SCHEDULE | Ngày hiệu lực của bản điều chỉnh và bộ thông tin mới đầy đủ về ngày thông báo thực tế, hạn, lịch nhắc và số tiền ngân hàng thông báo. |
+| MONTH_END | Ngày hạch toán và số lãi chốt cuối tháng. |
+| REMAINDER | Ngày hạch toán và số lãi chốt phần còn lại. |
+| PAYMENT | Ngày thanh toán lãi thực tế và số đã trả. |
+| AUTO_PAYMENT | Ngày và số tiền ngân hàng đã trích trả lãi. |
+| REVERSE | Mã dòng gốc `p_reversal_of`, đúng hạn mức, kỳ, ngày gốc và lý do `p_reason`. Đảo các dòng phụ thuộc trước. |
+
+Khi mở hoặc điều chỉnh kỳ, các trường `p_actual_notice`, `p_due`, `p_reminder` và
+`p_bank_total` có thể để trống. Bản điều chỉnh thay toàn bộ bốn trường. Nếu cần giữ giá trị
+cũ, phải gửi lại giá trị đó. Ngày dự kiến được chụp khi mở kỳ và lùi về cuối tháng khi
+thiếu ngày. Ngày thực tế do người nhập cung cấp. Thay đổi lịch chung không sửa kỳ cũ.
+Không có ngày nhắc thì tắt nhắc. Ngày nhắc phải có hạn trả và không được sau hạn trả.
+
+Với mỗi dòng chốt hoặc thanh toán, nhập số VND nguyên dương `p_amount_vnd` dưới dạng
+chuỗi thập phân và mã tham chiếu ổn định `p_bank_ref` của dòng sao kê. Mã được bỏ khoảng
+trắng ở hai đầu và chuyển thành chữ hoa, dùng chung giữa các loại giao dịch trong một
+hạn mức. Khi cùng một giao dịch được nhập bằng hai mã khác nhau, hệ thống không thể
+tự nhận dạng chỉ bằng ngày và số tiền. Cần kiểm tra chứng từ trước khi ghi.
+Số đã trả không được vượt tổng chốt tại cuối bất kỳ ngày nào, kể cả sau khi đảo.
+
+### Đọc và đối chiếu
+
+`public.read_overdraft_statements(p_facility,p_as_of)` trả các kỳ, dòng lịch sử và dư lãi
+theo ngày. Đảo giao dịch sửa hồi tố số liệu ngày gốc. Dòng gốc và dòng đảo vẫn có trong
+lịch sử, cùng thời điểm ghi thực tế.
+
+- Lãi tạm tính dùng các khoảng dư cuối ngày của C147 đến ngày đọc hoặc cuối kỳ nếu sớm hơn.
+- Số đã chốt bằng tổng các dòng MONTH_END và REMAINDER. Mỗi dòng ghi nhận lãi phát sinh
+  vào ngày hạch toán. Số ngân hàng thông báo chỉ dùng đối chiếu.
+- `postedMinusEstimateVnd` bằng số đã chốt trừ tạm tính. `postedMinusBankVnd` bằng số
+  đã chốt trừ tổng ngân hàng thông báo. Chưa có thông báo thì chênh lệch thứ hai là
+  `null`. `bankComparison` lần lượt dùng UNKNOWN, MATCH, MISMATCH cho chưa rõ, khớp và lệch.
+- Dư lãi bằng số đã chốt trừ tổng PAYMENT và AUTO_PAYMENT. Chỉ hai loại trả lãi này làm
+  tăng lãi đã trả, giảm lãi ròng thực thu và tạo dòng tiền ra. Gốc giữ nguyên.
+- Dư lãi trên sổ bằng 0 chỉ chứng minh đã trả hết các dòng đã ghi. Nếu tổng ngân hàng
+  bị thiếu hoặc lệch, cần kiểm tra lại chứng từ. Không tự sinh bút toán bù chênh lệch.
+
+[Kiểm thử sổ C148](../supabase/tests/database/231_c148_overdraft_statements.test.sql)
+và [kiểm thử ghi đồng thời qua API và Chrome](../apps/web/test/e2e/zz-overdraft-statements-c148.spec.ts)
+chỉ dùng dữ liệu giả. Giao diện nhập liệu và xem trước chuyển đổi thuộc C149.

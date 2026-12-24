@@ -209,3 +209,21 @@ export const settlementReversalSchema = z.object({
   confirmation: z.literal("confirmed", { error: "Bạn cần xác nhận hoàn tác toàn bộ tất toán." }),
   idempotencyKey: uuid,
 });
+
+export const principalWaitSchema = z.object({
+  loanId: uuid,
+  idempotencyKey: uuid,
+  operation: z.enum(["PAUSE", "REMINDER", "RESUME", "UNDO"]),
+  effective: businessDate.optional(),
+  mode: z.enum(["MONTHLY", "ONCE", "OFF"]).default("OFF"),
+  monthDay: z.string().regex(/^([1-9]|[12]\d|3[01])$/).optional(),
+  onceOn: businessDate.optional(),
+  expected: z.string().regex(/^[a-f0-9]{64}$/).optional(),
+  confirmation: z.literal("confirmed").optional(),
+}).refine(v =>
+  (["PAUSE", "RESUME"].includes(v.operation) === Boolean(v.effective)) &&
+  (["PAUSE", "REMINDER"].includes(v.operation) || v.mode === "OFF") &&
+  ((v.mode === "MONTHLY") === Boolean(v.monthDay)) &&
+  ((v.mode === "ONCE") === Boolean(v.onceOn)) &&
+  (Boolean(v.expected) === Boolean(v.confirmation))
+);

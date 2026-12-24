@@ -82,7 +82,7 @@ test("C83 synthetic module matrix, lifecycle and Evon observation", async ({ pag
   }
   const loan = await admin.from("loans").select("id").eq("name", "Khoản thông báo E2E").single();
   expect(loan.error).toBeNull();
-  const notifications = await admin.from("notifications").insert(Array.from({ length: 27 }, (_, i) => ({ user_id: signed.data.user!.id, loan_id: loan.data!.id, type: "INTEREST_DUE", notification_date: "2026-10-01", title: `C83 nhắc thu lãi mẫu ${i + 1}`, body: "Đối tác mẫu • 1.000.000\nSố lãi phải thu : 30.000\nDữ liệu giả dùng cho audit", idempotency_key: `c83-notification-${i}` })));
+  const notifications = await admin.from("notifications").insert(Array.from({ length: 27 }, (_, i) => ({ user_id: signed.data.user!.id, loan_id: loan.data!.id, type: "LOAN_OVERDUE", notification_date: "2026-10-01", title: `C83 nhắc gốc mẫu ${i + 1}`, body: "Đối tác mẫu • 1.000.000\nDư gốc quá hạn : 30.000\nDữ liệu giả dùng cho audit", idempotency_key: `c83-notification-${i}` })));
   expect(notifications.error).toBeNull();
   const routes = [
     ["counterparties", "/counterparties"], ["counterparties-page2", "/counterparties?page=2"], ["counterparties-page99", "/counterparties?page=99"], ["counterparties-search-empty", "/counterparties?q=c83-no-match"],

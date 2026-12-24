@@ -20,7 +20,7 @@ type Keys = { payment: string; expense: string; lifecycle: string; settlement: s
 type DialogActivity = { dirty: boolean; pending: boolean };
 const idleDialog: DialogActivity = { dirty: false, pending: false };
 
-export function LoanActions({ loanId, status, interestCycleDays, keys, context, mode = "all", autoOpen = false, initialPayment, principalOutstandingVnd }: { loanId: string; status: LoanStatus; interestCycleDays: 15 | 30; keys: Keys; context?: { name: string; outstandingVnd: string; interestBalanceVnd: string }; mode?: "all" | "payment" | "management"; autoOpen?: boolean; initialPayment?: { type: "INTEREST_PAYMENT" | "PRINCIPAL_PAYMENT"; amountVnd: string }; principalOutstandingVnd?: string }) {
+export function LoanActions({ waiting, waitForm, loanId, status, interestCycleDays, keys, context, mode = "all", autoOpen = false, initialPayment, principalOutstandingVnd }: { waiting?: boolean; waitForm?: React.ReactNode; loanId: string; status: LoanStatus; interestCycleDays: 15 | 30; keys: Keys; context?: { name: string; outstandingVnd: string; interestBalanceVnd: string }; mode?: "all" | "payment" | "management"; autoOpen?: boolean; initialPayment?: { type: "INTEREST_PAYMENT" | "PRINCIPAL_PAYMENT"; amountVnd: string }; principalOutstandingVnd?: string }) {
   const [expenseState, expenseAction] = useBusinessAction(recordExpenseAction, initialBusinessActionState);
   const [lifecycleState, lifecycleAction] = useBusinessAction(recordLifecycleAction, initialBusinessActionState);
   const [eventType, setEventType] = useState<"RATE_CHANGE" | "BAD_DEBT_START" | "INTEREST_RESUME">(status === "BAD_DEBT" ? "INTEREST_RESUME" : "RATE_CHANGE");
@@ -114,7 +114,7 @@ export function LoanActions({ loanId, status, interestCycleDays, keys, context, 
         <div className="loan-primary-actions">
           <Button ref={paymentTrigger} className="primary-button transaction-trigger" type="button" onClick={openPaymentDialog}><Plus size={18} />Giao dịch</Button>
           <Button ref={settlementTrigger} variant="danger" className="danger-button settlement-trigger" type="button" onClick={openSettlementDialog}><CircleCheckBig size={18} />Tất toán</Button>
-          <Button ref={restructureTrigger} variant="secondary" className="secondary-button restructure-trigger" type="button" onClick={openRestructureDialog}><RefreshCw size={18} />Giảm gốc</Button>
+          {!waiting && <Button ref={restructureTrigger} variant="secondary" className="secondary-button restructure-trigger" type="button" onClick={openRestructureDialog}><RefreshCw size={18} />Giảm gốc</Button>}
         </div>
         <p>Ghi khoản thu/trả hằng ngày, giảm gốc để bắt đầu kỳ lãi mới hoặc tất toán toàn bộ.</p>
         <BottomSheet eyebrow="Nghiệp vụ khoản vay" title="Ghi giao dịch" titleId="transaction-dialog-title" ref={paymentDialog} closeDisabled={paymentActivity.pending} onRequestClose={() => closePaymentDialog()}>
@@ -157,7 +157,8 @@ export function LoanActions({ loanId, status, interestCycleDays, keys, context, 
         </BusinessForm>
       </details> : null}
 
-      {mode !== "payment" ? <details className="action-drawer">
+      {waitForm}
+      {mode !== "payment" && !waiting ? <details className="action-drawer">
         <summary><span>{status === "BAD_DEBT" ? "Bật lại tính lãi" : "Lãi suất và trạng thái nợ xấu"}<small>{status === "BAD_DEBT" ? "Tiếp tục phát sinh lãi từ ngày hiệu lực." : "Đổi lãi suất hoặc ngừng tính lãi khi chuyển nợ xấu."}</small></span></summary>
         <BusinessForm state={lifecycleState} action={lifecycleAction} className="compact-form">
           <input name="loanId" type="hidden" value={loanId} />

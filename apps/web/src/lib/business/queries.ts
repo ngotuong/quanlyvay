@@ -312,7 +312,7 @@ export async function getLoanWorkspace(id: string, section: LoanWorkspaceSection
   const asOfDate = todayInVietnam();
   const loadTransactions = section === "history" || section === "settings";
   const loadEvents = section === "history" || section === "settings";
-  const [loanResult, transactionsResult, eventsResult, settlementReversalsResult, principalRestructuresResult, onboardingResult, calculationResult, termSummaryResult, scheduleResult, managementSummaryResult] = await Promise.all([
+  const [loanResult, transactionsResult, eventsResult, waitEventsResult, settlementReversalsResult, principalRestructuresResult, onboardingResult, calculationResult, termSummaryResult, scheduleResult, managementSummaryResult] = await Promise.all([
     supabase
       .from("loans")
       .select("id, counterparty_id, name, direction, status, original_principal_vnd::text, disbursement_date, term_days, maturity_date, interest_cycle_days, interest_reminder_offset_days, initial_daily_rate_percent::text, settled_on, notes, created_at, counterparties(name)")
@@ -329,6 +329,10 @@ export async function getLoanWorkspace(id: string, section: LoanWorkspaceSection
       .select("id, event_type, effective_date, daily_rate_percent::text, note, idempotency_key, created_at, loan_interest_cycle_resets(effective_date)")
       .eq("loan_id", id)
       .order("effective_date", { ascending: false }).order("id").range(from, to)) : Promise.resolve({ data: [], error: null }),
+    section === "history" ? fetchAllRows((from, to) => supabase
+      .from("principal_wait_events")
+      .select("id, operation, effective_date, reminder_mode, month_day, once_on, created_at")
+      .eq("loan_id", id).order("revision", { ascending: false }).range(from, to)) : Promise.resolve({ data: [], error: null }),
     section === "history" ? fetchAllRows((from, to) => supabase
       .from("loan_settlement_reversals")
       .select("id, settlement_event_id, reversal_date, reason, created_at")
@@ -355,7 +359,7 @@ export async function getLoanWorkspace(id: string, section: LoanWorkspaceSection
 
   if (loanResult.error) throw new Error("Không thể tải khoản vay. Hãy thử lại.");
   if (!loanResult.data) notFound();
-  if (transactionsResult.error || eventsResult.error || settlementReversalsResult.error || principalRestructuresResult.error || onboardingResult.error) {
+  if (transactionsResult.error || eventsResult.error || waitEventsResult.error || settlementReversalsResult.error || principalRestructuresResult.error || onboardingResult.error) {
     throw new Error("Không thể tải đầy đủ lịch sử khoản vay.");
   }
   if (calculationResult.error || termSummaryResult.error || scheduleResult.error || managementSummaryResult.error) {
@@ -374,6 +378,10 @@ export async function getLoanWorkspace(id: string, section: LoanWorkspaceSection
     loan: { ...(loanResult.data as unknown as Loan), calculation },
     transactions: (transactionsResult.data ?? []) as unknown as LoanTransaction[],
     events: (eventsResult.data ?? []) as LifecycleEvent[],
+    waitEvents: (waitEventsResult.data ?? []) as Array<{
+      id: string; operation: "PAUSE" | "RESUME" | "REMINDER" | "UNDO"; effective_date: string;
+      reminder_mode: string; month_day: number | null; once_on: string | null; created_at: string;
+    }>,
     settlementReversals: (settlementReversalsResult.data ?? []) as SettlementReversal[],
     principalRestructures: (principalRestructuresResult.data ?? []) as PrincipalRestructure[],
     periods: section === "interest" ? currentInterestPeriods(calculation, id) : [],

@@ -4,7 +4,7 @@ import { createPinnedPushAgent } from "@/lib/notifications/push-endpoint.mjs";
 import { NextResponse, type NextRequest } from "next/server";
 import { todayInVietnam } from "@/lib/business/format";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { buildPushPayload, deliveryPath } from "@/lib/notifications/payload.mjs";
+import { buildPushPayload, deliveryPath, reminderPresentation } from "@/lib/notifications/payload.mjs";
 
 type ClaimedDelivery = {
   delivery_id: string;
@@ -16,8 +16,7 @@ type ClaimedDelivery = {
   body: string;
   loan_id: string | null;
   idempotency_key: string;
-  notification_type: "INTEREST_DUE" | "LOAN_OVERDUE" | "OPS_ALERT";
-  unread_count: number;
+  notification_type: "INTEREST_DUE" | "LOAN_OVERDUE" | "OPS_ALERT" | "PRINCIPAL_REMINDER" | "OVERDRAFT_INTEREST";
 };
 
 export const maxDuration = 60;
@@ -77,10 +76,9 @@ async function deliver(request: NextRequest, supabase: ReturnType<typeof createA
   try { await supabase.rpc("prune_push_receipts").abortSignal(AbortSignal.timeout(1000)); } catch { /* Diagnostic maintenance cannot block reminders. */ }
   const date = todayInVietnam();
   const deliveryHour = currentHourInVietnam();
+  // C145 reconciles paid cards and refreshes open ones in the same transaction.
   const { data: generated, error: generationError } = await supabase.rpc("generate_due_notifications", { p_notification_date: date });
   if (generationError) return NextResponse.json({ error: "Không thể tạo thông báo" }, { status: 500 });
-  const { error: cleanupError } = await supabase.rpc("close_resolved_notification_deliveries", { p_notification_date: date });
-  if (cleanupError) return NextResponse.json({ error: "Không thể đồng bộ trạng thái thông báo" }, { status: 500 });
 
   try {
     const result = await drainPushQueue({
@@ -101,17 +99,21 @@ async function deliver(request: NextRequest, supabase: ReturnType<typeof createA
             if (receiptData?.id) await supabase.rpc("complete_push_receipt_provider", { p_receipt_id: receiptData.id, p_result: result }).abortSignal(AbortSignal.timeout(1000));
           } catch { /* A diagnostic write must not turn an accepted Push into a retry. */ }
         };
-        // Missing diagnostics must not suppress the reminder (e.g. during a rolling deployment).
-        const receiptToken = receiptData?.token;
-        const payload = buildPushPayload({
-          title: delivery.title, body: delivery.body, path: deliveryPath(delivery),
-          tag: delivery.idempotency_key, unreadCount: delivery.unread_count,
-          origin: receiptData?.origin || (process.env.VERCEL_ENV === "production" ? "https://tindung.vercel.app" : request.nextUrl.origin),
-          receiptToken,
-        });
         let agent: Awaited<ReturnType<typeof createPinnedPushAgent>>["agent"] | undefined;
         try {
           ({ agent } = await createPinnedPushAgent(delivery.endpoint, { timeoutMs: options.timeout }));
+          const receiptToken = receiptData?.token;
+          // The diagnostic RPC is optional. Eligibility and the current badge are mandatory.
+          const check = await supabase.rpc("current_push_unread_count", { p_delivery_id: delivery.delivery_id })
+            .abortSignal(AbortSignal.timeout(3000));
+          if (check.error) throw new Error("Cannot verify delivery");
+          if (check.data === null) return "obsolete";
+          const payload = buildPushPayload({
+            title: delivery.title, ...reminderPresentation(delivery), path: deliveryPath(delivery),
+            unreadCount: check.data,
+            origin: receiptData?.origin || (process.env.VERCEL_ENV === "production" ? "https://tindung.vercel.app" : request.nextUrl.origin),
+            receiptToken,
+          });
           const result = await webpush.sendNotification(
             { endpoint: delivery.endpoint, keys: { p256dh: delivery.p256dh, auth: delivery.auth_secret } },
             JSON.stringify(payload),

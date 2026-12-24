@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { readFileSync } from "node:fs";
 import vm from "node:vm";
-import { buildPushPayload, deliveryPath } from "../../src/lib/notifications/payload.mjs";
+import { buildPushPayload, deliveryPath, reminderPresentation } from "../../src/lib/notifications/payload.mjs";
 import { parseReceiptRequest } from "../../src/lib/notifications/receipt-request.mjs";
 
 const token = "a".repeat(64);
@@ -118,4 +118,24 @@ test("C135 worker prefers the top-level declarative badge and ignores non-declar
   assert.deepEqual((await workerPush(topLevelOnly)).badges, [4]);
   const legacy = { title: "Legacy", body: "Old", url: "/notifications", tag: "old", app_badge: "7", badgeCount: 2 };
   assert.deepEqual((await workerPush(legacy)).badges, [2]);
+});
+
+test("C145 Push replaces the interest tag per account and loan and bounds long histories", () => {
+  const body = "Số lãi phải thu : 60.000\nKỳ còn thiếu (100) · " + "01/01/2026–15/01/2026, ".repeat(100) + "\nHạn đầu tiên · 15/01/2026";
+  const input = { notification_type: "INTEREST_DUE", idempotency_key: "INTEREST_DUE:loan:owner:1", body };
+  const compact = reminderPresentation(input);
+  assert.equal(compact.tag, "INTEREST_DUE:loan:owner");
+  assert.deepEqual(reminderPresentation({ ...input, idempotency_key: "INTEREST_DUE:loan:owner:25" }), compact);
+  assert.match(compact.body, /60\.000\nKỳ còn thiếu \(100\) · Xem chi tiết trong ứng dụng\nHạn đầu tiên · 15\/01\/2026/);
+  assert.equal(reminderPresentation({ ...input, notification_type: "LOAN_OVERDUE" }).body, body);
+  assert.equal(reminderPresentation({ ...input, body: "Kỳ còn thiếu (1) · 01/01/2026–15/01/2026" }).body, "Kỳ còn thiếu (1) · 01/01/2026–15/01/2026");
+});
+
+test("overdraft notices keep one tag per statement and open the notification center", () => {
+  const delivery = { notification_type: "OVERDRAFT_INTEREST", loan_id: null, body: "Lãi thấu chi" };
+  assert.equal(deliveryPath(delivery), "/notifications");
+  const present = revision => reminderPresentation({ ...delivery, idempotency_key: `OVERDRAFT_INTEREST:facility:statement:user:${revision}` });
+  assert.deepEqual(present(1), present(2));
+  assert.equal(present(2).tag, "OVERDRAFT_INTEREST:facility:statement:user");
+  assert.equal(present(2).body, delivery.body);
 });

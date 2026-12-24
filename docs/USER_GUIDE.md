@@ -132,6 +132,31 @@ ngày kết thúc kỳ làm mốc, không dùng ngày bắt đầu kỳ. Hệ th
 yêu cầu nhập giả từng kỳ và không làm phồng dòng tiền của kỳ đang xem. Nếu cần báo cáo dòng tiền
 lịch sử chính xác từng ngày thì vẫn phải nhập các giao dịch chi tiết.
 
+#### Khi còn thiếu lãi nhiều kỳ
+
+Trong **Thông báo**, mỗi khoản vay có một thẻ nhắc lãi đang mở cho mỗi người nhận.
+Thẻ liệt kê các kỳ còn thiếu, hạn đầu tiên và tổng lãi còn phải thu hoặc trả.
+Sau khi ghi giao dịch, hãy đợi lượt cập nhật lịch tiếp theo. Lịch sử vẫn giữ các thẻ cũ.
+Nhắc trả gốc có thể xuất hiện riêng.
+
+#### Chờ trả gốc khi hai bên đã đồng ý dừng lãi (C146)
+
+1. Mở khoản vay → **Thông tin & thiết lập** → **Dừng lãi để chờ trả gốc**.
+2. Chọn **Tính lãi đến hết ngày**. Nếu đã thanh toán đủ một kỳ và chỉ dừng sau kỳ đó,
+   chọn ngày cuối kỳ, kể cả khi ngày chuyển tiền khác ngày chốt. Lãi ngừng từ ngày kế tiếp.
+3. Có thể để trống ngày đáo hạn khi chưa hẹn trả. Chọn nhắc hằng tháng (mặc định ngày 21),
+   nhắc một lần hoặc tắt. Ngày 29–31 tự lùi về ngày cuối tháng khi cần. Lịch nhắc không
+   làm khoản vay quá hạn và không gia hạn thỏa thuận đáo hạn có sẵn.
+4. Chọn **Xem chênh lệch**. Đối chiếu dư gốc, lãi trước và sau, ngày hiệu lực, lần nhắc
+   tiếp theo. Kiểm tra cả phần lãi chưa trả. Chỉ đánh dấu đồng ý và **Xác nhận điều chỉnh**
+   khi số liệu khớp. Nếu đã ghi nhiều tiền lãi hơn số tính lại, dừng để kiểm tra giao dịch.
+5. Khi nhận một phần gốc, chọn **Tổng quan → Giao dịch → Tiền gốc**. Khi nhận đủ nghĩa vụ
+   còn lại, dùng **Tất toán**. Trong thời gian chờ, dư gốc vẫn có trong báo cáo.
+6. Mở lại **Chờ trả gốc** để đổi lịch, bật lãi từ đầu ngày chọn hoặc hoàn tác lần điều chỉnh
+   gần nhất. Kiểm tra lại chênh lệch trước mỗi lần xác nhận và xem kết quả ở **Lịch sử**.
+   Hoàn tác điều chỉnh giữ nguyên các giao dịch tiền đã ghi. Nếu có thay đổi khác xung đột
+   với mốc đã chọn, cần đối chiếu lịch sử trước khi thử lại.
+
 ### Bước 4 — Chi phí chung
 
 Mở **Chi phí** để nhập các khoản không gắn riêng với một khoản vay, ví dụ chi phí đi lại hoặc vận
@@ -140,6 +165,32 @@ hành. Chi phí nhập sai cũng được sửa bằng thao tác đảo.
 Mở **Phân bổ danh mục chi phí** khi cần xem cơ cấu chi phí. Khi che tiền, ứng dụng cũng che tỷ trọng
 và thanh phân bổ. Tỷ trọng hiển thị được làm tròn tới 0,01 điểm phần trăm; khoản rất nhỏ có thể hiện
 0% và tổng tỷ trọng làm tròn không nhất thiết bằng 100%. Số tiền gốc không bị thay đổi.
+
+### Theo dõi thấu chi (C149)
+
+Vào **Thêm → Thấu chi** trên điện thoại hoặc **Thấu chi** ở thanh bên máy tính.
+Bật **Hiển thị số tiền** để xem. VIEWER chỉ đọc sổ. OWNER và EDITOR có thể ghi và
+xem trước chuyển đổi.
+
+1. Nếu đã có khoản đi vay ghi tạm, chọn khoản đó ở **Xem trước chuyển đổi** trước khi
+   nhập tiền. Kiểm tra đúng đối tác và tài khoản. Giữ lịch sử giải ngân và các cặp đã đảo.
+   Đánh dấu từng dòng còn lại theo chứng từ. Đây là bản nháp trên màn hình, mất khi rời trang
+   hoặc ẩn tiền. Không ghi lại gốc, tất toán giả hoặc tự đảo giao dịch từ bản xem trước.
+2. Chọn **Mở hạn mức** theo từng sản phẩm. Chọn ngân hàng trong Đối tác, nhập hạn mức,
+   ngày mở, lãi suất năm, cơ sở ngày và số ngày miễn lãi theo hợp đồng. Hạn mức chưa dùng
+   có dư nợ bằng 0. Ưu đãi chỉ tính một lần từ ngày rút đầu tiên.
+3. Với khoản mới, ghi **Rút tiền** và **Trả gốc** theo ngày thực tế. Sổ sẽ chặn lần rút
+   trùng đối tác, ngày giải ngân và số tiền gốc của khoản đi vay chưa tất toán. Các trường hợp
+   khác vẫn cần đối chiếu thủ công, nhất là khi khác ngày hoặc đã tách nhiều lần rút.
+4. **Cài ngày báo nợ** hằng tháng, sau đó **Mở kỳ sao kê** từ ngày đầu đến hết ngày cuối.
+   Chọn tháng báo nợ riêng. Ngày thông báo không phải hạn trả. Nếu chưa có chứng từ, để trống
+   tổng lãi, ngày báo thực tế, hạn trả và ngày nhắc. Khi cập nhật lịch, giữ lại các ô còn đúng.
+5. Mỗi bút toán **Chốt lãi cuối tháng** hoặc **Chốt lãi còn lại** tăng lãi phải trả.
+   Ghi **Thanh toán lãi** hoặc **Trích nợ lãi tự động** một lần cho mỗi khoản thực trả.
+   Dùng mã tham chiếu riêng cho từng dòng. Mở **Đối chiếu sao kê** để xem số chênh từng kỳ.
+6. Kiểm tra trước khi xác nhận ghi sổ. Nếu sổ đã thay đổi, tải lại và đối chiếu lại.
+   Khi mất kết nối, kiểm tra lịch sử hoặc thử lại cùng yêu cầu. Nếu ghi sai, chọn **Đảo giao dịch**,
+   chọn dòng gốc và nhập lý do. Đảo các dòng phụ thuộc trước khi đảo dòng gốc.
 
 ## 4. Đọc Dashboard
 

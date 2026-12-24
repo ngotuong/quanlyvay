@@ -13,6 +13,7 @@ import {
   legacyOnboardingSchema,
   paymentSchema,
   principalRestructureSchema,
+  principalWaitSchema,
   reversalSchema,
   settlementReversalSchema,
   settlementSchema,
@@ -354,4 +355,30 @@ export async function reverseSettlementAction(
   revalidatePath("/loans");
   revalidatePath("/dashboard");
   return { ok: true, message: "Đã hoàn tác toàn bộ tất toán và tính lại khoản vay." };
+}
+
+export async function changePrincipalWaitAction(
+  _state: BusinessActionState, form: FormData,
+): Promise<BusinessActionState> {
+  await requireWriterProfile();
+  const parsed = principalWaitSchema.safeParse(values(form));
+  if (!parsed.success) return databaseFailure("Kiểm tra lại ngày, lịch nhắc và xác nhận.");
+  const input = parsed.data;
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("change_principal_wait", {
+    p_loan_id: input.loanId, p_key: input.idempotencyKey, p_operation: input.operation,
+    p_date: input.effective ?? null, p_mode: input.mode,
+    p_day: input.monthDay ? Number(input.monthDay) : null, p_once: input.onceOn ?? null,
+    p_expected: input.expected ?? null,
+  });
+  if (error || !data) {
+    if (error?.code === "40001") return databaseFailure("Khoản vay đã thay đổi. Hãy xem lại chênh lệch.");
+    if (error?.code === "22007") return databaseFailure("Chọn ngày trong thời gian vay đến hôm nay và ngày nhắc từ hôm nay trở đi.");
+    if (error?.message === "Wait creates prepaid credit") return databaseFailure("Lãi đã đóng vượt mức sau điều chỉnh. Hãy đối chiếu giao dịch trước khi dừng.");
+    if (error?.code === "23514") return databaseFailure("Ngày chọn xung đột với lịch sử hoặc trạng thái khoản vay. Kiểm tra ngày dừng, ngày bật lại và các thay đổi sau đó.");
+    return databaseFailure("Chưa thể xác nhận thay đổi. Hãy tải lại khoản vay và kiểm tra lịch sử.");
+  }
+  if (!input.expected) return { ok: false, message: "", waitPreview: data };
+  revalidatePath("/", "layout");
+  return { ok: true, message: "Đã cập nhật tính lãi và lịch nhắc gốc." };
 }

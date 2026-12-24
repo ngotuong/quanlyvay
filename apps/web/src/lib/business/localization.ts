@@ -121,6 +121,8 @@ const auditValueLabels: Record<string, string> = {
   SCHEDULED: "Định kỳ",
   INTEREST_DUE: "Đến hạn lãi",
   LOAN_OVERDUE: "Khoản vay quá hạn",
+  PRINCIPAL_REMINDER: "Nhắc gốc",
+  OVERDRAFT_INTEREST: "Lãi thấu chi",
   PENDING: "Đang chờ",
   PROCESSING: "Đang xử lý",
   SENT: "Đã gửi",

@@ -36,3 +36,17 @@ test("completion retries are bounded; stale subscriptions are removed and failur
 test("claim errors propagate instead of a false success", async () => {
   await assert.rejects(drainPushQueue({ claim: async () => { throw new Error("DB unavailable"); }, send() {}, complete() {}, remove() {} }), /DB unavailable/);
 });
+
+test("C145 an obsolete claim never counts as sent or completes another lease", async () => {
+  const completed = [];
+  const result = await drainPushQueue({
+    claim: async () => [{ id: 1 }, { id: 2 }],
+    send: async row => row.id === 1 ? "obsolete" : undefined,
+    complete: async row => { completed.push(row.id); return true; },
+    remove: async () => {},
+  });
+  assert.deepEqual(completed, [2]);
+  assert.equal(result.skipped, 1);
+  assert.equal(result.sent, 1);
+  assert.equal(result.failed, 0);
+});

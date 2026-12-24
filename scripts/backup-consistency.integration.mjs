@@ -1,5 +1,6 @@
 // Opt-in C126 rehearsal: schema-only input from the guarded local test project;
 // all data are generated here in newly created databases. Never uses linked/remote config.
+import { seedOverdrafts, verifyOverdrafts } from "./lib/overdraft-rehearsal.mjs";
 import { seedInvestments, mutateInvestment, verifyInvestments } from "./lib/investment-rehearsal.mjs";
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
@@ -68,6 +69,7 @@ try {
     insert into public.c126_padding select i,repeat(md5(i::text),128) from generate_series(1,2000) i;
   `);
   const investments = seedInvestments(input => sql(source, input), user);
+  const overdrafts = seedOverdrafts(input => sql(source, input), user, party, loan);
   const before = JSON.parse(sql(source, calculation));
   assert.equal(before.principalOutstandingVnd, "10000000");
   let mutated = false;
@@ -119,7 +121,8 @@ try {
       if bad then raise exception 'Synthetic restore orphan'; end if;
     end loop; end $$;`);
   const investmentChecks = verifyInvestments(input => sql(restored, input), user, investments);
-  const evidence = { checkpoint: "C132", investmentChecks, syntheticOnly: true, snapshotMutationObserved: mutated,
+  const overdraftChecks = verifyOverdrafts(input => sql(restored, input), user, loan, overdrafts, result.manifest.rowCounts);
+  const evidence = { checkpoint: "C150", investmentChecks, overdraftChecks, syntheticOnly: true, snapshotMutationObserved: mutated,
     migrationVersion: result.manifest.migrationVersion, files: result.manifest.files.length,
     schemaAndDataSingleSnapshot: true, authGenerationAndPassword: "PASS", rlsAndAcl: "PASS", foreignKeys: "PASS",
     financialRpcRoundTrip: "PASS", principalVnd: after.principalOutstandingVnd,

@@ -65,7 +65,7 @@ select lives_ok(
 reset role;
 set local role service_role;
 select is(public.generate_due_notifications('2026-09-19'), 1, 'paid 400 loan stops refreshing while unpaid 700 loan continues');
-select is((select revision from public.notifications n join public.loans l on l.id=n.loan_id where l.name='C43 khoản 400' and n.superseded_at is null), 3, 'paid 400 card retains its previous revision');
+select is((select revision from public.notifications n join public.loans l on l.id=n.loan_id where l.name='C43 khoản 400' and n.superseded_at is not null), 3, 'paid 400 card is archived with its previous revision');
 select is((select n.body like E'%\nQuá hạn : 3 ngày' from public.notifications n join public.loans l on l.id=n.loan_id where l.name='C43 khoản 700' and n.superseded_at is null), true, 'unpaid 700 card continues from operational due date');
 
 select * from finish();

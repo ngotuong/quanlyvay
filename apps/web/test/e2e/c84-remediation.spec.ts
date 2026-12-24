@@ -38,7 +38,7 @@ test.beforeAll(async () => {
     expect(expense.error).toBeNull();
   }
   const loan = await admin.from("loans").select("id").eq("name", "Khoản thông báo E2E").single(); expect(loan.error).toBeNull();
-  expect((await admin.from("notifications").insert(Array.from({ length: 26 }, (_, i) => ({ user_id: signed.data.user!.id, loan_id: loan.data!.id, type: "INTEREST_DUE", notification_date: "2026-10-01", title: `C84 nhắc mẫu ${i}`, body: "Đối tác giả • 1.000.000\nSố lãi phải thu : 30.000", idempotency_key: `c84-notification-${i}` })))).error).toBeNull();
+  expect((await admin.from("notifications").insert(Array.from({ length: 26 }, (_, i) => ({ user_id: signed.data.user!.id, loan_id: loan.data!.id, type: "LOAN_OVERDUE", notification_date: "2026-10-01", title: `C84 nhắc mẫu ${i}`, body: "Đối tác giả • 1.000.000\nDư gốc quá hạn : 30.000", idempotency_key: `c84-notification-${i}` })))).error).toBeNull();
   if (capture) { mkdirSync(out, { recursive: true }); mkdirSync(cache, { recursive: true }); }
 });
 test.afterAll(() => { if (capture) writeFileSync(resolve(out, "browser-evidence.json"), JSON.stringify({ method: "Chrome local production build; guarded synthetic API55321/DB55322", ...evidence }, null, 2)); });

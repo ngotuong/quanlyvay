@@ -1,7 +1,7 @@
 "use client";
 
 import { usePathname } from "next/navigation";
-import { ChartNoAxesCombined, ArrowLeftRight, BellDot, ChartSpline, ContactRound, KeyRound, Palette, PlusCircle, ScrollText, SlidersHorizontal, WalletCards } from "lucide-react";
+import { Landmark, ChartNoAxesCombined, ArrowLeftRight, BellDot, ChartSpline, ContactRound, KeyRound, Palette, PlusCircle, ScrollText, SlidersHorizontal, WalletCards } from "lucide-react";
 
 const moduleRoutes = [
   { match: (path: string) => path.startsWith("/ui-playground"), label: "UI Playground", icon: Palette },
@@ -12,6 +12,7 @@ const moduleRoutes = [
   { match: (path: string) => path.startsWith("/counterparties"), label: "Đối tác", icon: ContactRound },
   { match: (path: string) => path.startsWith("/notifications"), label: "Thông báo", icon: BellDot },
   { match: (path: string) => path.startsWith("/investments"), label: "Đầu tư", icon: ChartNoAxesCombined },
+  { match: (path: string) => path.startsWith("/overdrafts"), label: "Thấu chi", icon: Landmark },
   { match: (path: string) => path.startsWith("/expenses"), label: "Chi phí", icon: WalletCards },
   { match: (path: string) => path.startsWith("/audit"), label: "Nhật ký hệ thống", icon: ScrollText },
   { match: (path: string) => path.startsWith("/change-password"), label: "Đổi mật khẩu", icon: KeyRound },

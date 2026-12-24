@@ -69,6 +69,7 @@ export default async function LoansPage({ searchParams }: { searchParams: Promis
         <section className="loan-list" aria-label="Danh sách khoản vay">
           {loans.map((loan) => {
             const status = loan.calculation?.status ?? loan.status;
+            const wait = loan.calculation?.principalWait;
             const directionText = loan.direction === "LENDING" ? "Cho vay" : "Đi vay";
             const principalVnd = loan.calculation?.principalOutstandingVnd ?? loan.original_principal_vnd;
             const interestVnd = loan.calculation?.interestBalanceVnd ?? "0";
@@ -85,14 +86,14 @@ export default async function LoansPage({ searchParams }: { searchParams: Promis
                 <div className="loan-card-main">
                   <div className="loan-card-heading">
                     <div className="loan-card-title">
-                      <div className="loan-card-title-line"><h2 data-disclosure-name><PrivacyRegion>{displayName}</PrivacyRegion></h2><div className="loan-card-tags"><Badge className="direction-badge" tone={loan.direction === "LENDING" ? "lending" : "borrowing"} data-direction={loan.direction}>{directionText}</Badge><Badge className="status-badge" tone={status === "ACTIVE" ? "success" : status === "SETTLED" ? "neutral" : status === "OVERDUE" ? "warning" : "danger"} data-status={status}>{statusLabels[status]}</Badge></div></div>
+                      <div className="loan-card-title-line"><h2 data-disclosure-name><PrivacyRegion>{displayName}</PrivacyRegion></h2><div className="loan-card-tags"><Badge className="direction-badge" tone={loan.direction === "LENDING" ? "lending" : "borrowing"} data-direction={loan.direction}>{directionText}</Badge><Badge className="status-badge" tone={status === "ACTIVE" ? "success" : status === "SETTLED" ? "neutral" : status === "OVERDUE" ? "warning" : "danger"} data-status={status}>{wait?.waiting ? (status === "OVERDUE" ? "Chờ trả gốc · Quá hạn" : "Chờ trả gốc") : statusLabels[status]}</Badge></div></div>
                       <p>Gốc ban đầu <span className="privacy-amount"><PrivacyAmount value={formatVnd(loan.original_principal_vnd)} /></span></p>
                     </div>
                   </div>
                   <dl className="loan-card-details">
                     <div><dt>Giải ngân</dt><dd>{formatDate(loan.disbursement_date)}</dd></div>
-                    <div><dt>Lãi suất</dt><dd>{periodRate}/{loan.interest_cycle_days} ngày</dd></div>
-                    <div><dt>{status === "SETTLED" ? "Ngày tất toán" : "Ngày đóng lãi"}</dt><dd>{formatDate(status === "SETTLED" ? loan.settled_on : nextDate)}</dd></div>
+                    <div><dt>Lãi suất</dt><dd>{wait?.waiting ? "Đã dừng" : `${periodRate}/${loan.interest_cycle_days} ngày`}</dd></div>
+                    <div><dt>{wait?.waiting ? "Nhắc gốc" : status === "SETTLED" ? "Ngày tất toán" : "Ngày đóng lãi"}</dt><dd>{formatDate(wait?.waiting ? wait.nextReminder : status === "SETTLED" ? loan.settled_on : nextDate)}</dd></div>
                   </dl>
                 </div>
                 <dl className="loan-card-values">

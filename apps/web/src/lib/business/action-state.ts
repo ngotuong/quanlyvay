@@ -1,4 +1,5 @@
 export type BusinessActionState = {
+  waitPreview?: import("./types").WaitPreview;
   ok: boolean;
   message: string;
   fieldErrors?: Record<string, string[]>;

@@ -12,23 +12,74 @@ Audit của Web Push chỉ lưu fingerprint/ngữ cảnh đã sanitize; không l
 
 ## Quy tắc nhắc lịch
 
-- `INTEREST_DUE`: tạo lần đầu theo ngày nhắc của kỳ 15/30 ngày hoặc kỳ bị rút ngắn. Từ ngày kết
-  thúc kỳ, nếu số lãi đến hạn vẫn chưa được thu/đóng đủ, hệ thống tạo lại một nhắc mỗi ngày. Dòng
-  `Quá hạn` bắt đầu từ ngày sau ngày kết thúc kỳ; thanh toán sau hạn được khấu trừ vào nghĩa vụ đến
-  hạn cũ trước khi quyết định có tiếp tục nhắc.
-- Tiêu đề nhắc lãi theo hướng khoản: cho vay dùng `Đến ngày thu lãi`, đi vay dùng `Đến ngày đóng
-  lãi`. Nội dung dùng đối tác, gốc ban đầu, ngày giải ngân và số lãi authoritative còn phải thu/trả;
-  không dùng tên khoản vay tự sinh. Nội dung được tách thành ba dòng: đối tác và gốc ban đầu; ngày
-  giải ngân; số lãi phải thu/trả.
+- `INTEREST_DUE` bắt đầu từ ngày nhắc vận hành của kỳ 15/30 ngày hoặc kỳ rút ngắn.
+  Quá hạn tính từ ngày tiếp theo. Thu/đóng sớm dùng dự tính đến cuối kỳ theo C43.
+  Tiêu đề cho vay là **Đến ngày thu lãi**, đi vay là **Đến ngày đóng lãi**.
+  Nội dung gồm đối tác, gốc ban đầu, ngày giải ngân và số lãi phải thu hoặc trả.
 - `LOAN_OVERDUE`: tạo mỗi ngày khi khoản vay có trạng thái tính toán `OVERDUE`. Nội dung có thêm dòng
   thứ tư ghi chính xác số ngày quá hạn so với ngày đáo hạn.
 - Khoản `BAD_DEBT` đang dừng lãi và khoản `SETTLED` không tạo hoặc lặp nhắc đóng lãi.
-- Khóa `type:loan:date:user` bảo đảm chạy lại cùng ngày không tạo bản ghi trùng.
+- Trước C145, khóa luồng lãi chứa ngày chốt kỳ. Hai kỳ chưa thanh toán có thể tạo hai thẻ đang mở.
 - Mỗi tài khoản chọn một giờ nguyên từ `00:00` đến `23:00` theo `Asia/Ho_Chi_Minh`; mặc định là
   `07:00`. RPC `update_notification_delivery_hour` chỉ sửa preference của chính tài khoản đang hoạt
   động. Worker chỉ claim delivery của người dùng có giờ khớp lượt chạy hiện tại.
 
 `public.generate_due_notifications(date)` và hàng đợi giao nhận chỉ cấp quyền cho `service_role`. Người dùng chỉ đọc notification của chính mình và quản lý subscription của chính mình qua RPC đã kiểm tra Auth.
+
+<a id="c145"></a>
+## C145 — Gộp nhắc lãi
+
+- Mỗi tài khoản có tối đa một thẻ lãi đang mở cho mỗi khoản vay. Nhắc gốc độc lập.
+  Thẻ ghi các khoảng ngày còn thiếu, hạn đầu tiên, ngày bắt đầu quá hạn và số ngày quá hạn.
+  Đánh dấu đã đọc chỉ tác động đến người đọc. Lần chạy trùng ngày, trùng nội dung giữ trạng thái
+  này. Ngày mới hoặc thay đổi nghĩa vụ tạo phiên bản chưa đọc mới.
+- PostgreSQL dùng `private.calculate_loan_json` và các kỳ thực của sổ. Từ số dư cuối, loại phần
+  phát sinh chưa tới ngày nhắc nhưng giữ các khoản đã trả. Khi nhắc sớm chỉ thay phần phát sinh
+  của kỳ hiện tại bằng dự tính cuối kỳ. Phân bổ tiền lãi trả vào kỳ cũ trước để xác định các kỳ
+  còn thiếu. Ví dụ hai kỳ mỗi kỳ 150.000 đ còn 120.000 đ của kỳ sau khi đã trả 180.000 đ.
+- Migration `20261223090000` giữ thẻ mới nhất và trạng thái chưa đọc nếu còn bất kỳ thẻ chưa đọc.
+  Thẻ bị thay thế hoặc đã hết nghĩa vụ có `superseded_at`. Lịch sử và các lượt đã gửi được giữ lại.
+  Việc cập nhật diễn ra khi chạy scheduler. Không sửa giao dịch hoặc tính tiền tại trình duyệt.
+- Tạo nhắc và đóng thẻ chạy chung một giao dịch. Chỉ mục duy nhất bảo vệ cặp khoản vay và người nhận.
+  Lượt gửi dùng khóa theo phiên bản. `tag` hiển thị cho lãi giữ nguyên theo khoản và người nhận.
+  Push rút gọn danh sách kỳ dài, ứng dụng vẫn hiện đầy đủ. Trước khi gửi, worker gọi
+  `current_push_unread_count` bằng service role. Kết quả rỗng bỏ qua lượt hết hiệu lực,
+  lỗi đọc thì không gửi và đi theo cơ chế thử lại. Không thể thu hồi Push đã chuyển cho nhà cung cấp.
+- Khi phát hành ở C150, áp migration trước worker mới. Giữ RPC dọn cũ để tương thích trong
+  lúc chuyển phiên bản. Nếu hạ phiên bản worker, giữ schema và lịch sử. Muốn khôi phục khóa cũ
+  cần migration riêng, không tự mở lại thẻ hay gửi lại lượt cũ.
+
+<a id="c146"></a>
+## C146 — Nhắc trả gốc khi dừng lãi
+
+- Sau C145, áp dụng lần lượt `20261223103647_c146_principal_wait.sql` và
+  `20261223103706_c146_principal_reminders.sql`. Cần commit transaction thứ nhất trước
+  khi dùng giá trị enum mới trong transaction thứ hai.
+- `PRINCIPAL_REMINDER` dùng mã sự kiện, ngày và người nhận để chống gửi lặp. Scheduler
+  chỉ tạo thẻ vào ngày đã chọn nếu còn dư gốc. Không phát bù các tháng trước khi cấu hình.
+  Nhắc một lần không lặp lại hằng ngày. Lịch tháng dùng ngày cuối tháng khi thiếu ngày.
+- Thẻ nhắc riêng không thay đổi kỳ hạn. Thẻ quá hạn theo hợp đồng vẫn độc lập.
+  Lãi đã trả đủ thì đóng thẻ lãi. Nếu còn lãi cũ, scheduler C145 tiếp tục đối chiếu.
+  Thu một phần gốc cập nhật số tiền trên thẻ. Đổi lịch, tắt nhắc, bật lại lãi hoặc hết dư
+  gốc thì đóng thẻ cũ và vô hiệu hóa lượt gửi đang chờ. Không thu hồi được Push đã gửi.
+- Kiểm chứng bằng `229_c146_principal_wait.test.sql` với đăng ký Push giả, không gọi nhà
+  cung cấp. Kết quả này không thay thế nghiệm thu badge trên thiết bị thật của C135.
+
+<a id="c148"></a>
+## C148 — Nhắc lãi thấu chi
+
+- Áp dụng `20261223121845_c148_overdraft_notice_type.sql` trước
+  `20261223121900_c148_overdraft_statements.sql`. Lịch thông báo nợ dự kiến của ngân hàng
+  tách riêng ngày nhắc trong ứng dụng. Chỉ tạo nhắc khi có số đã chốt còn thiếu, có hạn
+  thanh toán và đã tới ngày nhắc do người dùng chọn.
+- `OVERDRAFT_INTEREST` có một thẻ cho mỗi hạn mức, kỳ và người nhận. Thẻ hiện sản phẩm,
+  khoảng tính lãi, số còn thiếu và hạn. Lịch chạy lại giữ trạng thái đã đọc nếu nội dung
+  không đổi. Khi chuyển từ nhắc sớm sang đến hạn, quá hạn hoặc đổi số tiền, thẻ được
+  cập nhật và có thể nhận Push mới. Không tạo bản sao mỗi giờ hay mỗi ngày quá hạn.
+- Khi trả đủ hoặc tắt lịch, thẻ đóng và lượt gửi cũ mất hiệu lực. Khi đảo thanh toán,
+  scheduler có thể mở lại thẻ bằng phiên bản mới. Không thu hồi được Push đã gửi.
+- Push mở Trung tâm thông báo. Nhấn thẻ đánh dấu đã đọc cho đúng người dùng.
+  C148 không mở biểu mẫu trả lãi của khoản vay thường. Xem [quy tắc đối chiếu](FINANCIAL_ENGINE.md#7-chốt-lãi-và-thanh-toán-thấu-chi-c148).
 
 ## Web Push và retry
 
@@ -38,7 +89,9 @@ cho Vercel Cron, còn `POST` giữ cho kiểm thử thủ công. Endpoint tạo 
 Ngân sách nhận batch là 40 giây (gồm tạo lịch), dưới maxDuration 60 giây. Nếu vẫn còn queue, endpoint trả `500` với
 `queueRemaining=true` để hệ thống giám sát chạy lại thay vì báo thành công thiếu.
 
-Mỗi cặp notification/subscription có duy nhất một delivery. Worker dùng lease 5 phút và tối đa 5 lần thử. Delivery `SENT` không được claim lại; payload dùng cùng idempotency key làm `tag` để service worker không hiển thị nhiều notification khi có retry sau sự cố mạng.
+Mỗi phiên bản thẻ có tối đa một lượt gửi cho từng subscription. Worker giữ quyền gửi trong
+5 phút và thử tối đa 5 lần. Lượt `SENT` không được nhận lại. Khi thử lại cùng phiên bản,
+payload dùng lại `tag` để thiết bị có thể thay thế thông báo trùng.
 
 Nhiều khoản cùng đến lịch trong một ngày vẫn có notification, delivery và `tag` riêng; worker gửi
 đủ từng item. Hệ điều hành có thể tự nhóm nhiều notification trên màn hình khóa nhưng không làm mất
@@ -193,8 +246,8 @@ trường hợp cron dự phòng Vercel trùng với Supabase Cron lúc 07:00.
 
 - Ngày thu/đóng lãi vận hành là ngày chốt kỳ trừ số ngày nhắc sớm, không trước ngày đầu kỳ. Từ
   ngày này, nghĩa vụ chưa thanh toán được nhắc lại mỗi ngày; dòng `Quá hạn : N ngày` đếm từ ngày
-  thu/đóng vận hành. Ngày chốt kỳ vẫn quyết định số lãi authoritative và khóa luồng notification,
-  nên trạng thái nhắc quá hạn không tự đổi trạng thái tài chính của khoản vay.
+  thu/đóng vận hành. Ngày chốt kỳ quyết định số lãi dự tính. Trạng thái nhắc quá hạn
+  không tự đổi trạng thái tài chính của khoản vay.
 - pgTAP kiểm tra đúng ngày đến hạn, nhắc lãi/quá hạn hằng ngày, dừng sau khi thanh toán hoặc dừng lãi,
   mọi active user, preference giờ, idempotency,
   subscription upsert, không phát lịch sử cho subscription mới, đánh dấu đã đọc và delivery không
