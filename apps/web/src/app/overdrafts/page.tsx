@@ -8,6 +8,7 @@ import { formatDate, formatVnd } from "@/lib/business/format";
 import { createClient } from "@/lib/supabase/server";
 import { EntryForm } from "./entry-form";
 import { annual, describe, period, products, type Account, type Book, type Entry, type Statement } from "./model";
+import { TransferForm } from "./transfer-form";
 import { Preview } from "./preview";
 import "./overdrafts.css";
 
@@ -42,16 +43,16 @@ function journal(entries: Entry[]) {
   }));
 }
 
-function Workspace({ book, writer }: { book: Book; writer: boolean }) {
+function Workspace({ book, writer, owner }: { owner: boolean; book: Book; writer: boolean }) {
   const account = book.facilities.find(a => a.id === book.selected);
   const bank = (a: Account) => book.banks.find(b => b.id === a.counterpartyId)?.name;
   const title = account ? products[account.product] + " · " + bank(account) : "";
   const { billing } = book;
-  const preview = writer && <Preview book={book} account={account} title={title} />;
+  const preview = writer && <Preview owner={owner} book={book} account={account} title={title} />;
   if (book.comparison) return preview;
   const rows = [...journal(book.history), ...journal(billing?.entries ?? [])]
     .sort((a,b) => b.entry.createdAt.localeCompare(a.entry.createdAt));
-  const targets = rows.filter(({entry:e,reversed}) => !reversed && !e.reversalOf && e.kind !== "OPEN" &&
+  const targets = rows.filter(({entry:e,reversed}) => !reversed && !e.reversalOf && e.id !== book.transfer?.id && e.kind !== "OPEN" &&
     (!account?.closed || "statementId" in e || e.kind === "CLOSE")).map(row => row.entry);
   return <>
     <Card>
@@ -81,6 +82,21 @@ function Workspace({ book, writer }: { book: Book; writer: boolean }) {
         <p>{billing.noticeDay ? "Báo nợ ngày " + billing.noticeDay + " hằng tháng. Hạn trả theo từng kỳ." :
           "Chưa có lịch báo nợ. Cài ngày báo nợ trước khi mở kỳ sao kê."}</p>
       </Card>
+      {owner && book.transfer?.source && <>
+        <Card>
+          <h2>Đã chuyển từ {book.transfer.source.name}</h2>
+          <p>Ngày ghi cũ {formatDate(book.transfer.source.originalDay)} · Ngày rút {formatDate(book.transfer.day)}.
+            Dư gốc chỉ tính trong sổ thấu chi.</p>
+          <details><summary>Lịch sử sổ cũ</summary>
+            {book.transfer.source.history.map(row => <p key={row.id}>
+              {formatDate(row.day)} · {row.kind === "DISBURSEMENT" ? "Giải ngân" :
+                row.reversalOf ? "Giao dịch đảo" : "Đã đảo"} · {formatVnd(row.amountVnd)}
+            </p>)}
+          </details>
+        </Card>
+        <TransferForm key={book.transfer.id + book.version} account={account} latest={book.through}
+          loan={book.transfer.source.loan} undo={book.transfer} />
+      </>}
       {writer && <Card>
         <h2>Ghi giao dịch · {products[account.product]}</h2>
         <EntryForm key={account.id} banks={[]} today={book.through} version={book.version}
@@ -107,7 +123,8 @@ function Workspace({ book, writer }: { book: Book; writer: boolean }) {
 
 const query = z.object({ account: z.uuid().optional(), loan: z.uuid().optional() });
 export default async function OverdraftPage({ searchParams }: { searchParams: Promise<Record<string,string | string[] | undefined>> }) {
-  const writer = (await requireAuthenticatedProfile()).role !== "VIEWER";
+  const { role } = await requireAuthenticatedProfile();
+  const writer = role !== "VIEWER";
   const params = query.safeParse(await searchParams);
   const result = params.success && (writer || !params.data.loan) ? await (await createClient()).rpc("overdraft_workspace", {
     p_facility: params.data.account ?? null, p_loan: params.data.loan ?? null,
@@ -117,7 +134,7 @@ export default async function OverdraftPage({ searchParams }: { searchParams: Pr
       <span className="page-title-icon"><Landmark /></span><h1>Thấu chi</h1>
     </div></div>
     <PrivacyForm><div className="od-book">
-      {result?.data && !result.error ? <Workspace book={result.data} writer={writer} /> :
+      {result?.data && !result.error ? <Workspace owner={role === "OWNER"} book={result.data} writer={writer} /> :
         <p role="alert">Không thể mở sổ hoặc bản đối chiếu. <Link href="/overdrafts">Tải lại danh sách</Link></p>}
     </div></PrivacyForm>
   </>;

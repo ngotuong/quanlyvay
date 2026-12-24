@@ -29,6 +29,7 @@ export type Entry = Row & {
 };
 export type Named = { id: string; name: string };
 export type Book = {
+  transfer: { id: string; day: string; source: TransferPreview | null } | null;
   selected: string | null; facilities: Account[]; history: Entry[]; banks: Named[];
   version: string; openVersion: string; from: string; through: string; outstandingVnd: string;
   billing: { noticeDay: number | null; unpaidVnd: string; entries: Entry[]; statements: Statement[] } | null;
@@ -43,3 +44,10 @@ export function describe(e: Entry) {
     e.bankRef, e.noticeDay && "Ngày " + e.noticeDay, e.bankTotalVnd && formatVnd(e.bankTotalVnd),
     e.dueOn && "Hạn " + formatDate(e.dueOn)].filter(Boolean).join(" · ");
 }
+
+export type TransferPreview = {
+  loan: string; name: string; product: Account["product"]; version: string;
+  day: string; originalDay: string; firstCharged: string; amountVnd: string; limitVnd: string;
+  rate: string; basis: number; noticeDay: number; oldInterestVnd: string | null; asOf: string;
+  history: { id: string; day: string; kind: string; amountVnd: string; reversalOf: string | null }[];
+};

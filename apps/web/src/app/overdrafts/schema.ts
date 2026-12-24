@@ -34,3 +34,10 @@ export const command = z.strictObject({
   id: z.uuid(), facility: z.uuid().nullable(), version: z.string().regex(/^\d+(:\d+)?$/), input,
 }).refine(v => (v.input.kind === "OPEN") === (v.facility === null));
 export type Kind = z.infer<typeof input>["kind"];
+
+export const transferCommand = z.strictObject({
+  id: z.uuid(), loan: z.uuid(), facility: z.uuid(), day: date, undo: z.uuid().nullable(),
+  confirmation: z.strictObject({
+    version: z.string().regex(/^[0-9a-f]{64}$/), checked: z.literal(true),
+  }).optional(),
+});

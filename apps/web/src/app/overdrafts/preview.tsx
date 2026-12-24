@@ -3,13 +3,14 @@ import { ReviewLines } from "./review-lines";
 import { Card } from "@/components/ui";
 import { formatDate, formatVnd } from "@/lib/business/format";
 import { describe, type Account, type Book } from "./model";
+import { TransferForm } from "./transfer-form";
 
 const transactions: Record<string, string> = {
   PRINCIPAL_PAYMENT: "Trả gốc", INTEREST_PAYMENT: "Trả lãi", DISBURSEMENT: "Giải ngân",
   EXPENSE: "Chi phí", REVERSAL: "Giao dịch đảo",
 };
 
-export function Preview({ book, account, title }: { book: Book; account?: Account; title: string }) {
+export function Preview({ book, account, title, owner }: { owner: boolean; book: Book; account?: Account; title: string }) {
   const loan = book.comparison;
   const back = account ? "/overdrafts?account=" + account.id : "/overdrafts";
   if (!loan) return <Card>
@@ -30,7 +31,14 @@ export function Preview({ book, account, title }: { book: Book; account?: Accoun
   const ledger = [...book.history, ...(book.billing?.entries ?? [])];
   const cancelled = new Set(ledger.map(e => e.reversalOf));
   const active = ledger.filter(e => !e.reversalOf && !cancelled.has(e.id) && e.amountVnd && e.kind !== "OPEN");
-  const draw = sameBank && active.some(e => e.kind === "DRAW" && e.day === original?.day && e.amountVnd === original?.amountVnd);
+  const draw = sameBank && original && account && active.some(e => {
+    if (e.kind !== "DRAW" || e.amountVnd !== original.amountVnd) return false;
+    const days = (Date.parse(original.day) - Date.parse(e.day)) / 86400000;
+    return days >= 0 && days <= account.graceDays;
+  });
+  const eligible = owner && sameBank && account && original && !account.closed &&
+    !check.length && !!book.billing?.noticeDay &&
+    !ledger.some(e => !e.reversalOf && !cancelled.has(e.id) && e.kind !== "OPEN" && e.kind !== "CONFIG");
   function show(e: typeof keep[number]) {
     return <div className="od-line" key={e.id}>
       <strong>{transactions[e.kind] ?? e.kind} · {formatDate(e.day)} · {formatVnd(e.amountVnd)}</strong>
@@ -41,13 +49,13 @@ export function Preview({ book, account, title }: { book: Book; account?: Accoun
   return <>
     <Card>
       <Link href={back}>← Quay lại sổ thấu chi</Link>
-      <h2>Xem trước chuyển đổi · Chỉ đọc</h2>
+      <h2>Xem trước chuyển đổi{!eligible && " · Chỉ đọc"}</h2>
       <dl className="od-metrics">
         <div><dt>Gốc còn lại · {loan.name}</dt><dd>{formatVnd(loan.outstandingVnd)}</dd></div>
         <div><dt>Đã dùng · {title || "Chưa mở hạn mức"}</dt><dd>{account ? formatVnd(account.outstandingVnd) : "—"}</dd></div>
       </dl>
       <p className="od-warning">{account && !sameBank ? "Khác đối tác. Kiểm tra lại tài khoản. " :
-        draw ? "Đã có lần rút cùng ngày và số tiền. " : ""}
+        draw ? "Đã có lần rút cùng số tiền trong khoảng ngày có thể trùng. " : ""}
         Không nhập lại tiền đã vay. Phải xử lý phần gốc cũ khi chuyển để tránh cộng hai lần.</p>
     </Card>
     <Card>
@@ -55,6 +63,7 @@ export function Preview({ book, account, title }: { book: Book; account?: Accoun
       <p>Giữ lịch sử giải ngân và các cặp đã đảo làm căn cứ đối chiếu.</p>
       {keep.map(show)}
       <ReviewLines key={loan.id + account?.id} entries={check} />
+      {!!check.length && <p className="od-warning">Chưa thể chuyển gốc khi còn giao dịch ngoài giải ngân chưa được xử lý. Giữ nguyên khoản đã trả đúng chứng từ.</p>}
       <h2>Bổ sung</h2>
       {!account && <p>Điều khoản hạn mức, ngày mở và ưu đãi lần đầu.</p>}
       {!draw && <p>Xác minh ngày rút đầu và số tiền sử dụng trước khi chuyển gốc.</p>}
@@ -65,5 +74,6 @@ export function Preview({ book, account, title }: { book: Book; account?: Accoun
         {active.map(e => <div className="od-line" key={e.id}>{formatDate(e.day)} · {describe(e)}</div>)}
       </>}
     </Card>
+    {eligible && <TransferForm key={loan.id + account.id + book.version} loan={loan.id} account={account} latest={original.day} />}
   </>;
 }

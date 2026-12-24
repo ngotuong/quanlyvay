@@ -33,3 +33,5 @@
 }
 .od-line label { display:grid; gap:8px; }
 .od-line .ui-select { width:100%; min-width:0; max-width:24rem; font-size:1rem; min-height:44px; }
+.od-line label.od-confirm { display:flex; align-items:center; min-height:44px; cursor:pointer; }
+.od-confirm input { width:20px; height:20px; flex:none; }
