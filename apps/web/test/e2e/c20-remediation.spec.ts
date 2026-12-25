@@ -299,7 +299,8 @@ test("DB errors differ from missing records, retry recovers and offline is expli
     expect(await page.locator("#main-content").innerText()).not.toMatch(/permission denied|PGRST|postgres/i);
     sql("grant execute on function public.get_general_expenses_page(integer,integer) to authenticated;");
     await expect.poll(async()=>Boolean((await owner.rpc("get_general_expenses_page",{p_page:1,p_size:1})).error)).toBe(false);
-    await page.getByRole("button",{name:"Thử lại",exact:true}).click();await expect(page.getByText("Tổng chi phí",{exact:true})).toBeVisible();
+    await page.getByRole("button",{name:"Thử lại",exact:true}).click();await expect(page.getByRole("heading",{name:"Tổng chi phí chung",exact:true})).toBeVisible();
+    await expect(page.locator(".expense-card").first()).toBeVisible();
   } finally {sql("grant execute on function public.get_general_expenses_page(integer,integer) to authenticated;");}
   try{
     sql("revoke execute on function public.get_google_sync_snapshot() from service_role;");

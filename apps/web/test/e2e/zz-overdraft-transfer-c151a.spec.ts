@@ -49,14 +49,24 @@ test("C151A owner review, transfer, undo and concurrent confirmations", async ({
   expect((await snapshot()).outstandingVnd).toBe("0");
   await book.getByRole("checkbox").check();
   await button("Xác nhận chuyển gốc").click();
-  await expect(book).toContainText("Đã chuyển từ Khoản mẫu C151A");
+  await expect(page).not.toHaveURL(/loan=/);
+  await expect(book.locator(".finance-balance")).toContainText("1.500.000");
+  await expect(book).not.toContainText(/Khoản mẫu C151A|Đã chuyển từ|Chuyển từ khoản đi vay|Lịch sử sổ cũ/);
+  if (process.env.C155_SCREENSHOTS) {
+    await page.evaluate(() => window.scrollTo(0,0));
+    await page.screenshot({path:"../../.cache/c155/overdraft-summary.png"});
+  }
+  await book.locator(".finance-extra > summary").click();
   await expect(book).toContainText("đến hết 07/01/2025");
   expect((await snapshot()).outstandingVnd).toBe("1500000");
   await page.setViewportSize({width:1440,height:900});
+  await book.getByRole("link",{name:"Quản lý hạn mức"}).click();
   await button("Xem trước hoàn tác").click();
   await expect(book).toContainText("Sổ cũ sẽ tính lãi lại");
   await book.getByRole("checkbox").check();
   await button("Xác nhận hoàn tác").click();
+  await expect(page).not.toHaveURL(/manage=/);
+  await book.getByRole("link",{name:"Quản lý hạn mức"}).click();
   await expect(book.getByRole("link",{name:/Khoản mẫu C151A/})).toBeVisible();
   expect((await snapshot()).outstandingVnd).toBe("0");
 

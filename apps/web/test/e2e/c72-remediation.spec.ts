@@ -83,7 +83,8 @@ test("C72 editor and expense sheet keep dirty drafts on history and dismissal", 
   await editor.locator("summary").click(); await expect(editor.getByLabel("Ghi chú")).not.toHaveValue("C72 editor draft");
   await editor.getByLabel("Ghi chú").fill("C72 again");
   page.once("dialog", d => d.accept()); await page.evaluate(() => history.back()); await expect(page).toHaveURL(/dashboard/);
-  await page.locator(".app-sidebar").getByRole("link", { name: "Chi phí", exact: true }).click();
+  await page.locator(".app-sidebar").getByRole("link", { name: "Tài chính", exact: true }).click();
+  await page.locator(".finance-tabs").getByRole("link", { name: "Chi phí", exact: true }).click();
   await page.getByRole("button", { name: "Thêm chi phí", exact: true }).click();
   const sheet = page.getByRole("dialog", { name: "Thêm chi phí" }); await sheet.getByLabel("Ghi chú").fill("C72 expense draft");
   await rejectHistory(page, "back"); await expect(sheet).toBeVisible(); await expect(sheet.getByLabel("Ghi chú")).toHaveValue("C72 expense draft");

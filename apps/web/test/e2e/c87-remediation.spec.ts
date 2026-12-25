@@ -67,7 +67,8 @@ test("C87 compact header disclosure and early expense pagination preserve state"
   }
   await ready(page,"/expenses");
   const closedForms=await page.locator(".inline-reversal button").evaluateAll(es=>es.slice(0,8).map(e=>({closedAncestor:!e.closest("details")?.open,painted:e.checkVisibility({contentVisibilityAuto:true}),width:e.getBoundingClientRect().width,height:e.getBoundingClientRect().height})));
-  await page.locator(".inline-reversal>summary").first().click();
+  await page.locator(".expense-detail:has(.inline-reversal) > summary").first().click();
+    await page.locator(".inline-reversal>summary").first().click();
   const shown=await page.locator(".inline-reversal[open] button").evaluate(e=>({painted:e.checkVisibility({contentVisibilityAuto:true}),width:e.getBoundingClientRect().width,height:e.getBoundingClientRect().height}));
   expect(closedForms.every(e=>e.closedAncestor&&!e.painted)).toBe(true);expect(shown.painted).toBe(true);
   mkdirSync(cache,{recursive:true});writeFileSync(resolve(cache,"closed-reversal-proof.json"),JSON.stringify({closedForms,shown},null,2));
@@ -97,14 +98,14 @@ test("C87 branded first-paint Auth and visible SPA feedback respect theme and ca
     pendingRoutes.add(pending);
     return pending.finally(()=>pendingRoutes.delete(pending));
   });
-  await page.getByRole("link",{name:"Khoản vay",exact:true}).filter({visible:true}).click();await expect(page.locator(".navigation-feedback-message")).toBeVisible();await expect(page.locator(".global-route-progress")).toHaveAttribute("data-visible","true");await expect(page).toHaveURL(/loans/);await expect(page.locator(".navigation-feedback-message")).toHaveCount(0);
+  await page.getByRole("link",{name:"Tài chính",exact:true}).filter({visible:true}).click();await expect(page.locator(".navigation-feedback-message")).toBeVisible();await expect(page.locator(".global-route-progress")).toHaveAttribute("data-visible","true");await expect(page).toHaveURL(/loans/);await expect(page.locator(".navigation-feedback-message")).toHaveCount(0);
   // Keep interception registered until delayed callbacks finish. Removing it first can
   // auto-continue another in-flight route before its callback calls continue().
   delayRsc=false;
   while(pendingRoutes.size)await Promise.all(pendingRoutes);
   await page.unrouteAll({behavior:"wait"});
   // A dirty cancel must not leave a false loading state.
-  await ready(page,"/counterparties?q=C87");const editor=page.locator(".edit-details").first();await editor.locator("summary").click();await editor.getByLabel("Tên đối tác").fill("C87 nháp không lưu");page.once("dialog",d=>d.dismiss());await page.getByRole("link",{name:"Khoản vay",exact:true}).filter({visible:true}).click();await expect(page).toHaveURL(/counterparties/);await expect(page.locator(".navigation-feedback-message")).toHaveCount(0);await expect(editor.getByLabel("Tên đối tác")).toHaveValue("C87 nháp không lưu");page.once("dialog",d=>d.accept());await editor.locator("summary").click();
+  await ready(page,"/counterparties?q=C87");const editor=page.locator(".edit-details").first();await editor.locator("summary").click();await editor.getByLabel("Tên đối tác").fill("C87 nháp không lưu");page.once("dialog",d=>d.dismiss());await page.getByRole("link",{name:"Tài chính",exact:true}).filter({visible:true}).click();await expect(page).toHaveURL(/counterparties/);await expect(page.locator(".navigation-feedback-message")).toHaveCount(0);await expect(editor.getByLabel("Tên đối tác")).toHaveValue("C87 nháp không lưu");page.once("dialog",d=>d.accept());await editor.locator("summary").click();
 });
 
 test("C87 evidence: approved B across modules, bigint stress and Evon",async({page})=>{
@@ -154,7 +155,8 @@ test("C87 evidence: approved B across modules, bigint stress and Evon",async({pa
     await page.locator(".cash-bar-control").first().hover();await expect(tooltip).toHaveCSS("opacity","1");
     const after=await tooltip.evaluate(e=>({opacity:getComputedStyle(e).opacity,color:getComputedStyle(e).color,background:getComputedStyle(e).backgroundColor}));
     evidence.checks[`tooltip-${theme}`]={before,after};
-    await ready(page,"/expenses");await page.locator(".inline-reversal>summary").first().click();
+    await ready(page,"/expenses");await page.locator(".expense-detail:has(.inline-reversal) > summary").first().click();
+    await page.locator(".inline-reversal>summary").first().click();
     const button=page.locator(".inline-reversal[open]").getByRole("button",{name:"Xác nhận đảo",exact:true});
     const b=await button.evaluate(e=>{const r=document.createRange();r.selectNodeContents(e);const s=getComputedStyle(e);return {height:e.getBoundingClientRect().height,width:e.getBoundingClientRect().width,textHeight:r.getBoundingClientRect().height,lineHeight:parseFloat(s.lineHeight),font:s.fontSize};});
     evidence.checks[`open-reversal-${theme}`]=b;expect(b.textHeight).toBeLessThanOrEqual(b.lineHeight+1);expect(b.height).toBeGreaterThanOrEqual(44);

@@ -20,7 +20,7 @@ export function LoanCardLink({ children, direction, href, quickActionHref }: { c
   return <>
     <div className="loan-card-shell">
       <Link className="loan-card ui-card ui-card--interactive" data-direction={direction} href={href} prefetch={false} onClick={handleClick}>{children}</Link>
-      {quickActionHref ? <Link className="loan-card-quick-action" href={quickActionHref} prefetch={false} aria-label="Ghi giao dịch cho khoản vay"><Banknote size={16} aria-hidden="true" />Ghi giao dịch</Link> : null}
+      {quickActionHref ? <Link className="loan-card-quick-action" href={quickActionHref} prefetch={false} aria-label="Ghi giao dịch cho khoản vay" title="Ghi giao dịch"><Banknote size={16} aria-hidden="true" /><span>Ghi giao dịch</span></Link> : null}
     </div>
     {pending ? <div className="content-loading loan-navigation-loading" aria-live="polite" aria-busy="true" role="status">
       <span className="loan-navigation-spinner" aria-hidden="true" />

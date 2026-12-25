@@ -1,9 +1,10 @@
+import { FinanceTabs } from "@/components/app/finance-tabs";
 import { NameDisclosure } from "@/components/business/name-disclosure";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Pagination, parsePage } from "@/components/business/pagination";
 import { PrivacyAmount, PrivacyRegion } from "@/components/app/privacy-provider";
 import Link from "next/link";
-import { ArrowLeftRight, CircleAlert, HandCoins, Landmark, Plus } from "lucide-react";
+import { CircleAlert, HandCoins, Landmark, Plus } from "lucide-react";
 import { requireAuthenticatedProfile } from "@/lib/auth/session";
 import { LoanFilters } from "@/components/business/loan-filters";
 import { LoanCardLink } from "@/components/business/loan-card-link";
@@ -51,10 +52,9 @@ export default async function LoansPage({ searchParams }: { searchParams: Promis
   const returnTo = currentQuery.size ? `/loans?${currentQuery.toString()}` : "/loans";
   return (
     <>
-      <div className="page-heading-row loans-heading">
-        <div className="page-title-lockup"><span className="page-title-icon"><ArrowLeftRight size={24} strokeWidth={1.8} /></span><div><h1>Các khoản vay</h1><p className="page-description">Tìm theo đối tác, trạng thái hoặc thời điểm giải ngân.</p></div></div>
+      <FinanceTabs active="loans" isOwner={profile.role === "OWNER"}>
         {profile.role !== "VIEWER" ? <Link className="primary-link loan-create-link" href="/loans/new"><Plus size={18} />Tạo khoản vay</Link> : null}
-      </div>
+      </FinanceTabs>
 
       <LoanFilters initial={{ query, direction: direction ?? "", status: showAllStatuses ? "ALL" : status ?? "ACTIVE", disbursedFrom: disbursedFrom ?? "", disbursedTo: disbursedTo ?? "", sort }} resultCount={loanResult.totalCount} hasFilters={hasFilters} />
 
@@ -86,7 +86,7 @@ export default async function LoansPage({ searchParams }: { searchParams: Promis
                 <div className="loan-card-main">
                   <div className="loan-card-heading">
                     <div className="loan-card-title">
-                      <div className="loan-card-title-line"><h2 data-disclosure-name><PrivacyRegion>{displayName}</PrivacyRegion></h2><div className="loan-card-tags"><Badge className="direction-badge" tone={loan.direction === "LENDING" ? "lending" : "borrowing"} data-direction={loan.direction}>{directionText}</Badge><Badge className="status-badge" tone={status === "ACTIVE" ? "success" : status === "SETTLED" ? "neutral" : status === "OVERDUE" ? "warning" : "danger"} data-status={status}>{wait?.waiting ? (status === "OVERDUE" ? "Chờ trả gốc · Quá hạn" : "Chờ trả gốc") : statusLabels[status]}</Badge></div></div>
+                      <div className="loan-card-title-line"><h2 data-disclosure-name><PrivacyRegion>{displayName}</PrivacyRegion></h2><div className="loan-card-tags"><Badge className="direction-badge" tone={loan.direction === "LENDING" ? "lending" : "borrowing"} data-direction={loan.direction}>{directionText}</Badge><Badge className="status-badge" data-waiting={wait?.waiting || undefined} tone={status === "ACTIVE" ? "success" : status === "SETTLED" ? "neutral" : status === "OVERDUE" ? "warning" : "danger"} data-status={status}>{wait?.waiting ? (status === "OVERDUE" ? "Chờ trả gốc · Quá hạn" : "Chờ trả gốc") : statusLabels[status]}</Badge></div></div>
                       <p>Gốc ban đầu <span className="privacy-amount"><PrivacyAmount value={formatVnd(loan.original_principal_vnd)} /></span></p>
                     </div>
                   </div>

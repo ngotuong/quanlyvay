@@ -1,0 +1,82 @@
+.finance-header { display:flex; flex-direction:column; margin-bottom:16px; }
+.finance-header .page-heading-row { margin:0 0 14px; align-items:center; }
+.finance-tabs { display:grid; grid-auto-flow:column; grid-auto-columns:1fr; gap:4px; width:100%; max-width:620px; min-height:54px; padding:4px; border:1px solid var(--border); border-radius:12px; background:var(--surface); }
+.finance-tabs a { display:flex; align-items:center; justify-content:center; gap:8px; min-height:44px; border-radius:9px; text-decoration:none; color:var(--foreground-muted); font-size:14px; font-weight:600; }
+.finance-tabs a:hover { background:var(--surface-muted); }
+.finance-tabs a[aria-current] { background:var(--primary-soft); color:var(--primary); font-weight:700; }
+.finance-tabs a:focus-visible, :is(.od-book,.investments,.expense-detail) summary:focus-visible { outline:2px solid var(--primary); outline-offset:1px; }
+.finance-balance { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:14px 8px; margin:16px 0; font-variant-numeric:tabular-nums; }
+.finance-balance dt { font-size:14px; color:var(--foreground-muted); }
+.finance-balance dd { font-weight:700; margin:0; }
+.finance-balance > :first-child { grid-column:1/-1; }
+.finance-balance > :first-child dd,.expense-distribution .expense-budget-total { font-weight:700; font-size:clamp(20px,6vw,28px); letter-spacing:-.025em; line-height:1.3; color:var(--foreground); }
+.finance-balance > :nth-child(3) { text-align:right; }
+.finance-extra { border-top:1px solid var(--border); }
+:is(.od-book,.investments) summary,.expense-detail > summary { min-height:44px; cursor:pointer; list-style:none; padding-inline-end:0; }
+:is(.od-book,.investments) details > summary:not(.finance-action), .expense-detail > summary { display:flex; align-items:center; justify-content:space-between; gap:10px; }
+:is(.od-book,.investments,.expense-detail) summary::-webkit-details-marker { display:none; }
+:is(.od-book,.investments) details > summary:not(.finance-action)::after,
+.expense-detail > summary::after {
+  content:""; position:static; flex:none; width:9px; height:9px; margin-inline:4px; border:solid currentColor; border-width:0 2px 2px 0; transform:rotate(45deg);
+}
+:is(.od-book,.investments) details[open] > summary:not(.finance-action)::after, .expense-detail[open] > summary::after { content:""; transform:rotate(225deg); }
+:is(.investments,.od-book) summary.finance-action { display:flex; align-items:center; justify-content:center; gap:6px; border-radius:12px; padding:10px; margin-top:10px; background:var(--button-primary-background); color:var(--button-primary-foreground); font-size:16px; font-weight:600; }
+summary.finance-action::after { display:none; }
+.finance-action::before { content:"+"; }
+[open] > .finance-action::before { content:"−"; }
+.expense-record-list { gap:0; background:var(--surface); border:1px solid var(--border); border-radius:var(--radius-lg); }
+.expense-record-list > h2 { grid-column:1/-1; font-size:17px; font-weight:650; padding:14px 16px 10px; }
+.expense-record-list .expense-card { border:0; border-top:1px solid var(--border); border-radius:0; box-shadow:none; padding-block:10px; display:block; }
+.expense-record-list .expense-card:last-child { border-radius:0 0 var(--radius-lg) var(--radius-lg); }
+.expense-detail > summary p { font-weight:500; }
+.expense-detail > summary > div { margin-right:auto; min-width:0; }
+.expense-detail[data-reversed=true] strong { text-decoration:line-through; color:var(--foreground-muted); }
+.expense-detail > summary h2,.expense-detail .notes-copy { overflow-wrap:anywhere; }
+.expense-distribution .expense-budget-heading { display:grid; gap:4px; }
+.expense-distribution .expense-category-list { gap:10px; margin-top:4px; }
+.expense-distribution .expense-category-details { padding-top:0; margin-top:8px; }
+.expense-distribution .expense-category-track { height:5px; }
+.expense-distribution .expense-category-details summary { cursor:pointer; }
+@media(min-width:1024px) {
+  .loan-filter-primary .filter-search { grid-column:auto; }
+}
+@media(max-width:1023px) {
+  .finance-header .privacy-create-guard { width:100%; }
+  .finance-header .page-heading-row:has(> .page-title-lockup) { order:1; margin:12px 0 0; }
+}
+@media(max-width:600px) {
+  .finance-tabs { gap:2px; grid-auto-columns:auto; }
+  .finance-tabs a svg { display:none; }
+  .loan-filters .loan-filter-primary select { padding-inline:6px 0; }
+  .loan-list .loan-card-shell:has(.loan-card-quick-action) .loan-card { padding-bottom:12px; }
+  .loan-list .loan-card-shell:has(.loan-card-quick-action) .loan-card-values { margin-right:54px; }
+  .loan-list .loan-card-quick-action { width:44px; justify-content:center; bottom:15px; }
+  .loan-list .loan-card-quick-action span { display:none; }
+  .loan-list .loan-card-quick-action svg { width:20px; height:20px; }
+  .loan-list .loan-card-tags { flex-wrap:wrap; }
+  .loan-list .loan-card-title-line { grid-template-columns:minmax(0,1fr) fit-content(48%); }
+  .loan-list .loan-card-tags .status-badge { white-space:normal; }
+  .loan-list .loan-card-tags .status-badge[data-status=ACTIVE]:not([data-waiting]),
+  .loan-list .loan-card-title p, .loan-list .loan-card-details > div:not(:last-child),
+  .loan-list .loan-card-values > div:last-child { display:none; }
+  .loan-list .loan-card-details { display:block; margin-top:4px; }
+  .loan-list .loan-card-details > div:last-child { display:flex; gap:6px; flex-wrap:wrap; }
+  .loan-list .loan-card-values { grid-template-columns:repeat(2,minmax(0,1fr)); gap:4px; border:0; background:transparent; }
+  .loan-list .loan-card-values > div { padding:2px 0; }
+  .loan-list .loan-card-values dd { font-size:14px; letter-spacing:-.02em; }
+  .loan-list .loan-card-values > div:has(.vnd-number[data-extra-wide]) dd { font-size:13px; }
+  .loan-list .loan-card-values dt { font-size:14px; }
+  .loan-list .loan-card-values > div:has(.vnd-number[data-wide=true]) { grid-column:1/-1; }
+  .expense-distribution .expense-budget-total { font-size:clamp(18px,5.5vw,26px); }
+}
+@media(max-width:359px) {
+  .finance-tabs a { font-size:13px; }
+  .loan-list .loan-card-values { grid-template-columns:minmax(0,1fr); }
+  .finance-balance > div { grid-column:1/-1; text-align:start; }
+}
+@media(max-width:600px) {
+  .expense-budget-total:has(.vnd-number[data-extra-wide]) { font-size:17px; }
+  .expense-detail > summary:has(.vnd-number[data-extra-wide]) { flex-wrap:wrap; }
+  .expense-detail > summary:has(.vnd-number[data-extra-wide]) > div { flex-basis:100%; }
+  .expense-distribution .expense-category-value { white-space:normal; }
+}

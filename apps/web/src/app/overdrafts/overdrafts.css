@@ -35,3 +35,15 @@
 .od-line .ui-select { width:100%; min-width:0; max-width:24rem; font-size:1rem; min-height:44px; }
 .od-line label.od-confirm { display:flex; align-items:center; min-height:44px; cursor:pointer; }
 .od-confirm input { width:20px; height:20px; flex:none; }
+.od-product { display:flex; align-items:center; gap:10px; }
+.od-product > div > span { color:var(--foreground-muted); font-size:14px; }
+.od-book .od-settings { display:grid; place-items:center; width:44px; border:1px solid var(--border); border-radius:12px; color:var(--foreground); }
+.od-book .od-settings:hover { background:var(--primary-soft); }
+.od-book details.od-line { margin-top:8px; }
+.od-book .od-line summary { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:4px 10px; color:var(--foreground); font-size:14px; }
+.od-line summary span:first-child { color:var(--foreground-muted); font-weight:500; }
+.od-line summary span:nth-child(2) { margin-inline-start:auto; }
+.od-unpaid { grid-column:1/-1; display:flex; justify-content:space-between; flex-wrap:wrap; gap:4px 12px; }
+.od-unpaid dd { color:var(--warning); }
+.od-usage { display:block; height:7px; border-radius:8px; background:var(--border); margin-top:10px; overflow:hidden; }
+.od-usage span { display:block; background:var(--primary); height:100%; border-radius:inherit; }

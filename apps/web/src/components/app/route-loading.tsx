@@ -1,14 +1,14 @@
-import { Landmark, ChartNoAxesCombined, ArrowLeftRight, BellDot, ChartSpline, ContactRound, ScrollText, SlidersHorizontal, WalletCards } from "lucide-react";
+import { BellDot, ChartSpline, ContactRound, ScrollText, SlidersHorizontal, WalletCards } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
 
 type Screen = "dashboard" | "loans" | "loan" | "new-loan" | "counterparties" | "investments" | "overdrafts" | "expenses" | "notifications" | "audit" | "settings" | "generic";
 const screens = {
   dashboard: { title: "Tổng quan", description: "Số dư, lãi và lịch thu/trả lãi.", icon: ChartSpline },
-  loans: { title: "Các khoản vay", description: "Tìm theo đối tác, trạng thái hoặc thời điểm giải ngân.", icon: ArrowLeftRight },
+  loans: { title: "Tài chính", icon: WalletCards },
   counterparties: { title: "Đối tác", description: "Tìm liên hệ trước, chỉ mở biểu mẫu khi cần thêm hoặc sửa.", icon: ContactRound },
-  investments: { title: "Đầu tư", icon: ChartNoAxesCombined },
-  overdrafts: { title: "Thấu chi", icon: Landmark },
-  expenses: { title: "Chi phí chung", icon: WalletCards },
+  investments: { title: "Tài chính", icon: WalletCards },
+  overdrafts: { title: "Tài chính", icon: WalletCards },
+  expenses: { title: "Tài chính", icon: WalletCards },
   notifications: { title: "Thông báo", icon: BellDot },
   audit: { title: "Nhật ký hệ thống", icon: ScrollText },
   settings: { title: "Cài đặt", icon: SlidersHorizontal },
@@ -27,6 +27,7 @@ export function RouteLoading({ screen = "generic" }: { screen?: Screen }) {
     <span className="sr-only">Đang tải {title}…</span>
     <div aria-hidden="true">
       {config ? <div className={`page-heading-row ${screen === "dashboard" ? "dashboard-heading" : screen === "loans" ? "loans-heading" : ""}`}><div className="page-title-lockup"><span className="page-title-icon"><config.icon size={24} strokeWidth={1.8} /></span><div><h1>{config.title}</h1>{"description" in config ? <p className="page-description">{config.description}</p> : null}</div></div>{["loans","counterparties","expenses","notifications"].includes(screen) ? <Skeleton className={`loading-heading-action ${screen === "loans" ? "loan-create-link" : ""}`} /> : null}</div> : screen === "loan" || screen === "new-loan" ? <><Skeleton className="loading-back" />{screen === "loan" ? <div className="loading-detail-heading"><Lines /></div> : <div className="page-heading-row"><div className="mobile-repeated-title"><h1>Tạo khoản vay</h1></div></div>}</> : <Skeleton className="loading-page-title" />}
+      {["loans","overdrafts","investments","expenses"].includes(screen) && <Skeleton className="finance-tabs" />}
       {screen === "dashboard" ? <>
         <div className="loading-period"><Lines /><Skeleton className="loading-control" /></div>
         <div className="loading-banner"><Lines /></div>

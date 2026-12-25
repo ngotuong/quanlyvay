@@ -78,7 +78,7 @@ test("C99 navigation timing is bounded anonymous metadata and tracks a fresh del
   await page.route("**/*", route => route.request().headers()["next-router-prefetch"] ? route.abort("aborted") : route.continue());
   await login(page);
   await page.setExtraHTTPHeaders({ "x-e2e-auth-delay-ms": "2000" });
-  await page.getByRole("link", { name: "Khoản vay", exact: true }).filter({ visible: true }).click();
+  await page.getByRole("link", { name: "Tài chính", exact: true }).filter({ visible: true }).click();
   await expect(page.locator(".content-loading")).toHaveCount(0);
   const output = page.locator("output[data-navigation-timing]");
   await expect.poll(async () => {

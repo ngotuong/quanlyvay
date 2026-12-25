@@ -54,7 +54,7 @@ async function follow(page: Page, path: string) {
     if (path === "/loans/new") await page.getByRole("link",{name:"Tạo khoản vay",exact:true}).filter({visible:true}).click();
     else await page.locator(`.loan-card[href^="${path}"]`).click();
   } else {
-    let link=page.locator(`.app-nav a[href="${path}"]`).filter({visible:true});
+    let link=page.locator(`.app-nav a[href="${path}"],.finance-tabs a[href="${path}"]`).filter({visible:true});
     if (!(await link.count())) { await page.getByRole("button",{name:/Thêm/}).click(); link=page.locator(`.mobile-more-sheet[open] a[href="${path}"]`); }
     await link.click();
   }
@@ -66,7 +66,7 @@ test("C97 route skeletons stream in their own regions and meet measured loading/
   const paths: [string,string][] = [["/dashboard","dashboard"],["/loans","loans"],[`/loans/${loan}`,"loan"],["/loans/new","new-loan"],["/counterparties","counterparties"],["/expenses","expenses"],["/notifications","notifications"],["/audit","audit"],["/settings","settings"]];
   for(const theme of ["light","dark"] as const) for(const width of [375,1280]) for(const [path,screen] of paths) {
     await page.setExtraHTTPHeaders({}); await page.context().addCookies([{name:"qlv_theme",value:theme,url:base}]); await page.emulateMedia({colorScheme:theme}); await page.setViewportSize({width,height:900});
-    await page.goto(path.startsWith("/loans/") ? "/loans" : path === "/dashboard" ? "/settings" : "/dashboard"); await expect(page.locator(".content-loading")).toHaveCount(0);
+    await page.goto(path.startsWith("/loans/") || path === "/expenses" ? "/loans" : path === "/dashboard" ? "/settings" : "/dashboard"); await expect(page.locator(".content-loading")).toHaveCount(0);
     await page.setExtraHTTPHeaders({"x-e2e-auth-delay-ms":"2000"}); await startShifts(page); const start=Date.now(); await follow(page,path);
     const loading=page.locator(`.content-loading[data-loading-route="${screen}"]`); await expect(loading).toBeVisible();
     await expect(loading).toHaveAttribute("aria-busy","true"); expect(await loading.locator("input,button,a").count()).toBe(0); expect(await loading.locator(".skeleton").first().evaluate(e=>getComputedStyle(e).animationName)).toBe("none");

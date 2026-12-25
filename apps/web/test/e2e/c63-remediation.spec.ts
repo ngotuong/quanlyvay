@@ -198,7 +198,7 @@ test("cancelled and long navigation keep progress aligned with the real transiti
   const originalName = await name.inputValue();
   await name.fill(`${originalName} bản nháp`);
   page.once("dialog", prompt => prompt.dismiss());
-  await page.getByRole("link", { name: "Khoản vay", exact: true }).last().click();
+  await page.getByRole("link", { name: "Tài chính", exact: true }).last().click();
   await page.waitForTimeout(250);
   await expect(page).toHaveURL(/\/counterparties$/);
   await expect(page.locator(".global-route-progress")).toHaveAttribute("data-visible", "false");
@@ -210,7 +210,7 @@ test("cancelled and long navigation keep progress aligned with the real transiti
     if (route.request().headers().rsc === "1") await new Promise(resolve => setTimeout(resolve, 10_000));
     await route.continue();
   });
-  const navigation = page.getByRole("link", { name: "Khoản vay", exact: true }).last().click();
+  const navigation = page.getByRole("link", { name: "Tài chính", exact: true }).last().click();
   await page.waitForTimeout(8_400);
   await expect(page).toHaveURL(/\/dashboard$/);
   await expect(page.locator(".global-route-progress")).toHaveAttribute("data-visible", "true");

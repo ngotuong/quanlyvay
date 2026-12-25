@@ -1,10 +1,12 @@
-import { Landmark } from "lucide-react";
+import { FinanceTabs } from "@/components/app/finance-tabs";
+import { Landmark, Settings2 } from "lucide-react";
 import Link from "next/link";
 import { z } from "zod";
 import { PrivacyForm } from "@/components/app/privacy-provider";
 import { Card } from "@/components/ui";
 import { requireAuthenticatedProfile } from "@/lib/auth/session";
 import { formatDate, formatVnd } from "@/lib/business/format";
+import { barPercentage } from "@/lib/business/percentage.mjs";
 import { createClient } from "@/lib/supabase/server";
 import { EntryForm } from "./entry-form";
 import { annual, describe, period, products, type Account, type Book, type Entry, type Statement } from "./model";
@@ -20,10 +22,16 @@ function Metrics({ values }: { values: Record<string, string | null> }) {
 function Bill({ item: s }: { item: Statement }) {
   const comparison = { UNKNOWN: "Chưa có tổng ngân hàng", MATCH: "Khớp sao kê", MISMATCH: "Lệch sao kê" };
   return <details className="od-line">
-    <summary>{period(s)} · Còn {formatVnd(s.unpaidVnd)}
-      {s.overdue && <span className="od-warning"> · Quá hạn</span>}</summary>
-    <p>Báo dự kiến {formatDate(s.plannedNotice)} · Thực tế {formatDate(s.actualNotice)}</p>
-    <p>Hạn trả {formatDate(s.dueOn)} · Nhắc {formatDate(s.remindOn)}</p>
+    <summary>
+      <span>{period(s)}</span>
+      <span className={s.overdue ? "od-warning" : ""}>
+        {s.unpaidVnd !== "0" ? (s.overdue ? "Quá hạn " : "Còn ") + formatVnd(s.unpaidVnd)
+          : s.postedVnd !== "0" ? "Đã trả " + formatVnd(s.paidVnd) : "Chưa chốt"}
+      </span>
+      {s.bankComparison === "MISMATCH" && <span className="od-warning">Lệch sao kê</span>}
+    </summary>
+    <p>{s.actualNotice ? "Báo nợ " + formatDate(s.actualNotice) : "Dự kiến báo nợ " + formatDate(s.plannedNotice)}
+      {s.dueOn && " · Hạn trả " + formatDate(s.dueOn)}{s.remindOn && " · Nhắc " + formatDate(s.remindOn)}</p>
     <Metrics values={{
       "Chốt cuối tháng": s.monthEndVnd, "Chốt còn lại": s.remainderVnd,
       "Tổng đã chốt": s.postedVnd, "Đã trả": s.paidVnd,
@@ -43,19 +51,43 @@ function journal(entries: Entry[]) {
   }));
 }
 
-function Workspace({ book, writer, owner }: { owner: boolean; book: Book; writer: boolean }) {
+function Workspace({ book, writer, owner, manage }: { manage: boolean; owner: boolean; book: Book; writer: boolean }) {
   const account = book.facilities.find(a => a.id === book.selected);
   const bank = (a: Account) => book.banks.find(b => b.id === a.counterpartyId)?.name;
   const title = account ? products[account.product] + " · " + bank(account) : "";
   const { billing } = book;
   const preview = writer && <Preview owner={owner} book={book} account={account} title={title} />;
   if (book.comparison) return preview;
+  const back = account ? "/overdrafts?account=" + account.id : "/overdrafts";
+  const settings = back + (account ? "&" : "?") + "manage=1";
+  if (manage && writer) return <>
+    <Link href={back}>← Quay lại sổ thấu chi</Link>
+    {account && <Card><h2>{title}</h2>
+      <details key={book.openVersion}>
+        <summary>Mở hạn mức mới</summary>
+        <EntryForm banks={book.banks} today={book.through} version={book.openVersion} />
+      </details>
+    </Card>}
+    {owner && account && book.transfer?.source && <TransferForm key={book.transfer.id + book.version}
+      account={account} latest={book.through} loan={book.transfer.source.loan} undo={book.transfer} />}
+    {preview}
+  </>;
+  if (!account || !billing) return <Card>
+    <h2>Chưa có tài khoản thấu chi</h2>
+    {writer && <>
+      <details key={book.openVersion}>
+        <summary className="finance-action">Mở hạn mức</summary>
+        <EntryForm banks={book.banks} today={book.through} version={book.openVersion} />
+      </details>
+      <Link href={settings} prefetch={false}>Quản lý hạn mức</Link>
+    </>}
+  </Card>;
   const rows = [...journal(book.history), ...journal(billing?.entries ?? [])]
     .sort((a,b) => b.entry.createdAt.localeCompare(a.entry.createdAt));
   const targets = rows.filter(({entry:e,reversed}) => !reversed && !e.reversalOf && e.id !== book.transfer?.id && e.kind !== "OPEN" &&
     (!account?.closed || "statementId" in e || e.kind === "CLOSE")).map(row => row.entry);
   return <>
-    <Card>
+    {book.facilities.length > 1 && <Card>
       <div className="od-row"><h2>Tổng dư nợ thấu chi</h2><strong className="od-total">{formatVnd(book.outstandingVnd)}</strong></div>
       <div className="od-accounts">
         {book.facilities.map(a => <Link key={a.id} href={"/overdrafts?account=" + a.id} prefetch={false}
@@ -64,77 +96,75 @@ function Workspace({ book, writer, owner }: { owner: boolean; book: Book; writer
           <div>{a.closed ? "Đã đóng" : "Đã dùng " + formatVnd(a.outstandingVnd)}</div>
         </Link>)}
       </div>
-      {!account && <p>Chưa có tài khoản thấu chi.</p>}
-      {writer && <details open={!account} key={book.openVersion}>
-        <summary>Mở hạn mức</summary>
-        <EntryForm banks={book.banks} today={book.through} version={book.openVersion} />
-      </details>}
-    </Card>
-    {account && billing && <>
-      <Card>
-        <div className="od-row"><h2>{title}</h2><strong>{annual(account.annualPercent)}</strong></div>
-        <Metrics values={{"Hạn mức": account.limitVnd, "Đã dùng": account.outstandingVnd,
-          "Khả dụng": account.availableVnd, "Lãi đã chốt chưa trả": billing.unpaidVnd,
-          "Lãi tạm tính tháng này": account.estimatedInterestVnd}} />
-        <p>Mở {formatDate(account.openedOn)} · Cơ sở {account.dayBasis} ngày/năm · {account.chargedDays} ngày tính lãi từ {formatDate(book.from)}</p>
-        <p>Rút lần đầu {formatDate(account.firstDrawOn)} · Miễn một lần {account.graceDays} ngày
+    </Card>}
+    <Card key={"account-" + account.id}>
+      <div className="od-row">
+        <div className="od-product">
+          <span className="page-title-icon"><Landmark aria-hidden size={22} /></span>
+          <div><h2>{products[account.product]}{account.closed && " · Đã đóng"}</h2>
+            <span>{annual(account.annualPercent)}</span></div>
+        </div>
+        {writer && <Link href={settings} className="od-settings" prefetch={false} aria-label="Quản lý hạn mức" title="Quản lý hạn mức">
+          <Settings2 aria-hidden size={20} />
+        </Link>}
+      </div>
+      <dl className="finance-balance">
+        <div>
+          <dt>Dư nợ gốc</dt><dd>{formatVnd(account.outstandingVnd)}
+            <span className="od-usage" aria-hidden><span style={{width:barPercentage(account.outstandingVnd, account.limitVnd)}} /></span>
+          </dd>
+        </div>
+        <div><dt>Hạn mức</dt><dd>{formatVnd(account.limitVnd)}</dd></div>
+        <div><dt>Khả dụng</dt><dd>{formatVnd(account.availableVnd)}</dd></div>
+        <div className="od-unpaid"><dt>Lãi chốt chưa trả</dt><dd>{formatVnd(billing.unpaidVnd)}</dd></div>
+      </dl>
+      {!billing.noticeDay && <p className="od-warning">Cài ngày báo nợ trước khi mở kỳ sao kê.</p>}
+      <details className="finance-extra">
+        <summary>Điều khoản &amp; lịch báo nợ</summary>
+        <p>Đối tác {bank(account)} · Mở {formatDate(account.openedOn)} · {account.dayBasis} ngày/năm</p>
+        <p>{account.firstDrawOn ? "Rút lần đầu " + formatDate(account.firstDrawOn) : "Chưa rút tiền"}
+          {!!account.graceDays && " · Miễn một lần " + account.graceDays + " ngày"}
           {account.graceThrough && " đến hết " + formatDate(account.graceThrough)}</p>
-        <p>{billing.noticeDay ? "Báo nợ ngày " + billing.noticeDay + " hằng tháng. Hạn trả theo từng kỳ." :
-          "Chưa có lịch báo nợ. Cài ngày báo nợ trước khi mở kỳ sao kê."}</p>
-      </Card>
-      {owner && book.transfer?.source && <>
-        <Card>
-          <h2>Đã chuyển từ {book.transfer.source.name}</h2>
-          <p>Ngày ghi cũ {formatDate(book.transfer.source.originalDay)} · Ngày rút {formatDate(book.transfer.day)}.
-            Dư gốc chỉ tính trong sổ thấu chi.</p>
-          <details><summary>Lịch sử sổ cũ</summary>
-            {book.transfer.source.history.map(row => <p key={row.id}>
-              {formatDate(row.day)} · {row.kind === "DISBURSEMENT" ? "Giải ngân" :
-                row.reversalOf ? "Giao dịch đảo" : "Đã đảo"} · {formatVnd(row.amountVnd)}
-            </p>)}
-          </details>
-        </Card>
-        <TransferForm key={book.transfer.id + book.version} account={account} latest={book.through}
-          loan={book.transfer.source.loan} undo={book.transfer} />
-      </>}
-      {writer && <Card>
-        <h2>Ghi giao dịch · {products[account.product]}</h2>
-        <EntryForm key={account.id} banks={[]} today={book.through} version={book.version}
+        {!!billing.noticeDay && <p>Báo nợ ngày {billing.noticeDay} hằng tháng. Hạn trả theo từng kỳ.</p>}
+        <p>Lãi tạm tính {formatVnd(account.estimatedInterestVnd)} · {account.chargedDays} ngày tính lãi từ {formatDate(book.from)}</p>
+      </details>
+      {writer && <details>
+        <summary className="finance-action">Ghi giao dịch</summary>
+        <EntryForm banks={[]} today={book.through} version={book.version}
           facility={account.id} title={title} targets={targets} statements={billing.statements}
           closed={account.closed} configured={!!billing.noticeDay} />
-      </Card>}
-      <Card key={account.id}>
-        <h2>Đối chiếu sao kê</h2>
-        {!billing.statements.length && <p>Chưa có kỳ sao kê. Lãi tạm tính chưa được ghi vào sổ.</p>}
-        {billing.statements.map(s => <Bill key={s.id} item={s} />)}
-      </Card>
-      <Card>
-        <h2>Lịch sử giao dịch</h2>
+      </details>}
+    </Card>
+    <Card key={"bills-" + account.id}>
+      <h2>Sao kê</h2>
+      {!billing.statements.length && <p>Chưa có kỳ sao kê. Lãi tạm tính chưa được ghi vào sổ.</p>}
+      {billing.statements.map(s => <Bill key={s.id} item={s} />)}
+    </Card>
+    <Card key={"history-" + account.id}>
+      <details>
+        <summary>Lịch sử giao dịch</summary>
         {rows.map(({entry: e, original, reversed}) => <div className="od-line" key={("statementId" in e ? "s" : "g") + e.id}>
           <div className="od-row"><strong>{describe(e)}{reversed && " · Đã đảo"}</strong><time dateTime={e.day}>{formatDate(e.day)}</time></div>
           {original && <p>Giao dịch gốc · {describe(original)}</p>}
-          {e.reason && <p>{e.reason}</p>}
+          {e.reason && e.id !== book.transfer?.id && <p>{e.reason}</p>}
         </div>)}
-      </Card>
-    </>}
-    {preview}
+      </details>
+    </Card>
   </>;
 }
 
-const query = z.object({ account: z.uuid().optional(), loan: z.uuid().optional() });
+const query = z.object({ account: z.uuid().optional(), loan: z.uuid().optional(), manage: z.literal("1").optional() });
 export default async function OverdraftPage({ searchParams }: { searchParams: Promise<Record<string,string | string[] | undefined>> }) {
   const { role } = await requireAuthenticatedProfile();
   const writer = role !== "VIEWER";
   const params = query.safeParse(await searchParams);
-  const result = params.success && (writer || !params.data.loan) ? await (await createClient()).rpc("overdraft_workspace", {
+  const result = params.success && (writer || (!params.data.loan && !params.data.manage)) ? await (await createClient()).rpc("overdraft_workspace", {
     p_facility: params.data.account ?? null, p_loan: params.data.loan ?? null,
   }) : null;
   return <>
-    <div className="page-heading-row"><div className="page-title-lockup">
-      <span className="page-title-icon"><Landmark /></span><h1>Thấu chi</h1>
-    </div></div>
+    <FinanceTabs active="overdrafts" isOwner={role === "OWNER"} />
     <PrivacyForm><div className="od-book">
-      {result?.data && !result.error ? <Workspace owner={role === "OWNER"} book={result.data} writer={writer} /> :
+      {result?.data && !result.error ? <Workspace manage={params.data?.manage === "1"} owner={role === "OWNER"} book={result.data} writer={writer} /> :
         <p role="alert">Không thể mở sổ hoặc bản đối chiếu. <Link href="/overdrafts">Tải lại danh sách</Link></p>}
     </div></PrivacyForm>
   </>;

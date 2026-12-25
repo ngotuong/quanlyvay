@@ -47,7 +47,7 @@ test("owner creates a counterparty, loan, payment and bad-debt event", async ({ 
   await expect(createdToast).toHaveAttribute("aria-label", "Đã thêm đối tác.");
   await expect(createdToast).toBeHidden({ timeout: 6_000 });
 
-  await page.getByRole("link", { name: "Khoản vay" }).first().click();
+  await page.getByRole("link", { name: "Tài chính" }).first().click();
   await page.getByRole("link", { name: "Tạo khoản vay" }).first().click();
   await expect(page.getByLabel("Tìm đối tác")).toHaveCount(0);
   const counterparty = page.getByRole("combobox", { name: "Đối tác" });
@@ -144,7 +144,7 @@ test("owner settles and reverses the whole settlement without deleting history",
   await page.getByLabel("Mật khẩu", { exact: true }).fill("OwnerE2eSecure123!");
   await page.getByRole("button", { name: "Đăng nhập" }).click();
 
-  await page.getByRole("link", { name: "Khoản vay" }).first().click();
+  await page.getByRole("link", { name: "Tài chính" }).first().click();
   await page.getByRole("link", { name: "Tạo khoản vay" }).first().click();
   await page.getByRole("combobox", { name: "Đối tác" }).fill("Anh Nam E2E");
   await page.getByRole("radio", { name: "Đi vay", exact: true }).check();
@@ -189,7 +189,7 @@ test("owner reduces principal and starts a new interest cycle without overlappin
   await page.getByLabel("Tên đăng nhập").fill("c6_owner_e2e");
   await page.getByLabel("Mật khẩu", { exact: true }).fill("OwnerE2eSecure123!");
   await page.getByRole("button", { name: "Đăng nhập" }).click();
-  await page.getByRole("link", { name: "Khoản vay" }).first().click();
+  await page.getByRole("link", { name: "Tài chính" }).first().click();
   await page.getByRole("link", { name: "Tạo khoản vay" }).first().click();
   await page.getByRole("combobox", { name: "Đối tác" }).fill("Anh Nam E2E");
   await page.getByRole("radio", { name: "Đi vay", exact: true }).check();
@@ -255,9 +255,9 @@ test("business pages remain usable at 375px", async ({ page }) => {
   await expect(page.getByRole("heading", { name: "Tổng quan" })).toBeVisible();
   await expect(page.locator(".page-heading-row h1:visible")).toHaveCount(0);
   await expect(page.getByRole("navigation", { name: "Điều hướng chính" })).toBeVisible();
-  await page.getByRole("link", { name: "Khoản vay" }).first().click();
-  await expect(page.locator(".mobile-module-title")).toContainText("Các khoản vay");
-  await expect(page.getByRole("heading", { name: "Các khoản vay" })).toBeVisible();
+  await page.getByRole("link", { name: "Tài chính" }).first().click();
+  await expect(page.locator(".mobile-module-title")).toContainText("Tài chính");
+  await expect(page.getByRole("heading", { name: "Tài chính" })).toBeVisible();
   await expect(page.locator(".page-heading-row h1:visible")).toHaveCount(0);
   const createLoanCta = page.getByRole("link", { name: "Tạo khoản vay", exact: true });
   await expect(createLoanCta).toHaveCount(1);
@@ -660,7 +660,12 @@ test("dashboard periods and loan filters are deep-linkable", async ({ page }, te
   await expect(page.getByRole("button", { name: "Áp dụng", exact: true })).toHaveCount(0);
   await expect(page.getByRole("heading", { name: "C16 hoàn tác tất toán" })).toBeVisible();
   await expect(page.locator(".loan-card-values").first().locator("div")).toHaveCount(3);
-  await expect(page.locator(".loan-card-details").first().getByText("Lãi suất", { exact: true })).toBeVisible();
+  const viewport = page.viewportSize()!;
+  const details = page.locator(".loan-card-details").first();
+  await expect(details.getByText("Ngày đóng lãi", { exact: true })).toBeVisible();
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await expect(details.getByText("Lãi suất", { exact: true })).toBeVisible();
+  await page.setViewportSize(viewport);
   const clickStartedAt = Date.now();
   await page.getByRole("heading", { name: "C16 hoàn tác tất toán" }).click();
   await expect(page.getByRole("link", { name: "Quay lại danh sách" })).toBeVisible();
@@ -673,7 +678,7 @@ test("dashboard periods and loan filters are deep-linkable", async ({ page }, te
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);
 
   await page.goto("/loans?from=2026-99-99");
-  await expect(page.getByRole("heading", { name: "Các khoản vay" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Tài chính" })).toBeVisible();
   await expect(page.getByLabel("Trạng thái")).toHaveValue("ACTIVE");
   await expect(page.getByLabel("Từ", { exact: true })).toHaveValue("");
 });

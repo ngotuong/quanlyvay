@@ -7,11 +7,11 @@ import { formatVnd } from "@/lib/business/format";
 export function ExpenseDistribution({ total, categories }: { total: string; categories: Array<{ category: string; amountVnd: string }> }) {
   const { isPrivacyMode } = usePrivacy();
   return <section className="surface-card expense-distribution" aria-labelledby="expense-budget-title">
-    <div className="expense-budget-heading"><div><p className="eyebrow">Tổng quan ngân sách</p><h2 id="expense-budget-title">Tổng chi phí</h2></div>
+    <div className="expense-budget-heading"><h2 id="expense-budget-title">Tổng chi phí chung</h2>
       <strong className="expense-budget-total"><PrivacyAmount value={formatVnd(total)} /></strong>
     </div>
     {isPrivacyMode ? <p className="chart-privacy-notice" role="status">Phân bổ chi phí đang ẩn. Bấm “Hiển thị số tiền” để xem.</p> :
-      <details className="expense-category-details"><summary>Phân bổ danh mục chi phí</summary><div className="expense-category-list">
+      categories.length > 0 && <details className="expense-category-details" open={categories.length <= 3}><summary>Phân bổ theo nhóm ({categories.length})</summary><div className="expense-category-list">
         {categories.map(item => {
           const percentage = expensePercentage(item.amountVnd, total);
           return <div className="expense-category" key={item.category}>

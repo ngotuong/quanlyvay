@@ -143,7 +143,7 @@ test("C107 route feedback persists through streamed loading and guards replaced 
   await page.setViewportSize({ width: 390, height: 900 });
   await login(page);
   const routes = [
-    ["Khoản vay", "/loans", /\/loans$/],
+    ["Tài chính", "/loans", /\/loans$/],
     ["Đối tác", "/counterparties", /\/counterparties$/],
     ["Thông báo", "/notifications", /\/notifications$/],
     ["Tổng quan", "/dashboard", /\/dashboard$/],
@@ -169,7 +169,7 @@ test("C107 route feedback persists through streamed loading and guards replaced 
     releaseRsc();
     await navigation;
     await expect(page).toHaveURL(destination);
-    if (capture && label === "Khoản vay") await page.screenshot({ path: resolve(evidenceDirectory, "route-feedback-390-light.png") });
+    if (capture && label === "Tài chính") await page.screenshot({ path: resolve(evidenceDirectory, "route-feedback-390-light.png") });
     await expect(page.locator(".content-loading")).toHaveCount(0);
     await expect(feedback).toHaveCount(0);
     await expect(page.locator("html")).not.toHaveAttribute("data-navigation-pending", "true");

@@ -29,12 +29,19 @@ test("C131 portfolio, receipts, bank interest, privacy and competing returns", a
   await page.getByLabel("Mật khẩu",{exact:true}).fill(password);
   await page.getByRole("button",{name:"Đăng nhập",exact:true}).click();
   await expect(page).toHaveURL(/dashboard/);
-  await page.getByRole("button",{name:"Thêm",exact:true}).click();
+  await page.getByRole("link",{name:"Tài chính",exact:true}).click();
+  const tabs = page.getByRole("navigation",{name:"Phân mục tài chính"});
+  await expect(tabs.getByRole("link")).toHaveText(["Tín dụng","Thấu chi","Đầu tư","Chi phí"]);
+  await expect(tabs.locator("[aria-current]")).toHaveText("Tín dụng");
   await page.getByRole("link",{name:"Đầu tư",exact:true}).click();
+  await expect(tabs.locator("[aria-current]")).toHaveText("Đầu tư");
+  await expect(page.getByLabel("Tên dự án")).toBeHidden();
+  await page.locator(".investments .finance-action").first().click();
   await page.getByLabel("Tên dự án").fill("Dự án thử");
   await page.getByRole("button",{name:"Tạo dự án"}).click();
   const project = page.locator(".investments article");
-  await project.locator("summary").click();
+  await project.locator(".inv-project").click();
+  await project.locator(".finance-action").click();
   const kind = project.locator('[name="kind"]');
   async function record(type:string,value:string,expected:string) {
     await kind.selectOption(type);
@@ -64,6 +71,21 @@ test("C131 portfolio, receipts, bank interest, privacy and competing returns", a
   await project.getByRole("button",{name:"Đảo giao dịch"}).click();
   await expect(project.locator("dl div").filter({hasText:"Lãi ròng thực nhận"})).toContainText("8.000.000");
   await expect(project.locator(".inv-entry")).toContainText(["Đã đảo"]);
+  await page.goto("/investments");
+  await expect(tabs.locator("[aria-current]")).toHaveText("Đầu tư");
+  await expect(page.locator(".finance-balance")).toContainText("8.000.000");
+  if (process.env.C155_SCREENSHOTS) {
+    await page.setViewportSize({width:375,height:850});
+    await expect(page.locator(".application-boot-loading,.initial-app-loading")).toHaveCount(0);
+    await page.screenshot({path:"../../.cache/c155/investment-summary.png"});
+  }
+  await page.locator(".finance-extra > summary").press("Enter");
+  await project.locator(".inv-project").press("Enter");
+  await expect(project.locator("dl")).toBeVisible();
+  const portfolio = page.locator(".investments > .ui-card").first();
+  await expect(portfolio.locator(".inv-metrics")).toBeVisible();
+  await expect(portfolio.locator("dl div")).toHaveCount(9);
+  expect(await portfolio.locator("dl div").allTextContents()).toEqual(await project.locator("dl div").allTextContents());
   await page.context().addCookies([{name:"qlv_privacy_mode",value:"true",url:"http://127.0.0.1:3101"}]);
   await page.reload();
   await expect(page.getByText("Dự án thử")).toHaveCount(0);

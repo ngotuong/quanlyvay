@@ -109,7 +109,7 @@ test("C94 painted helper text and notification hover/selected/focus remain disti
   test.setTimeout(120000); await login(page);
   for (const colorScheme of ["light", "dark"] as const) {
     await page.emulateMedia({ colorScheme }); await page.setViewportSize({ width: 375, height: 900 });
-    await ready(page, "/expenses"); await page.locator(".expense-category-details > summary").first().click();
+    await ready(page, "/expenses"); if (await page.locator(".expense-category-list").isHidden()) await page.locator(".expense-category-details > summary").click();
     expect(await page.locator(".expense-category-value small").first().evaluate(e => parseFloat(getComputedStyle(e).fontSize))).toBe(14);
     await ready(page, "/settings"); expect(await page.locator(".managed-user-status").first().evaluate(e => parseFloat(getComputedStyle(e).fontSize))).toBe(14);
     await ready(page, "/notifications");
@@ -163,6 +163,7 @@ test("C94 probe candidates are reconciled against painted money and open reversa
     expect(zeros.filter(x => x.painted).every(x => x.ratio >= 4.5)).toBe(true);
     const control = page.locator(".cash-bar-control").first(); await control.hover(); await expect(control.locator(".chart-tooltip")).toHaveCSS("opacity", "1");
     await ready(page, "/expenses");
+    await page.locator(".expense-detail:has(.inline-reversal) > summary").first().click();
     const reversals = page.locator(".inline-reversal"); await expect(reversals.first()).toBeVisible(); await reversals.first().locator("summary").click();
     const button = reversals.first().getByRole("button", { name: "Xác nhận đảo", exact: true }); await expect(button).toBeVisible();
     const geometry = await button.evaluate(e => { const range = document.createRange(); range.selectNodeContents(e); const s = getComputedStyle(e); return { width: e.getBoundingClientRect().width, height: e.getBoundingClientRect().height, textHeight: range.getBoundingClientRect().height, lineHeight: parseFloat(s.lineHeight) }; });

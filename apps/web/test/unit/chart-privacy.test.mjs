@@ -113,6 +113,7 @@ test("reminder banner clean, upcoming and overdue copy distinguishes schedule fr
 test("loan list distinguishes an empty dataset from search no-results and viewer actions", async () => {
   const render = async (role, params) => {
     const page = load("app/loans/page.tsx", {
+      "@/components/app/finance-tabs": { FinanceTabs: ({ children }) => children },
       "next/link": { __esModule: true, default: ({ children, ...props }) => React.createElement("a", props, children) },
       "@/components/ui/empty-state": emptyState,
       "@/components/business/name-disclosure": nameDisclosure,
@@ -140,4 +141,48 @@ test("loan list distinguishes an empty dataset from search no-results and viewer
   const viewer = await render("VIEWER", { status: "ALL" });
   assert.match(viewer, /Chưa có khoản vay/);
   assert.doesNotMatch(viewer, /Tạo khoản vay|Thêm đối tác/);
+});
+
+test("finance navigation matches complete route segments and never prefetches other ledgers", () => {
+  const routes = load("components/app/finance-routes.ts");
+  for (const path of ["/loans", "/loans/new", "/loans/123", "/overdrafts", "/investments", "/expenses"]) {
+    assert.equal(routes.isFinancePath(path), true, path);
+  }
+  for (const path of ["/", "/loan", "/loans-archive", "/constructor", "/counterparties"]) {
+    assert.equal(routes.isFinancePath(path), false, path);
+  }
+  const { FinanceTabs } = load("components/app/finance-tabs.tsx", {
+    "./finance-routes": routes,
+    "next/link": { __esModule: true, default: ({ children, prefetch, ...props }) => {
+      assert.equal(prefetch, false);
+      return React.createElement("a", props, children);
+    } },
+  });
+  for (const isOwner of [true, false]) {
+    const html = renderToStaticMarkup(React.createElement(FinanceTabs, { active:"loans", isOwner }));
+    assert.equal((html.match(/aria-current="page"/g) ?? []).length, 1);
+    assert.equal(html.includes('href="/investments"'), isOwner);
+    assert.match(html, /Tín dụng<\/a>/);
+    assert.equal(html.includes("Khoản vay"), false);
+  }
+});
+
+test("the investments page redirects non-owners before creating any database client", async () => {
+  for (const role of ["EDITOR", "VIEWER"]) {
+    let databaseReads = 0;
+    const page = load("app/investments/page.tsx", {
+      "next/navigation": { redirect(path) { throw new Error("redirect " + path); } },
+      "@/components/app/finance-tabs": { FinanceTabs: () => null },
+      "@/components/app/privacy-provider": privacy,
+      "@/components/ui": ui,
+      "@/lib/auth/session": { requireAuthenticatedProfile: async () => ({ role }) },
+      "@/lib/business/format": format,
+      "@/lib/supabase/server": { createClient() { databaseReads++; throw new Error("unexpected read"); } },
+      "./entry-form": { EntryForm: () => null },
+      "./model": load("app/investments/model.ts"),
+      "./investments.css": {},
+    });
+    await assert.rejects(page.default(), /redirect \/dashboard/);
+    assert.equal(databaseReads, 0);
+  }
 });

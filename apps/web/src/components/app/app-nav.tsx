@@ -2,22 +2,20 @@
 
 import Link from "next/link";
 import Image from "next/image";
+import { isFinancePath } from "./finance-routes";
 import { usePathname } from "next/navigation";
 import { useEffect, useId, useRef, useState } from "react";
-import { Landmark, ChartNoAxesCombined, ArrowLeftRight, BellDot, ContactRound, LayoutGrid, MoreHorizontal, ScrollText, SlidersHorizontal, WalletCards } from "lucide-react";
+import { BellDot, ContactRound, LayoutGrid, MoreHorizontal, ScrollText, SlidersHorizontal, WalletCards } from "lucide-react";
 import { BottomSheet, Button } from "@/components/ui";
 
 const primaryItems = [
   { href: "/dashboard", label: "Tổng quan", icon: LayoutGrid },
-  { href: "/loans", label: "Khoản vay", icon: ArrowLeftRight },
+  { href: "/loans", label: "Tài chính", icon: WalletCards },
   { href: "/counterparties", label: "Đối tác", icon: ContactRound },
   { href: "/notifications", label: "Thông báo", icon: BellDot, notificationItem: true },
 ];
 
 const secondaryItems = [
-  { href: "/investments", label: "Đầu tư", icon: ChartNoAxesCombined, ownerOnly: true },
-  { href: "/overdrafts", label: "Thấu chi", icon: Landmark },
-  { href: "/expenses", label: "Chi phí", icon: WalletCards },
   { href: "/audit", label: "Nhật ký hệ thống", icon: ScrollText, ownerOnly: true },
   { href: "/settings", label: "Cài đặt", icon: SlidersHorizontal },
 ];
@@ -63,7 +61,7 @@ export function AppNav({ isOwner, unreadCount = null }: { isOwner: boolean; unre
   return (
     <nav className="app-nav" aria-label="Điều hướng chính">
       {primaryItems.map((item) => {
-        const active = pathname.startsWith(item.href);
+        const active = item.href === "/loans" ? isFinancePath(pathname) : pathname.startsWith(item.href);
         const Icon = item.icon;
         return (
           <Link

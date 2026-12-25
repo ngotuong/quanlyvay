@@ -210,7 +210,8 @@ test("C89 reconciliation and isolated CSS proposal, without runtime edits", asyn
     await page.screenshot({ path: resolve(out, `tooltip-shown-${theme}.png`) });
     await ready(page, "/expenses");
     const closed = await page.locator(".danger-button").first().evaluate(e => ({ closedDetails: !!e.closest("details:not([open])"), computedHeight: e.getBoundingClientRect().height }));
-    const disclosure = page.locator("details").filter({ has: page.locator(".danger-button") }).first(); await disclosure.locator("summary").click();
+    await page.locator(".expense-detail:has(.inline-reversal) > summary").first().click();
+    const disclosure = page.locator(".inline-reversal").filter({ has: page.locator(".danger-button") }).first(); await disclosure.locator("summary").click();
     const opened = await disclosure.locator(".danger-button").evaluate(e => { const range = document.createRange(); range.selectNodeContents(e); return { height: e.getBoundingClientRect().height, width: e.getBoundingClientRect().width, textHeight: range.getBoundingClientRect().height, lineHeight: getComputedStyle(e).lineHeight, openDetails: !!e.closest("details[open]") }; });
     await page.screenshot({ path: resolve(out, `expense-reversal-open-${theme}.png`) });
     expect(opened.openDetails).toBe(true); expect(opened.height).toBeGreaterThanOrEqual(44);

@@ -126,7 +126,7 @@ test("C84 manual/system theme SSR, persistence, no-JS and dirty-form isolation",
   page.once("dialog", d => d.accept()); await ready(page, "/settings");
   // Visit an SPA history entry before changing preference, then restore that entry.
   await page.locator('.theme-options').getByRole("radio", { name: "Sáng", exact: true }).check();
-  await page.getByRole("link", { name: "Khoản vay", exact: true }).click(); await expect(page).toHaveURL(/\/loans$/);
+  await page.getByRole("link", { name: "Tài chính", exact: true }).click(); await expect(page).toHaveURL(/\/loans$/);
   await page.goBack(); await expect(page).toHaveURL(/\/settings$/);
   await page.locator('.theme-options').getByRole("radio", { name: "Tối", exact: true }).check();
   await page.goForward(); await expect(page).toHaveURL(/\/loans$/);
@@ -157,7 +157,7 @@ test("C84 boundary text, amount, privacy and contrast matrix across both themes"
     await page.context().addCookies([{ name: "qlv_theme", value: theme, url: base }]); await page.emulateMedia({ colorScheme: theme === "light" ? "dark" : "light" }); await page.setViewportSize({ width, height: 900 });
     for (const route of ["counterparties", "expenses", "notifications", "settings", "dashboard", "loans", "login"]) {
       await ready(page, `/${route}`);
-      if (route === "expenses") await page.locator(".expense-category-details > summary").click();
+      if (route === "expenses") await expect(page.locator(".expense-category-list")).toBeVisible();
       if (route === "settings") await page.locator('.theme-options input:checked').focus();
       if (route === "notifications") await page.locator('.filter-pills a').last().hover();
       const result = await page.evaluate(() => {
@@ -184,6 +184,7 @@ test("C84 boundary text, amount, privacy and contrast matrix across both themes"
     }
     await ready(page, "/expenses?page=2");
     const stressExpense = page.locator(".expense-card").filter({ hasText: "N".repeat(500) }); await expect(stressExpense).toBeVisible();
+    await stressExpense.locator(".expense-detail > summary").click();
     const stress = await stressExpense.evaluate(e => {
       const text = [...e.querySelectorAll<HTMLElement>("h2,.notes-copy")]; const money = e.querySelector<HTMLElement>(".counterparty-card-heading > strong")!;
       const range = document.createRange(); range.selectNodeContents(money);
@@ -197,7 +198,8 @@ test("C84 boundary text, amount, privacy and contrast matrix across both themes"
     expect(menuBounds.left).toBeGreaterThanOrEqual(0); expect(menuBounds.right).toBeLessThanOrEqual(menuBounds.viewport);
     if (capture && width === 375) await page.screenshot({ path: resolve(out, `counterparty-menu-${width}-${theme}.png`) });
     await menu.locator("summary").focus(); await page.keyboard.press("Escape"); await expect(menu).not.toHaveAttribute("open"); await expect(menu.locator("summary")).toBeFocused();
-    await ready(page, "/expenses"); const reversal = page.locator(".inline-reversal").first(); await reversal.locator("summary").click();
+    await ready(page, "/expenses"); await page.locator(".expense-detail:has(.inline-reversal) > summary").first().click();
+    const reversal = page.locator(".inline-reversal").first(); await reversal.locator("summary").click();
     const reverseButton = reversal.getByRole("button", { name: "Xác nhận đảo", exact: true }); await expect(reverseButton).toBeVisible();
     const textBounds = await reverseButton.evaluate(e => { const range = document.createRange(); range.selectNodeContents(e); return { height: range.getBoundingClientRect().height, line: parseFloat(getComputedStyle(e).lineHeight), width: e.getBoundingClientRect().width }; });
     expect(textBounds.height).toBeLessThanOrEqual(textBounds.line * 1.5); expect(textBounds.width).toBeGreaterThanOrEqual(44);
@@ -207,7 +209,7 @@ test("C84 boundary text, amount, privacy and contrast matrix across both themes"
     await page.getByRole("button", { name: "Ẩn số tiền (Chế độ riêng tư)" }).first().click();
     await expect(page.locator(".expense-category-track,.expense-category-value")).toHaveCount(0); await expect(page.locator(".chart-privacy-notice")).toHaveCount(1);
     await page.reload(); await expect(page.locator(".expense-category-track,.expense-category-value")).toHaveCount(0);
-    await page.getByRole("button", { name: "Hiển thị số tiền", exact: true }).first().click(); await page.locator(".expense-category-details > summary").click(); await expect(page.locator(".expense-category-track")).toHaveCount(2);
+    await page.getByRole("button", { name: "Hiển thị số tiền", exact: true }).first().click(); await expect(page.locator(".expense-category-list")).toBeVisible(); await expect(page.locator(".expense-category-track")).toHaveCount(2);
   }
   evidence.checks.push("F4/F5/F6/F7 manual opposite OS 70 route-width samples; complete text/nowrap amounts/44px/contrast; derived privacy absent on reload and restored");
 });

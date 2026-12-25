@@ -36,12 +36,13 @@ test("C149 mobile and desktop journals, stale review, reversals and read-only co
   const button = (name: string) => page.getByRole("button",{name,exact:true});
   await button("Đăng nhập").click();
   await expect(page).toHaveURL(/dashboard/);
-  await button("Thêm").click();
-  await page.getByRole("dialog").getByRole("link",{name:"Thấu chi"}).click();
+  await page.getByRole("link",{name:"Tài chính",exact:true}).click();
+  await page.locator(".finance-tabs").getByRole("link",{name:"Thấu chi"}).press("Enter");
   await expect(page).toHaveURL(/overdrafts/);
   const book = page.locator(".od-book");
   await expect(book).toHaveCount(0);
   await button("Hiển thị số tiền").click();
+  await book.locator(".finance-action").click();
   const field = (name: string) => book.locator('[name="'+name+'"]:visible');
   const fill = async (name: string, value: string) => field(name).fill(value);
   const check = () => button("Kiểm tra trước khi ghi").click();
@@ -63,6 +64,8 @@ test("C149 mobile and desktop journals, stale review, reversals and read-only co
   await post();
   await expect(page).toHaveURL(/account=/);
   await expect(book).toContainText("4.000.000");
+  await expect(field("day")).toHaveCount(0);
+  await book.locator(".finance-action").click();
   await fill("day","2025-01-02");
   await fill("amount","1500000");
   await check();
@@ -81,6 +84,7 @@ test("C149 mobile and desktop journals, stale review, reversals and read-only co
   expect((await snapshot()).version).toBe("1:1");
   await button("Tải lại sổ").click();
   await expect(book).toContainText("Báo nợ ngày 22");
+  await book.locator(".finance-action").click();
   await fill("amount","2000000");
   await fill("day","2025-01-03");
   await post();
@@ -109,6 +113,8 @@ test("C149 mobile and desktop journals, stale review, reversals and read-only co
   await page.evaluate(() => window.scrollTo(0,0));
   await expect(book.getByRole("status")).toContainText("Đã ghi sổ");
   const before = await snapshot();
+  await expect(book).not.toContainText("Khoản mẫu C149");
+  await book.getByRole("link",{name:"Quản lý hạn mức"}).click();
   await book.getByRole("link",{name:/Khoản mẫu C149/}).click();
   await expect(book).toContainText("Chỉ đọc");
   await expect(book.locator("form")).toHaveCount(0);
@@ -134,7 +140,9 @@ test("C149 mobile and desktop journals, stale review, reversals and read-only co
   }).throwOnError();
   await page.goto("/overdrafts");
   await book.getByRole("link",{name:/MyCash/}).click();
-  await expect(book.getByRole("heading",{name:"Ghi giao dịch · MyCash"})).toBeVisible();
+  await expect(book.getByRole("heading",{name:"MyCash"})).toBeVisible();
+  await book.locator(".finance-action").click();
+  await expect(field("kind")).toBeVisible();
   await expect(book).toContainText("3.500.000");
   await expect(book).not.toContainText("12.345");
   await expect(book).toContainText("1.875.000");

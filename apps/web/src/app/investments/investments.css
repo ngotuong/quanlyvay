@@ -2,7 +2,14 @@
 .investments .ui-card { padding:clamp(14px, 2vw, 24px); min-width:0; }
 .investments :is(h2,h3,summary) { font-size:1.05rem; font-weight:650; }
 .investments summary { cursor:pointer; padding-block:10px; }
-.investments summary span { color:var(--primary); margin-inline-start:8px; font-variant-numeric:tabular-nums; }
+.investments article { border-top:1px solid var(--border); margin-top:10px; }
+.investments .inv-project { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto; gap:8px; align-items:center; font-size:16px; }
+.inv-project span:nth-child(2) { text-align:right; font-variant-numeric:tabular-nums; }
+.inv-project small { display:block; color:var(--foreground-muted); font-size:14px; font-weight:500; margin-top:3px; }
+.investments .finance-balance { margin-top:0; }
+.investments .finance-extra summary { font-size:14px; color:var(--primary); }
+.investments .finance-action { margin-bottom:10px; }
+.investments details:not([open]) > .finance-action { margin-bottom:0; }
 .inv-fields,.inv-metrics { display:grid; gap:14px; grid-template-columns:repeat(auto-fit,minmax(min(100%,205px),1fr)); align-items:end; min-width:0; }
 .inv-fields label { display:grid; gap:6px; min-width:0; font-weight:500; }
 .inv-fields .ui-input { width:100%; min-width:0; font-size:1rem; }
