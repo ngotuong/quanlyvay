@@ -33,29 +33,34 @@ idempotency.
 - Trả gốc không được làm dư nợ âm; trả gốc ngày D giảm dư nợ từ D+1.
 - Tự rebuild lịch sử sau khi ghi.
 
-### `record_lifecycle_event(...)`
+### `record_lifecycle_event_v4(...)`
 
 - Nhận `RATE_CHANGE`, `BAD_DEBT_START` hoặc `INTEREST_RESUME`.
 - Đổi lãi suất và resume có hiệu lực đầu ngày D.
 - Nợ xấu ngày D vẫn tính lãi và dừng từ D+1.
 - Resume chỉ hợp lệ sau một lần tạm dừng.
-- Khi tiếp tục tính lãi mà không nhập lãi suất, RPC lưu mức lãi ngày **tại thời điểm ghi**.
-  RPC chọn sự kiện đổi lãi hoặc tiếp tục tính lãi gần nhất đã có trong sổ với ngày hiệu lực
-  trước ngày tiếp tục. Nếu chưa có sự kiện phù hợp, RPC lấy mức lãi ban đầu của khoản vay.
-  Nếu nhập lãi suất mới, RPC lưu mức lãi ngày quy đổi từ lãi suất đó.
-- Ghi thêm sự kiện lùi ngày về sau không cập nhật mức đã lưu. Vì vậy thứ tự nhập có thể
-  làm thay đổi kết quả (FIN-01). C137 giữ nguyên hành vi này. C138 sẽ xử lý riêng.
+- Nếu để trống lãi suất khi bật lại, v4 lưu `daily_rate_percent = null`. Với từng ngày
+  tính lãi, kể cả ngày quá hạn, hệ thống chọn sự kiện đổi hoặc bật lại lãi gần nhất
+  có mức lãi cụ thể và đã có hiệu lực. Nếu chưa có, dùng mức ban đầu. Nhập bổ sung
+  sự kiện lùi ngày sẽ được tính lại theo ngày hiệu lực (FIN-01).
+- Nhập 0 là đặt lãi suất 0%. Mở kỳ mới vẫn cần lãi suất lớn hơn 0. Phần xem trước
+  giảm gốc dùng cùng quy tắc chọn lãi suất.
+- Các phiên bản đến v3 vẫn lưu mức lãi tại lúc ghi. C138 không suy diễn hoặc thay
+  đổi lãi suất đã lưu. Trong giai đoạn chuyển phiên bản, nếu PostgREST chưa có v4,
+  Server Action chỉ dùng v3 cho đầu vào tương thích. Bật lại với lãi suất trống
+  sẽ yêu cầu thử lại. Không gửi lại khi mất kết nối hoặc gặp lỗi nghiệp vụ.
 
 ### Định nghĩa tính lãi và kiểm thử hồi quy
 
-Migration `20261229045937_c137_consolidate_loan_engine.sql` chứa cả hai hàm đang dùng.
+Migration `20261229045937_c137_consolidate_loan_engine.sql` chứa định nghĩa
 `private.calculate_loan_json` bổ sung thông tin chờ trả gốc và truyền ngày dừng lãi vào
-`private.calculate_with_pauses`. Hàm này tính từng kỳ trên danh mục sau khi loại các
-khoản đã chuyển sang thấu chi. RPC công khai `calculate_loan` giữ nguyên chữ ký.
+`private.calculate_with_pauses`. Định nghĩa tính theo ngày được cập nhật trọn vẹn tại
+`20261229072417_c138_chronological_resume.sql`, giữ bộ lọc khoản đã chuyển thấu chi.
+RPC công khai `calculate_loan` giữ nguyên chữ ký.
 
-Khi thay đổi có chủ đích, kiểm tra lại cả hai định nghĩa bằng pgTAP 234 và chạy
-`node supabase/tests/differential/diff.js` trên C20-test đã áp migration. Bộ kiểm thử
-dùng dữ liệu giả, tính lãi độc lập bằng BigInt và hoàn tác giao dịch sau mỗi seed.
+Kiểm tra định nghĩa với pgTAP 234, hai thứ tự nhập với pgTAP 235 và sáu seed bằng
+`node supabase/tests/differential/diff.js` trên C20-test đã áp migration. Bộ vi sai dùng
+dữ liệu giả, tính lãi độc lập bằng BigInt và hoàn tác giao dịch sau mỗi seed.
 
 ### `preview_principal_restructure(...)` / `restructure_loan_principal(...)`
 

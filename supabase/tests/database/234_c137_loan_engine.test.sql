@@ -5,8 +5,8 @@ select plan(2);
 -- Update deliberately when changing either half of the effective engine.
 select is(
   md5(pg_get_functiondef('private.calculate_with_pauses(uuid,date,datemultirange)'::regprocedure)),
-  '24d2772c88b6c83cbfa0057b0bfd1c90',
-  'C137: daily accrual and portfolio filtering match the reviewed definition'
+  '9da56bc8e8196d6402c8592c80e54ad1',
+  'C138: daily accrual and portfolio filtering match the reviewed definition'
 );
 select is(
   md5(pg_get_functiondef('private.calculate_loan_json(uuid,date)'::regprocedure)),

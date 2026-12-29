@@ -246,7 +246,7 @@ export async function recordLifecycleAction(
   const parsed = lifecycleSchema.safeParse(values(formData));
   if (!parsed.success) return validationFailure(parsed.error);
   const supabase = await createClient();
-  const { error } = await supabase.rpc("record_lifecycle_event_v3", {
+  const args = {
     p_loan_id: parsed.data.loanId,
     p_event_type: parsed.data.eventType,
     p_effective_date: parsed.data.effectiveDate,
@@ -254,7 +254,15 @@ export async function recordLifecycleAction(
     p_period_rate_percent: parsed.data.periodRatePercent,
     p_note: parsed.data.note,
     p_reset_cycle: parsed.data.resetCycle,
-  });
+  };
+  let { error } = await supabase.rpc("record_lifecycle_event_v4", args);
+  // C138 rollout only. Never replay ambiguous failures or snapshot an implicit rate.
+  if (error?.code === "PGRST202" && error.message.includes("record_lifecycle_event_v4")) {
+    if (args.p_event_type === "INTEREST_RESUME" && args.p_period_rate_percent === null) {
+      return databaseFailure("Hệ thống đang cập nhật. Vui lòng thử bật lại tính lãi sau.");
+    }
+    ({ error } = await supabase.rpc("record_lifecycle_event_v3", args));
+  }
   if (error) return databaseFailure("Không thể cập nhật trạng thái hoặc lãi suất tại ngày đã chọn.");
   revalidatePath(`/loans/${parsed.data.loanId}`);
   revalidatePath("/loans");

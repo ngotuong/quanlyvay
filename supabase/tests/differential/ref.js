@@ -17,23 +17,8 @@ function halfUp(num, den) {
   return (num * 2n + den) / (2n * den);
 }
 exports.rateFromPeriod = rateFromPeriod;
-// C137: an implicit resume snapshots the latest strictly earlier rate known
-// when entered. Model that from the input stream, never from the SQL result.
-function snapshotResumes(events, initial) {
-  const prior = [];
-  for (const event of events) {
-    if (event.type === "INTEREST_RESUME" && event.daily == null) {
-      const previous = prior
-        .filter((e) => e.daily != null && e.date < event.date)
-        .sort((a, b) => D(a.date) - D(b.date) || a.seq - b.seq)
-        .at(-1);
-      prior.push({ ...event, daily: previous?.daily ?? initial });
-    } else prior.push(event);
-  }
-  return prior;
-}
-exports.compute = (loan, events, asOf, { snapshot = true } = {}) => {
-  if (snapshot) events = snapshotResumes(events, loan.daily);
+// Missing resume rates are resolved by effective date, never by entry order.
+exports.compute = (loan, events, asOf) => {
   const tx = events.filter((e) => e.kind === "TX" && !e.reversed),
     ev = events.filter((e) => e.kind === "EV");
   const start = D(loan.disbursement),

@@ -12,6 +12,8 @@ const cases = [
   [11, 37, 397, 23],
   [23, 39, 448, 16],
   [101, 38, 429, 23],
+  [138, 39, 466, 0, true],
+  [271, 40, 560, 0, true],
 ];
 async function compare(
   c,
@@ -19,6 +21,7 @@ async function compare(
   expectedLoans,
   expectedPeriods,
   expectedRejected,
+  backdated = false,
 ) {
   // Preserve the audit generator's exact sequence (Number is only used for sampling).
   let seed = initialSeed;
@@ -52,7 +55,7 @@ async function compare(
   let checked = 0,
     rejected = 0,
     periodsChecked = 0;
-  const ruleDifferences = [];
+  let backdatedPairs = 0;
   for (let i = 0; i < 40; i++) {
     const cycle = pick([15, 30]);
     const periodRate = pick(["3", "2", "1.5", "1.7", "0.9", "2.25", "0", "5"]);
@@ -98,7 +101,32 @@ async function compare(
     };
     const events = [];
     let seq = 0;
-    const nev = Math.floor(rnd() * 9);
+    // Enter three pause/resume pairs newest first. The two later resumes
+    // must both inherit the earliest explicit rate, even when that rate is zero.
+    if (backdated) {
+      for (const offset of [24, 14, 4]) {
+        for (const type of ["BAD_DEBT_START", "INTEREST_RESUME"]) {
+          const resume = type === "INTEREST_RESUME";
+          const date = addDays(disb, offset + (resume ? pick([1, 2, 3]) : 0));
+          const rate =
+            resume && offset === 4 ? pick(["0", "2.5", "6", "1.7"]) : null;
+          await c.query(
+            "select public.record_lifecycle_event_v4($1,$2,$3,$4,$5,null,false)",
+            [loanId, type, date, k + ":backdated:" + seq, rate],
+          );
+          events.push({
+            kind: "EV",
+            type,
+            date,
+            rate,
+            daily: rate == null ? null : R.rateFromPeriod(rate, cycle),
+            seq: seq++,
+          });
+        }
+        backdatedPairs++;
+      }
+    }
+    const nev = backdated ? 0 : Math.floor(rnd() * 9);
     for (let j = 0; j < nev; j++) {
       const date = addDays(
         disb,
@@ -154,7 +182,7 @@ async function compare(
                 ? pick(["2", "4", "1.2"])
                 : pick([null, "2.5"]);
           await c.query(
-            "select public.record_lifecycle_event_v3($1,$2,$3,$4,$5,null,false)",
+            "select public.record_lifecycle_event_v4($1,$2,$3,$4,$5,null,false)",
             [loanId, t, date, k + ":e" + j, rate],
           );
           events.push({
@@ -220,20 +248,15 @@ async function compare(
     );
     checked++;
     periodsChecked += ref.periods.length;
-    // Keep the FIN-01 counterexample visible until the separate rule change.
-    const chronological = R.compute(loan, events, asOf, { snapshot: false });
-    if (chronological.interestBalance !== ref.interestBalance)
-      ruleDifferences.push([
-        i,
-        ref.interestBalance,
-        chronological.interestBalance,
-      ]);
+    if (initialSeed === 7 && i === 11) {
+      assert.equal(
+        db.interestBalanceVnd,
+        "12466666",
+        "FIN-01 historical example",
+      );
+    }
   }
-  assert.deepEqual(
-    ruleDifferences,
-    initialSeed === 7 ? [[11, 12383333n, 12466666n]] : [],
-    "FIN-01 regression",
-  );
+  if (backdated) assert.equal(backdatedPairs, checked * 3);
   assert.deepEqual(
     [checked, periodsChecked, rejected],
     [expectedLoans, expectedPeriods, expectedRejected],
@@ -245,7 +268,7 @@ async function compare(
     periods: periodsChecked,
     rejected,
     mismatches: 0,
-    knownFin01: ruleDifferences.length,
+    backdatedPairs,
   });
 }
 
