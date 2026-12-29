@@ -54,8 +54,9 @@ idempotency.
 
 Migration `20261229045937_c137_consolidate_loan_engine.sql` chứa định nghĩa
 `private.calculate_loan_json` bổ sung thông tin chờ trả gốc và truyền ngày dừng lãi vào
-`private.calculate_with_pauses`. Định nghĩa tính theo ngày được cập nhật trọn vẹn tại
-`20261229072417_c138_chronological_resume.sql`, giữ bộ lọc khoản đã chuyển thấu chi.
+`private.calculate_with_pauses`. Phần tính theo ngày tại
+`20261229132342_c139_loan_reversals.sql` giữ quy tắc kế thừa lãi suất C138 và bộ lọc
+khoản đã chuyển thấu chi. Cả kỳ thường, kỳ quá hạn và lịch nhắc bỏ qua sự kiện đã đảo.
 RPC công khai `calculate_loan` giữ nguyên chữ ký.
 
 Kiểm tra định nghĩa với pgTAP 234, hai thứ tự nhập với pgTAP 235 và sáu seed bằng
@@ -70,6 +71,28 @@ dữ liệu giả, tính lãi độc lập bằng BigInt và hoàn tác giao d�
 - Gốc mới có hiệu lực từ đầu ngày D, còn lãi thanh toán ngày D được phân bổ vào kỳ kết thúc D-1.
 - Retry cùng idempotency key không tạo dữ liệu trùng; thành phần chỉ được đảo qua
   `reverse_principal_restructure`.
+
+### Hoàn tác trong Lịch sử (C139)
+
+- OWNER hoặc EDITOR chọn **Hoàn tác** trên dòng đổi lãi, chuyển nợ xấu, bật lại
+  tính lãi hoặc giảm gốc mở kỳ mới. Nhập lý do, xem số dư đến hôm nay, đối chiếu
+  và xác nhận. Hãy kiểm tra các khoản đã thu nếu lãi sau điều chỉnh âm.
+- `undo_loan_history` khóa khoản vay và mô phỏng đúng thao tác trong giao dịch con
+  được quay lui. Khi xác nhận, SQL kiểm lại người ghi, lý do, mã yêu cầu, ngày,
+  phiên bản lịch sử và kết quả tính trước/sau dưới khóa. Sai mã xem trước thì
+  toàn bộ thay đổi bị hủy. Gửi lại cùng yêu cầu đã thành công không ghi lần hai.
+- `reverse_lifecycle_event` chỉ thêm vào `loan_lifecycle_event_reversals`. Dòng gốc
+  và mốc mở kỳ vẫn bất biến. Chỉ mục duy nhất có điều kiện trên bảng khóa dẫn
+  xuất `private.loan_history_slots` cho phép nhập lại cùng ngày bằng mã mới.
+  Áp dụng tương tự với giảm gốc. Bản xuất Sync dùng sự kiện và mốc còn hiệu lực.
+- Hoàn tác tất toán trước. Với nợ xấu và bật lại lãi, xử lý lần gần nhất trước.
+  Không tách nợ xấu thuộc khởi tạo số dư. Giữ riêng quy trình chờ trả gốc ở Thiết lập.
+  Nếu lịch sử có giảm gốc phụ thuộc, xử lý giảm gốc trước. Khi đảo giảm gốc,
+  `reverse_principal_restructure` đảo cả gốc và lãi liên kết vào ngày xác nhận.
+- Hệ thống tính lại các kỳ, ngừng nhắc lãi cũ và để lịch tự động đánh giá lại.
+  Không thu hồi được Push đã gửi. Kiểm thử pgTAP 236 và E2E C139 dùng sổ giả.
+- Nếu quay lui giao diện, giữ migration và các bộ đọc mới. Không khôi phục chỉ mục
+  cũ sau khi đã nhập lại cùng ngày. Giao diện cũ không hiển thị trạng thái hoàn tác.
 
 ### `reverse_transaction(...)`
 

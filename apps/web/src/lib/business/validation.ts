@@ -227,3 +227,24 @@ export const principalWaitSchema = z.object({
   ((v.mode === "ONCE") === Boolean(v.onceOn)) &&
   (Boolean(v.expected) === Boolean(v.confirmation))
 );
+
+export const historyUndoSchema = z.object({
+  loanId: uuid,
+  target: uuid,
+  kind: z.enum(["event", "restructure"]),
+  reason: requiredText("Lý do hoàn tác", 500),
+  idempotencyKey: uuid,
+  expected: z.string().regex(/^[a-f0-9]{64}$/).optional(),
+  confirmation: z.literal("confirmed").optional(),
+}).refine(input => Boolean(input.expected) === Boolean(input.confirmation), {
+  message: "Hãy xem trước và xác nhận số dư.", path: ["confirmation"],
+});
+
+const signedVnd = z.string().regex(/^-?\d+$/);
+export const historyUndoPreviewSchema = z.object({
+  asOf: businessDate, token: z.string().regex(/^[a-f0-9]{64}$/),
+  reset: z.boolean(),
+  principalBefore: signedVnd, principalAfter: signedVnd,
+  interestBefore: signedVnd, interestAfter: signedVnd,
+  statusAfter: z.enum(["ACTIVE", "OVERDUE", "BAD_DEBT"]),
+});

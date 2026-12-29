@@ -200,7 +200,8 @@ async function compare(
         await c.query("release savepoint s");
         const duplicate =
           e.code === "23505" &&
-          e.constraint === "lifecycle_unique_kind_per_day";
+          e.constraint === "history_active_kind" &&
+          e.message === "HISTORY_DATE_CONFLICT";
         const invalid =
           e.code === "23514" &&
           [

@@ -2,13 +2,15 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { requireOwnerProfile, requireWriterProfile } from "@/lib/auth/session";
+import { requireAuthenticatedProfile, requireOwnerProfile, requireWriterProfile } from "@/lib/auth/session";
 import {
   counterpartySchema,
   correctLoanTermsSchema,
   createLoanSchema,
   deleteCounterpartySchema,
   expenseSchema,
+  historyUndoPreviewSchema,
+  historyUndoSchema,
   lifecycleSchema,
   legacyOnboardingSchema,
   paymentSchema,
@@ -263,6 +265,12 @@ export async function recordLifecycleAction(
     }
     ({ error } = await supabase.rpc("record_lifecycle_event_v3", args));
   }
+  if (error?.message === "Conflicting later history or schedule boundary") {
+    return databaseFailure("Ngày mở kỳ trùng hoặc có thay đổi về sau. Hãy kiểm tra Lịch sử.");
+  }
+  if (error?.message === "HISTORY_DATE_CONFLICT") {
+    return databaseFailure("Ngày này đã có thay đổi cùng loại hoặc trạng thái khác. Hãy kiểm tra Lịch sử.");
+  }
   if (error) return databaseFailure("Không thể cập nhật trạng thái hoặc lãi suất tại ngày đã chọn.");
   revalidatePath(`/loans/${parsed.data.loanId}`);
   revalidatePath("/loans");
@@ -389,4 +397,47 @@ export async function changePrincipalWaitAction(
   if (!input.expected) return { ok: false, message: "", waitPreview: data };
   revalidatePath("/", "layout");
   return { ok: true, message: "Đã cập nhật tính lãi và lịch nhắc gốc." };
+}
+
+const undoErrors: Record<string, string> = {
+  UNDO_SETTLEMENT_FIRST: "Hãy hoàn tác tất toán trước.",
+  UNDO_WAIT_FIRST: "Hãy hoàn tác điều chỉnh chờ trả gốc sau ngày này trước.",
+  UNDO_LATER_STATE_FIRST: "Hãy hoàn tác lần chuyển nợ xấu hoặc bật lại tính lãi gần nhất trước.",
+  UNDO_RESTRUCTURE_FIRST: "Hãy hoàn tác lần giảm gốc mở kỳ mới sau ngày này trước.",
+  ONBOARDING_COMPONENT: "Đây là một phần của số dư đầu kỳ, không thể hoàn tác riêng.",
+  EVENT_NOT_ACTIVE: "Sự kiện đã được hoàn tác. Hãy tải lại lịch sử.",
+  "This principal restructure was already reversed": "Lần giảm gốc này đã được hoàn tác.",
+  "Later loan activity must be reversed before reversing this restructure":
+    "Hãy hoàn tác các giao dịch và thay đổi sau lần giảm gốc này trước.",
+};
+
+export async function undoLoanHistoryAction(
+  _state: BusinessActionState, form: FormData,
+): Promise<BusinessActionState> {
+  const profile = await requireAuthenticatedProfile();
+  if (profile.role !== "OWNER" && profile.role !== "EDITOR") {
+    return databaseFailure("Tài khoản chỉ xem không thể hoàn tác. Hãy tải lại lịch sử.");
+  }
+  const parsed = historyUndoSchema.safeParse(values(form));
+  if (!parsed.success) return validationFailure(parsed.error);
+  const input = parsed.data;
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("undo_loan_history", {
+    p_loan_id: input.loanId, p_kind: input.kind, p_target: input.target,
+    p_reason: input.reason, p_key: input.idempotencyKey, p_expected: input.expected ?? null,
+  });
+  if (error) {
+    if (error.code === "40001") return databaseFailure("Số liệu đã thay đổi. Hãy xem trước lại.");
+    if (error.code === "23505") return databaseFailure("Mã xác nhận đã được dùng. Hãy tải lại lịch sử.");
+    if (error.code === "PGRST202") return databaseFailure("Hệ thống đang cập nhật. Vui lòng thử lại sau.");
+    return databaseFailure(undoErrors[error.message] ?? "Chưa thể hoàn tác. Hãy kiểm tra lại lịch sử khoản vay.");
+  }
+  if (!input.expected) {
+    const preview = historyUndoPreviewSchema.safeParse(data);
+    return preview.success ? { ok: false, message: "", undoPreview: preview.data }
+      : databaseFailure("Không đọc được số dư sau hoàn tác.");
+  }
+  if (data?.confirmed !== true) return databaseFailure("Chưa xác nhận được kết quả. Hãy kiểm tra lịch sử.");
+  revalidatePath("/", "layout");
+  return { ok: true, message: "Đã hoàn tác và tính lại số dư." };
 }

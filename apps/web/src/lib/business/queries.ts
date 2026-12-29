@@ -312,6 +312,21 @@ export async function getLoanWorkspace(id: string, section: LoanWorkspaceSection
   const asOfDate = todayInVietnam();
   const loadTransactions = section === "history" || section === "settings";
   const loadEvents = section === "history" || section === "settings";
+  // A missing C139 relationship during rollout must not hide the original timeline.
+  async function loadLifecycleEvents() {
+    const columns = "id, event_type, effective_date, daily_rate_percent::text, note, idempotency_key, created_at, loan_interest_cycle_resets(effective_date)";
+    const read = (withReversals: boolean) => fetchAllRows((from, to) => supabase
+      .from("loan_lifecycle_events")
+      .select(withReversals ? columns + ", loan_lifecycle_event_reversals(reason, created_at)" : columns)
+      .eq("loan_id", id).order("effective_date", { ascending: false }).order("id").range(from, to)
+      .overrideTypes<LifecycleEvent[], { merge: false }>());
+    const result = await read(section === "history");
+    const error = result.error as { code?: string; message?: string } | null;
+    if (error?.code === "PGRST200" && error.message?.includes("loan_lifecycle_event_reversals")) {
+      return read(false);
+    }
+    return result;
+  }
   const [loanResult, transactionsResult, eventsResult, waitEventsResult, settlementReversalsResult, principalRestructuresResult, onboardingResult, calculationResult, termSummaryResult, scheduleResult, managementSummaryResult] = await Promise.all([
     supabase
       .from("loans")
@@ -324,11 +339,7 @@ export async function getLoanWorkspace(id: string, section: LoanWorkspaceSection
       .eq("loan_id", id)
       .order("transaction_date", { ascending: false })
       .order("created_at", { ascending: false }).order("id").range(from, to)) : Promise.resolve({ data: [], error: null }),
-    loadEvents ? fetchAllRows((from, to) => supabase
-      .from("loan_lifecycle_events")
-      .select("id, event_type, effective_date, daily_rate_percent::text, note, idempotency_key, created_at, loan_interest_cycle_resets(effective_date)")
-      .eq("loan_id", id)
-      .order("effective_date", { ascending: false }).order("id").range(from, to)) : Promise.resolve({ data: [], error: null }),
+    loadEvents ? loadLifecycleEvents() : Promise.resolve({ data: [], error: null }),
     section === "history" ? fetchAllRows((from, to) => supabase
       .from("principal_wait_events")
       .select("id, operation, effective_date, reminder_mode, month_day, once_on, created_at")
@@ -340,9 +351,10 @@ export async function getLoanWorkspace(id: string, section: LoanWorkspaceSection
       .order("reversal_date", { ascending: false }).order("id").range(from, to)) : Promise.resolve({ data: [], error: null }),
     section === "history" ? fetchAllRows((from, to) => supabase
       .from("loan_principal_restructures")
-      .select("id, effective_date, principal_before_vnd::text, principal_payment_vnd::text, principal_after_vnd::text, interest_settled_vnd::text, principal_transaction_id, interest_transaction_id, note, idempotency_key, created_at")
+      .select("id, effective_date, principal_before_vnd::text, principal_payment_vnd::text, principal_after_vnd::text, interest_settled_vnd::text, principal_transaction_id, interest_transaction_id, note, idempotency_key, created_at, loan_principal_restructure_reversals(reason, created_at)")
       .eq("loan_id", id)
-      .order("effective_date", { ascending: false }).order("id").range(from, to)) : Promise.resolve({ data: [], error: null }),
+      .order("effective_date", { ascending: false }).order("id").range(from, to)
+      .overrideTypes<PrincipalRestructure[], { merge: false }>()) : Promise.resolve({ data: [], error: null }),
     (section === "history" || section === "settings") ? supabase
       .from("legacy_loan_onboardings")
       .select("id, as_of_date, principal_outstanding_vnd::text, interest_collected_vnd::text, bad_debt_since, note, idempotency_key, created_at")

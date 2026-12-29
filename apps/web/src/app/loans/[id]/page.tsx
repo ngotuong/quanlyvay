@@ -12,6 +12,7 @@ import { LoanCorrectionForm } from "@/components/business/loan-correction-form";
 import { LoanForm } from "@/components/business/loan-form";
 import { LegacyOnboardingForm } from "@/components/business/legacy-onboarding-form";
 import { PeriodInterestPaymentForm } from "@/components/business/period-interest-payment-form";
+import { HistoryUndo } from "@/components/business/history-undo";
 import { ReversalForm } from "@/components/business/reversal-form";
 import { SettlementReversalForm } from "@/components/business/settlement-reversal-form";
 import { requireAuthenticatedProfile } from "@/lib/auth/session";
@@ -97,8 +98,18 @@ export default async function LoanDetailPage({ params, searchParams }: { params:
   const onboardingComponentKeys = new Set(onboarding ? [`${onboarding.idempotency_key}:principal`, `${onboarding.idempotency_key}:interest`] : []);
   const restructureComponentIds = new Set(principalRestructures.flatMap((item) => [item.principal_transaction_id, item.interest_transaction_id].filter((id): id is string => Boolean(id))));
   const canOnboardLegacy = !wait && !onboarding && events.length === 0 && transactions.every((item) => item.type === "DISBURSEMENT" || item.type === "REVERSAL");
+  function undoControl(kind: "event" | "restructure", item: { id: string; effective_date: string },
+    label: string, reversal?: { reason: string; created_at: string } | null) {
+    if (reversal) return <div>
+      <strong>Đã hoàn tác · {formatDateTime(reversal.created_at)}</strong>
+      <PrivacyRegion><p>{reversal.reason}</p></PrivacyRegion>
+    </div>;
+    if (!canWrite || status === "SETTLED" || reversal === undefined) return null;
+    return <PrivacyRegion><HistoryUndo loanId={loan.id} target={item.id}
+      kind={kind} label={label} date={item.effective_date} /></PrivacyRegion>;
+  }
   const timeline = [
-    ...transactions.filter((item) => !restructureComponentIds.has(item.id)).map((item) => ({ kind: "transaction" as const, date: item.transaction_date, createdAt: item.created_at, item })),
+    ...transactions.filter((item) => !restructureComponentIds.has(item.id) && !restructureComponentIds.has(item.reversal_of_id ?? "")).map((item) => ({ kind: "transaction" as const, date: item.transaction_date, createdAt: item.created_at, item })),
     ...events.map((item) => ({ kind: "event" as const, date: item.effective_date, createdAt: item.created_at, item })),
     ...waitEvents.map((item) => ({
       kind: "wait" as const,
@@ -171,7 +182,10 @@ export default async function LoanDetailPage({ params, searchParams }: { params:
         {timeline.length === 0 ? <p className="empty-copy">Chưa có sự kiện.</p> : <div className="timeline-list compact-timeline">{timeline.slice((page-1)*25, page*25).map((entry) => entry.kind === "transaction" ? (
           <article className="timeline-item" key={`t-${entry.item.id}`}><span className="timeline-dot" data-transaction={entry.item.type} /><div><div className="timeline-heading"><strong>{transactionLabels[entry.item.type]}</strong><time>{formatDate(entry.item.transaction_date)}</time></div><p className="timeline-amount"><PrivacyAmount value={formatVnd(entry.item.amount_vnd)} />{entry.item.expenses?.category ? <> · <PrivacyRegion>{entry.item.expenses.category}</PrivacyRegion></> : null}</p>{entry.item.note ? <PrivacyRegion><p>{entry.item.note}</p></PrivacyRegion> : null}{canWrite && entry.item.type !== "DISBURSEMENT" && entry.item.type !== "REVERSAL" && !reversedIds.has(entry.item.id) && !settlementComponentKeys.has(entry.item.idempotency_key ?? "") && !onboardingComponentKeys.has(entry.item.idempotency_key ?? "") ? <PrivacyForm><ReversalForm loanId={loan.id} transactionId={entry.item.id} idempotencyKey={randomUUID()} /></PrivacyForm> : null}</div></article>
         ) : entry.kind === "event" ? (
-          <article className="timeline-item" key={`e-${entry.item.id}`}><span className="timeline-dot" data-event={entry.item.event_type} /><div><div className="timeline-heading"><strong>{eventLabels[entry.item.event_type]}</strong><time>{formatDate(entry.item.effective_date)}</time></div>{entry.item.daily_rate_percent !== null ? <p>{formatPeriodRate(entry.item.daily_rate_percent, loan.interest_cycle_days)}</p> : entry.item.event_type === "INTEREST_RESUME" ? <p>Áp dụng lãi suất theo ngày hiệu lực</p> : null}{entry.item.loan_interest_cycle_resets?.length ? <p>Mở chu kỳ mới từ {formatDate(entry.item.effective_date)}</p> : null}{entry.item.note ? <PrivacyRegion><p>{entry.item.note}</p></PrivacyRegion> : null}</div></article>
+          <article className="timeline-item" key={`e-${entry.item.id}`}><span className="timeline-dot" data-event={entry.item.event_type} /><div><div className="timeline-heading"><strong>{eventLabels[entry.item.event_type]}</strong><time>{formatDate(entry.item.effective_date)}</time></div>{entry.item.daily_rate_percent !== null ? <p>{formatPeriodRate(entry.item.daily_rate_percent, loan.interest_cycle_days)}</p> : entry.item.event_type === "INTEREST_RESUME" ? <p>Áp dụng lãi suất theo ngày hiệu lực</p> : null}{entry.item.loan_interest_cycle_resets?.length ? <p>Mở chu kỳ mới từ {formatDate(entry.item.effective_date)}</p> : null}{entry.item.note ? <PrivacyRegion><p>{entry.item.note}</p></PrivacyRegion> : null}
+            {entry.item.event_type !== "SETTLEMENT" && (!onboarding || entry.item.idempotency_key !== `${onboarding.idempotency_key}:bad-debt`)
+              ? undoControl("event", entry.item, eventLabels[entry.item.event_type], entry.item.loan_lifecycle_event_reversals) : null}
+          </div></article>
         ) : entry.kind === "wait" ? (
           <article className="timeline-item" key={entry.item.id}><span className="timeline-dot" /><div>
             <div className="timeline-heading"><strong>{{ PAUSE: "Dừng lãi chờ trả gốc", RESUME: "Bật lại tính lãi", REMINDER: "Đổi lịch nhắc gốc", UNDO: "Hoàn tác điều chỉnh chờ trả gốc" }[entry.item.operation]}</strong><time>{formatDate(entry.date)}</time></div>
@@ -181,7 +195,9 @@ export default async function LoanDetailPage({ params, searchParams }: { params:
         ) : entry.kind === "settlementReversal" ? (
           <article className="timeline-item" key={`sr-${entry.item.id}`}><span className="timeline-dot" data-event="SETTLEMENT_REVERSAL" /><div><div className="timeline-heading"><strong>Hoàn tác tất toán</strong><time>{formatDate(entry.item.reversal_date)}</time></div><p><PrivacyRegion>{entry.item.reason}</PrivacyRegion></p></div></article>
         ) : (
-          <article className="timeline-item" key={`pr-${entry.item.id}`}><span className="timeline-dot" data-event="PRINCIPAL_RESTRUCTURE" /><div><div className="timeline-heading"><strong>Giảm gốc &amp; mở kỳ mới</strong><time>{formatDate(entry.item.effective_date)}</time></div><p className="timeline-amount"><PrivacyAmount value={`${formatVnd(entry.item.principal_before_vnd)} → ${formatVnd(entry.item.principal_after_vnd)}`} /></p><p>Gốc thực trả <PrivacyAmount value={formatVnd(entry.item.principal_payment_vnd)} /> · Lãi chốt đến ngày trước <PrivacyAmount value={formatVnd(entry.item.interest_settled_vnd)} /></p>{entry.item.note ? <PrivacyRegion><p>{entry.item.note}</p></PrivacyRegion> : null}</div></article>
+          <article className="timeline-item" key={`pr-${entry.item.id}`}><span className="timeline-dot" data-event="PRINCIPAL_RESTRUCTURE" /><div><div className="timeline-heading"><strong>Giảm gốc &amp; mở kỳ mới</strong><time>{formatDate(entry.item.effective_date)}</time></div><p className="timeline-amount"><PrivacyAmount value={`${formatVnd(entry.item.principal_before_vnd)} → ${formatVnd(entry.item.principal_after_vnd)}`} /></p><p>Gốc thực trả <PrivacyAmount value={formatVnd(entry.item.principal_payment_vnd)} /> · Lãi chốt đến ngày trước <PrivacyAmount value={formatVnd(entry.item.interest_settled_vnd)} /></p>{entry.item.note ? <PrivacyRegion><p>{entry.item.note}</p></PrivacyRegion> : null}
+            {undoControl("restructure", entry.item, "Giảm gốc mở kỳ mới", entry.item.loan_principal_restructure_reversals)}
+          </div></article>
         ))}</div>}
       </section> : null}
 

@@ -1,4 +1,5 @@
 export type BusinessActionState = {
+  undoPreview?: import("zod").infer<typeof import("./validation").historyUndoPreviewSchema>;
   waitPreview?: import("./types").WaitPreview;
   ok: boolean;
   message: string;

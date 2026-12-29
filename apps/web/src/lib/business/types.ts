@@ -111,7 +111,10 @@ export type LoanTransaction = {
   expenses: { category: string } | null;
 };
 
+export type HistoryReversal = { reason: string; created_at: string };
+
 export type LifecycleEvent = {
+  loan_lifecycle_event_reversals?: HistoryReversal | null;
   loan_interest_cycle_resets?: { effective_date: string }[];
   id: string;
   event_type: "RATE_CHANGE" | "BAD_DEBT_START" | "INTEREST_RESUME" | "SETTLEMENT";
@@ -131,6 +134,7 @@ export type SettlementReversal = {
 };
 
 export type PrincipalRestructure = {
+  loan_principal_restructure_reversals?: HistoryReversal | null;
   id: string;
   effective_date: string;
   principal_before_vnd: string;
