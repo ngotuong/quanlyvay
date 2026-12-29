@@ -138,6 +138,9 @@ jobs:
       - name: pgTAP
         if: matrix.shard == 1
         run: supabase test db
+      - name: Differential loan calculations (seeds 7, 11, 23, 101)
+        if: matrix.shard == 1
+        run: node supabase/tests/differential/diff.js
       - name: Auth integration
         if: matrix.shard == 1
         run: pnpm test:auth

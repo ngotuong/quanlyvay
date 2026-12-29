@@ -39,8 +39,23 @@ idempotency.
 - Đổi lãi suất và resume có hiệu lực đầu ngày D.
 - Nợ xấu ngày D vẫn tính lãi và dừng từ D+1.
 - Resume chỉ hợp lệ sau một lần tạm dừng.
-- Nếu resume không truyền lãi suất, database dùng mức có hiệu lực gần nhất; caller có thể truyền
-  mức mới để thay thế.
+- Khi tiếp tục tính lãi mà không nhập lãi suất, RPC lưu mức lãi ngày **tại thời điểm ghi**.
+  RPC chọn sự kiện đổi lãi hoặc tiếp tục tính lãi gần nhất đã có trong sổ với ngày hiệu lực
+  trước ngày tiếp tục. Nếu chưa có sự kiện phù hợp, RPC lấy mức lãi ban đầu của khoản vay.
+  Nếu nhập lãi suất mới, RPC lưu mức lãi ngày quy đổi từ lãi suất đó.
+- Ghi thêm sự kiện lùi ngày về sau không cập nhật mức đã lưu. Vì vậy thứ tự nhập có thể
+  làm thay đổi kết quả (FIN-01). C137 giữ nguyên hành vi này. C138 sẽ xử lý riêng.
+
+### Định nghĩa tính lãi và kiểm thử hồi quy
+
+Migration `20261229045937_c137_consolidate_loan_engine.sql` chứa cả hai hàm đang dùng.
+`private.calculate_loan_json` bổ sung thông tin chờ trả gốc và truyền ngày dừng lãi vào
+`private.calculate_with_pauses`. Hàm này tính từng kỳ trên danh mục sau khi loại các
+khoản đã chuyển sang thấu chi. RPC công khai `calculate_loan` giữ nguyên chữ ký.
+
+Khi thay đổi có chủ đích, kiểm tra lại cả hai định nghĩa bằng pgTAP 234 và chạy
+`node supabase/tests/differential/diff.js` trên C20-test đã áp migration. Bộ kiểm thử
+dùng dữ liệu giả, tính lãi độc lập bằng BigInt và hoàn tác giao dịch sau mỗi seed.
 
 ### `preview_principal_restructure(...)` / `restructure_loan_principal(...)`
 

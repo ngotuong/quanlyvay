@@ -11,7 +11,7 @@ Các job bắt buộc:
 - `Workflow policy`: kiểm tra policy nội bộ và lint cú pháp workflow bằng actionlint.
 - `Quality and build`: frozen install, lint, typecheck, unit/regression test và production build.
 - `Dependency and secret scan`: quét toàn bộ Git history bằng Gitleaks và chặn dependency mức High.
-- `Supabase Auth pgTAP and E2E`: reset đủ migration, DB lint, pgTAP, Auth và Playwright E2E.
+- `Supabase Auth pgTAP and E2E`: reset đủ migration, DB lint, pgTAP, vi sai tính lãi, Auth và Playwright E2E.
 - `Required CI gate`: chỉ thành công khi cả bốn job trên đều `success`; job bị lỗi, hủy hoặc bỏ qua
   đều làm gate thất bại.
 
@@ -39,6 +39,7 @@ supabase start
 supabase db reset
 supabase db lint --level warning
 supabase test db
+node supabase/tests/differential/diff.js
 pnpm test:auth
 pnpm test:e2e
 ```

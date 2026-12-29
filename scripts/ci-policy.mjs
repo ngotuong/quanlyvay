@@ -24,6 +24,7 @@ requireText(/pnpm build/, "Thiếu build.");
 requireText(/supabase db reset/, "Thiếu Supabase database reset.");
 requireText(/supabase db lint --level warning/, "Thiếu database lint.");
 requireText(/supabase test db/, "Thiếu pgTAP.");
+requireText(/^ +run: node supabase\/tests\/differential\/diff\.js *$/m, "Thiếu kiểm thử vi sai tính lãi.");
 requireText(/pnpm test:auth/, "Thiếu Auth integration.");
 requireText(/pnpm (?:test:e2e|--filter @quan-ly-vay-ca-nhan\/web exec playwright test)/, "Thiếu Playwright E2E.");
 requireText(/^\s+fail-fast:\s+false\s*$/m, "E2E matrix phải chạy đủ shard khi một shard thất bại.");
