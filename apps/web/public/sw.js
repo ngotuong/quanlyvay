@@ -1,3 +1,5 @@
+if (typeof importScripts === "function") importScripts("/badge-order.js");
+
 const CACHE_VERSION = "qlv-pwa-v1";
 const PUBLIC_CACHE = "qlv-public-offline-v1";
 const OFFLINE_DOCUMENT = "/offline.html";
@@ -11,7 +13,7 @@ self.addEventListener("install", (event) => event.waitUntil((async () => {
 self.addEventListener("activate", (event) => event.waitUntil(self.clients.claim()));
 
 self.addEventListener("message", (event) => {
-  if (event.data?.type === "QLV_PUSH_VERSION") event.ports?.[0]?.postMessage({ version: 135 });
+  if (event.data?.type === "QLV_PUSH_VERSION") event.ports?.[0]?.postMessage({ version: 140 });
 });
 
 self.addEventListener("fetch", (event) => {
@@ -51,14 +53,51 @@ async function reportPushReceipt(token, stage, results = {}) {
   finally { clearTimeout(timeout); }
 }
 
+self.addEventListener("pushsubscriptionchange", (event) => {
+  event.waitUntil((async () => {
+    const old = event.oldSubscription;
+    if (!old) return; // Never infer an opt-in for an unknown account.
+    const manager = self.registration.pushManager;
+    let next = event.newSubscription || await manager.getSubscription();
+    if (!next && old.options && await manager.permissionState(old.options) === "granted") {
+      next = await manager.subscribe(old.options);
+    }
+    if (!next) return;
+    const { keys } = next.toJSON();
+    await fetch("/api/notifications/device", {
+      method: "POST", credentials: "same-origin", cache: "no-store", redirect: "error",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ oldEndpoint: old.endpoint, endpoint: next.endpoint, auth: keys?.auth, p256dh: keys?.p256dh }),
+    });
+  })().catch(() => { /* The next app open reconciles with the saved device handle. */ }));
+});
+
+async function orderedBadge(state) {
+  if (!("setAppBadge" in self.navigator)) return "UNSUPPORTED";
+  if (!Number.isSafeInteger(state.count) || state.count < 0) return "SKIPPED";
+  const apply = () => self.navigator.setAppBadge(state.count);
+  if (state.revision === undefined && state.scope === undefined) {
+    // A C135 payload may already be in flight. It has no ordering information
+    // and must not replace a verified C140 revision or a deliberate logout.
+    if (globalThis.qlvBadgeOrder) {
+      return await globalThis.qlvBadgeOrder(state, "legacy", apply) ? "SUCCEEDED" : "SKIPPED";
+    }
+    await apply();
+    return "SUCCEEDED";
+  }
+  return await globalThis.qlvBadgeOrder(state, "push", apply) ? "SUCCEEDED" : "SKIPPED";
+}
+
 self.addEventListener("push", (event) => {
   // Declarative Push on WebKit supplies event.notification and null event.data.
   // Leave presentation to the browser instead of replacing its proposal with generic text.
   if (event.notification) {
     const token = event.notification.data?.receiptToken;
+    const state = event.notification.data?.badge;
+    const result = state ? orderedBadge(state).catch(() => "FAILED") : Promise.resolve("SKIPPED");
     event.waitUntil(Promise.allSettled([
       reportPushReceipt(token, "RECEIVED"),
-      reportPushReceipt(token, "COMPLETED", { notificationResult: "DEFERRED", badgeResult: "SKIPPED" }),
+      result.then(badgeResult => reportPushReceipt(token, "COMPLETED", { notificationResult: "DEFERRED", badgeResult })),
     ]));
     return;
   }
@@ -73,18 +112,12 @@ self.addEventListener("push", (event) => {
   const count = typeof candidate === "string" && /^\d+$/.test(candidate) ? Number(candidate) : candidate;
   // Start independently: a thrown/rejected badge call cannot skip showNotification, or vice versa.
   const showing = Promise.resolve().then(() => self.registration.showNotification(title, {
-    body: notification.body || payload.body || "Bạn có thông báo mới.",
+    body: notification.body ?? payload.body ?? "Bạn có thông báo mới.",
     icon: "/icons/brand-logo-192.png", badge: "/icons/brand-symbol-192.png",
     tag: notification.tag || payload.tag || CACHE_VERSION, renotify: false,
     data: { url: sameOriginDestination(notification.navigate || payload.url) },
   })).then(() => "SUCCEEDED", () => "FAILED");
-  const badging = Promise.resolve().then(async () => {
-    if (!("setAppBadge" in self.navigator)) return "UNSUPPORTED";
-    if (!Number.isSafeInteger(count) || count < 0) return "SKIPPED";
-    // setAppBadge(0) clears the badge, including platforms without clearAppBadge.
-    await self.navigator.setAppBadge(count);
-    return "SUCCEEDED";
-  }).catch(() => "FAILED");
+  const badging = orderedBadge({ count, revision: payload.revision, scope: payload.scope }).catch(() => "FAILED");
   const completion = Promise.all([showing, badging]).then(([notificationResult, badgeResult]) =>
     reportPushReceipt(payload.receiptToken, "COMPLETED", { notificationResult, badgeResult }));
   // Declarative-aware browsers display their proposed notification if showing fails.
@@ -96,7 +129,7 @@ self.addEventListener("push", (event) => {
 
 self.addEventListener("notificationclick", (event) => {
   event.notification.close();
-  const target = sameOriginDestination(event.notification.data?.url);
+  const target = sameOriginDestination(event.notification.data?.url || event.notification.navigate);
   event.waitUntil(self.clients.matchAll({ type: "window", includeUncontrolled: true }).then((clients) => {
     const existing = clients.find((client) => client.url === target);
     return existing ? existing.focus() : self.clients.openWindow(target);

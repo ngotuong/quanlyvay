@@ -1,3 +1,5 @@
+import { createHash } from "node:crypto";
+import { pushStateSchema } from "@/lib/notifications/state";
 import webpush from "web-push";
 import { drainPushQueue } from "@/lib/notifications/worker.mjs";
 import { createPinnedPushAgent } from "@/lib/notifications/push-endpoint.mjs";
@@ -104,14 +106,35 @@ async function deliver(request: NextRequest, supabase: ReturnType<typeof createA
           ({ agent } = await createPinnedPushAgent(delivery.endpoint, { timeoutMs: options.timeout }));
           const receiptToken = receiptData?.token;
           // The diagnostic RPC is optional. Eligibility and the current badge are mandatory.
-          const check = await supabase.rpc("current_push_unread_count", { p_delivery_id: delivery.delivery_id })
-            .abortSignal(AbortSignal.timeout(3000));
-          if (check.error) throw new Error("Cannot verify delivery");
-          if (check.data === null) return "obsolete";
+          const check = await supabase.rpc("get_push_state", {
+            p_delivery_id: delivery.delivery_id, p_subscription_id: delivery.subscription_id,
+          }).abortSignal(AbortSignal.timeout(3000));
+          let state = null;
+          let count: number;
+          if (check.error?.code === "PGRST202") {
+            // Older schema during rollout. No preference is known, keep the copy private.
+            const legacy = await supabase.rpc("current_push_unread_count", { p_delivery_id: delivery.delivery_id });
+            if (legacy.error) throw new Error("Cannot verify delivery");
+            if (legacy.data === null) return "obsolete";
+            count = legacy.data;
+          } else {
+            if (check.error) throw new Error("Cannot verify delivery");
+            if (check.data === null) return "obsolete";
+            state = pushStateSchema.parse(check.data);
+            if (state.endpoint !== delivery.endpoint || state.p256dh !== delivery.p256dh || state.auth !== delivery.auth_secret) {
+              throw new Error("Device changed");
+            }
+            count = state.count;
+          }
+          const presentation = reminderPresentation(delivery);
+          const discreet = state?.privatePush ?? true;
           const payload = buildPushPayload({
-            title: delivery.title, ...reminderPresentation(delivery), path: deliveryPath(delivery),
-            unreadCount: check.data,
-            origin: receiptData?.origin || (process.env.VERCEL_ENV === "production" ? "https://tindung.vercel.app" : request.nextUrl.origin),
+            title: discreet ? "Có khoản đến hạn cần xử lý" : delivery.title,
+            body: discreet ? "" : presentation.body,
+            tag: discreet ? createHash("sha256").update(presentation.tag).digest("hex") : presentation.tag,
+            path: discreet ? "/notifications" : deliveryPath(delivery),
+            unreadCount: count, state,
+            origin: state?.origin || receiptData?.origin || (process.env.VERCEL_ENV === "production" ? "https://tindung.vercel.app" : request.nextUrl.origin),
             receiptToken,
           });
           const result = await webpush.sendNotification(
@@ -133,7 +156,8 @@ async function deliver(request: NextRequest, supabase: ReturnType<typeof createA
         return !error;
       },
       remove: async (delivery: ClaimedDelivery) => {
-        const { error } = await supabase.from("push_subscriptions").delete().eq("id", delivery.subscription_id);
+        const { error } = await supabase.from("push_subscriptions").delete().eq("id", delivery.subscription_id)
+          .eq("endpoint", delivery.endpoint).eq("p256dh", delivery.p256dh);
         if (error) throw new Error("cleanup failed");
       },
     });

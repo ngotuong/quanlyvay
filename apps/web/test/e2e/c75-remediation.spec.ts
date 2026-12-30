@@ -119,7 +119,8 @@ test("C75 task identity, exact source set, focus and notifications hierarchy", a
       expect(markerClearance).toBeGreaterThanOrEqual(28);
       await summary.focus(); await page.keyboard.press("Enter");
       await expect(page.getByLabel("Giờ nhận thông báo")).toBeVisible();
-      await expect(page.getByRole("switch")).toHaveAttribute("aria-checked", /true|false/);
+      await expect(page.getByRole("switch", { name: /thông báo trên thiết bị/i })).toHaveAttribute("aria-checked", /true|false/);
+      await expect(page.getByRole("switch", { name: "Thông báo kín đáo" })).toHaveAttribute("aria-checked", /true|false/);
       await page.keyboard.press("Enter");
       await expect(page.getByLabel("Giờ nhận thông báo")).not.toBeVisible();
       await captureEvidence(page, `notifications-${width}-${theme}.png`);

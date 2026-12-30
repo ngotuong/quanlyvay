@@ -7,12 +7,17 @@ import { requireAuthenticatedProfile } from "@/lib/auth/session";
 import { parseAllowedPushEndpoint } from "@/lib/notifications/push-endpoint.mjs";
 import { createClient } from "@/lib/supabase/server";
 import { pushAppOrigin } from "@/lib/notifications/origin";
+import { subscriptionSchema } from "@/lib/notifications/state";
 
-const subscriptionSchema = z.object({
-  endpoint: z.string().url().max(2048),
-  p256dh: z.string().min(1).max(1024),
-  auth: z.string().min(1).max(1024),
-});
+export async function setPrivatePushAction(enabled: boolean) {
+  await requireAuthenticatedProfile();
+  if (typeof enabled !== "boolean") return false;
+  const supabase = await createClient();
+  const { error, data } = await supabase.rpc("set_private_push", { p_enabled: enabled });
+  if (error || data !== enabled) return false;
+  revalidatePath("/notifications");
+  return true;
+}
 
 export async function registerPushSubscriptionAction(input: unknown) {
   await requireAuthenticatedProfile();
@@ -21,19 +26,19 @@ export async function registerPushSubscriptionAction(input: unknown) {
     return { ok: false, message: "Thông tin đăng ký nhận thông báo không hợp lệ." };
   }
   const supabase = await createClient();
+  const origin = await pushAppOrigin();
   const { error } = await supabase.rpc("register_push_subscription", {
     p_endpoint: parsed.data.endpoint,
     p_p256dh: parsed.data.p256dh,
     p_auth_secret: parsed.data.auth,
   });
   if (error) return { ok: false, message: "Chưa thể lưu đăng ký nhận thông báo. Hãy thử lại." };
-  const origin = await pushAppOrigin();
   const { data: subscription } = await supabase.from("push_subscriptions").select("id").eq("endpoint", parsed.data.endpoint).maybeSingle();
   if (!subscription) return { ok: false, message: "Chưa thể xác nhận thiết bị nhận thông báo." };
   const { error: originError } = await supabase.rpc("set_push_subscription_origin", { p_subscription_id: subscription.id, p_origin: origin });
   if (originError) return { ok: false, message: "Chưa thể lưu địa chỉ nhận thông báo. Hãy thử lại." };
   revalidatePath("/notifications");
-  return { ok: true, message: "Đã bật thông báo trên thiết bị này." };
+  return { ok: true, device: subscription.id as string, message: "Đã bật thông báo trên thiết bị này." };
 }
 
 export async function removePushSubscriptionAction(endpoint: string) {

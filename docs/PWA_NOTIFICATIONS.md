@@ -1,4 +1,4 @@
-# PWA và thông báo C8
+# PWA và thông báo
 
 Audit của Web Push chỉ lưu fingerprint/ngữ cảnh đã sanitize; không lưu raw `endpoint`, `p256dh` hoặc
 `auth_secret`. Sau khi rotate VAPID, subscription cũ phải bị vô hiệu hóa và từng thiết bị đăng ký lại.
@@ -129,12 +129,50 @@ retry, idempotency và redaction hiện hữu không đổi.
 
 ## Badge trên biểu tượng ứng dụng
 
-### C122 — Đang triển khai, chưa phát hành
+### C140 — Vòng đời thiết bị và quyền riêng tư
 
-Payload mới giữ title/body/url/tag/badgeCount cũ và thêm `web_push:8030`, notification/navigate/
-app_badge theo WebKit. Nhắc thông thường dùng `mutable:false`: iOS hỗ trợ declarative tự hiển thị
-và cập nhật badge, không cần chạy SW cũ. Chrome/nền tảng không hỗ trợ vẫn dùng SW. Lượt kiểm tra
-trên thiết bị dùng `mutable:true` sau khi xác nhận active SW phiên bản 122. WebKit truyền
+- Vào **Thông báo → Thông báo trên thiết bị → Thông báo kín đáo**. Mặc định bật
+  cho cả tài khoản mới và hiện có, kể cả khi đang hiện tiền trong ứng dụng. Nút
+  ẩn tiền chỉ điều khiển màn hình hiện tại. Lựa chọn kín đáo áp dụng cho mọi
+  thiết bị thuộc tài khoản. Khi bật, lời nhắc chỉ hiện “Có khoản đến hạn cần xử lý”
+  và mở trung tâm thông báo. Số chưa đọc trên biểu tượng vẫn hoạt động.
+- Khi đăng xuất chủ động, trình duyệt hủy đăng ký cục bộ và xóa badge.
+  Server Action gọi `remove_push_subscription` trước khi kết thúc phiên. Thiết bị
+  khác vẫn giữ đăng ký. Khi mật khẩu thay đổi, tài khoản bị khóa hoặc phải đổi
+  mật khẩu, trigger gỡ toàn bộ đăng ký, kể cả các lượt chờ gắn với thiết bị.
+  Cần chủ động bật lại sau đó. Không thể thu hồi thông báo đã tới nhà cung cấp.
+  Lỗi mạng hoặc API nền bị treo có thể làm việc dọn đăng ký chưa hoàn tất.
+- Khi mở ứng dụng hoặc có mạng lại, đối chiếu thiết bị hiện có. Sự kiện
+  `pushsubscriptionchange` gửi khóa mới qua POST cùng origin, có phiên hợp lệ.
+  Chỉ nối lại hàng có sẵn của chính tài khoản đó. Không tự xin quyền và không
+  tạo lại hàng đã thu hồi. Kiểm tra lại khóa, đăng ký, quyền, phiên bản thông báo
+  và tùy chọn kín đáo ngay trước khi gửi. Chỉ service role được đọc trạng thái gửi.
+- `get_badge_state()` đọc số chưa đọc và `badge_revision` trong cùng ảnh chụp
+  dữ liệu. Mỗi câu lệnh thay đổi tập thông báo chưa đọc còn hiệu lực tăng phiên
+  bản của từng tài khoản bị ảnh hưởng. Truyền bigint dưới dạng chuỗi. Trang và
+  worker so sánh phiên bản theo tài khoản bằng IndexedDB và Web Locks nếu có.
+  Khi bộ nhớ trình duyệt bị chặn, chỉ so sánh trong bộ nhớ của từng ngữ cảnh.
+  Lỗi đọc và phiên hết hạn giữ nguyên badge hiện có. Xóa khi số hợp lệ bằng 0
+  hoặc khi chủ động đăng xuất.
+- Layout cung cấp trạng thái đầu tiên. Khi trở lại từ bộ nhớ đệm trang, hiện
+  lại ứng dụng hoặc kết nối lại mạng, đọc `/api/notifications/badge` tối đa một
+  lần mỗi 30 giây trên trang. Không lưu cache phản hồi API. Trình duyệt có thể
+  tự xử lý thông báo khai báo khi worker không chạy. Khi đó ứng dụng không thể
+  kiểm soát thứ tự đặt badge của hệ điều hành.
+- Nghiệm thu trên iPhone đã cài PWA trong 72 giờ. Kiểm tra khi đóng ứng dụng,
+  mất mạng, có mạng trở lại và đọc từ máy khác rồi mở lại iPhone (mục 17).
+  Kiểm tra riêng thông báo kín đáo và đăng xuất. Test dùng API giả không xác
+  nhận iOS đã hiển thị thông báo hay giữ đúng số.
+- Khi quay lui, giữ migration mở rộng và các trigger thu hồi. Trình gửi cũ
+  không biết tùy chọn kín đáo. Cần ngừng gửi thông tin chi tiết trước khi quay
+  lại mã cũ nếu có tài khoản đã bật chế độ này.
+
+### C122 và C140 — Chẩn đoán nhận Push
+
+Payload giữ title/body/url/tag/badgeCount cũ và thêm `web_push:8030`, notification/navigate/
+app_badge theo WebKit. C140 dùng `mutable:true` khi có phiên bản badge để worker
+kiểm tra thứ tự. Giữ dự phòng khai báo cho iOS. Lượt kiểm tra trên thiết bị
+đòi hỏi worker phiên bản 140. WebKit có thể truyền
 `event.notification` với `event.data=null`; SW để hệ điều hành hiển thị đề xuất thay vì thay bằng
 nội dung mặc định. `DEFERRED` là giao việc hiển thị cho hệ điều hành, không phải chứng nhận hiển thị.
 Không có receipt trong nhánh declarative trực tiếp là điều dự kiến, không kích hoạt gửi lại.

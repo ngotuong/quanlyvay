@@ -2,7 +2,8 @@
 
 import { useEffect, useState, useTransition } from "react";
 import { BellRing, BellOff, FlaskConical, LoaderCircle } from "lucide-react";
-import { registerPushSubscriptionAction, removePushSubscriptionAction, updateNotificationDeliveryHourAction } from "@/app/actions/notifications";
+import { reconcileDevice, rememberDevice } from "@/lib/notifications/device";
+import { setPrivatePushAction, registerPushSubscriptionAction, removePushSubscriptionAction, updateNotificationDeliveryHourAction } from "@/app/actions/notifications";
 import { schedulePushDiagnosticAction, getPushDiagnosticAction } from "@/app/actions/push-diagnostics";
 
 function urlBase64ToUint8Array(value: string) {
@@ -21,7 +22,8 @@ const TEST_NOTIFICATION = {
   body: "Duy • 50.000.000\nGiải ngân : 24/07/2024\nSố lãi phải thu : 3.000.000",
 };
 
-export function PushManager({ publicKey, initialDeliveryHour, showTestButton = false }: { publicKey: string; initialDeliveryHour: number; showTestButton?: boolean }) {
+export function PushManager({ publicKey, initialDeliveryHour, privatePush, showTestButton = false }: { privatePush: boolean; publicKey: string; initialDeliveryHour: number; showTestButton?: boolean }) {
+  const [discreet, setDiscreet] = useState(privatePush);
   const [enabled, setEnabled] = useState(false);
   const [deliveryHour, setDeliveryHour] = useState(initialDeliveryHour);
   const [savedDeliveryHour, setSavedDeliveryHour] = useState(initialDeliveryHour);
@@ -37,14 +39,13 @@ export function PushManager({ publicKey, initialDeliveryHour, showTestButton = f
       Promise.resolve().then(() => { if (active) setChecking(false); });
       return;
     }
-    navigator.serviceWorker.ready
-      .then((registration) => registration.pushManager.getSubscription())
-      .then((subscription) => {
-        if (active) {
-          setEnabled(Boolean(subscription));
-          try { setProbeId(sessionStorage.getItem("qlv_push_probe")); } catch { /* Optional local handle. */ }
-        }
-      })
+    reconcileDevice().then((subscription) => {
+      if (active) {
+        if (subscription === null) setMessage("Chưa thể xác minh đăng ký trên thiết bị này.");
+        setEnabled(Boolean(subscription));
+        try { setProbeId(sessionStorage.getItem("qlv_push_probe")); } catch { /* Optional local handle. */ }
+      }
+    })
       .catch(() => { if (active) setMessage("Chưa thể kiểm tra trạng thái thông báo trên thiết bị này."); })
       .finally(() => { if (active) setChecking(false); });
     return () => { active = false; };
@@ -61,6 +62,7 @@ export function PushManager({ publicKey, initialDeliveryHour, showTestButton = f
       const json = subscription.toJSON();
       const result = await registerPushSubscriptionAction({ endpoint: subscription.endpoint, p256dh: json.keys?.p256dh, auth: json.keys?.auth });
       if (!result.ok) { await subscription.unsubscribe(); return setMessage(result.message); }
+      rememberDevice(result.device ?? null);
       setEnabled(true);
       setMessage(result.message);
     });
@@ -73,7 +75,7 @@ export function PushManager({ publicKey, initialDeliveryHour, showTestButton = f
       const subscription = await registration.pushManager.getSubscription();
       if (!subscription) { setEnabled(false); return setMessage("Thiết bị này không còn đăng ký nhận thông báo."); }
       const result = await removePushSubscriptionAction(subscription.endpoint);
-      if (result.ok) { await subscription.unsubscribe(); setEnabled(false); }
+      if (result.ok) { rememberDevice(null); await subscription.unsubscribe(); setEnabled(false); }
       setMessage(result.message);
     });
   }
@@ -99,7 +101,7 @@ export function PushManager({ publicKey, initialDeliveryHour, showTestButton = f
           channel.port1.onmessage = event => { clearTimeout(timer); channel.port1.close(); resolve(event.data?.version ?? 0); };
           registration.active?.postMessage({ type: "QLV_PUSH_VERSION" }, [channel.port2]);
         });
-        if (version !== 135) return setMessage("App đang cập nhật phần nhận thông báo. Hãy đóng, mở lại app và thử kiểm tra lần nữa.");
+        if (version !== 140) return setMessage("App đang cập nhật phần nhận thông báo. Hãy đóng, mở lại app và thử kiểm tra lần nữa.");
         const subscription = await registration.pushManager.getSubscription();
         if (!subscription) return setMessage("Thiết bị này chưa đăng ký nhận thông báo.");
         const result = await schedulePushDiagnosticAction(subscription.endpoint);
@@ -137,8 +139,8 @@ export function PushManager({ publicKey, initialDeliveryHour, showTestButton = f
         return setMessage("Quyền thông báo chưa được cấp. Bạn có thể bật lại trong cài đặt trình duyệt.");
       }
       const registration = await navigator.serviceWorker.ready;
-      await registration.showNotification(TEST_NOTIFICATION.title, {
-        body: TEST_NOTIFICATION.body,
+      await registration.showNotification(discreet ? "Có khoản đến hạn cần xử lý" : TEST_NOTIFICATION.title, {
+        body: discreet ? "" : TEST_NOTIFICATION.body,
         icon: "/icons/brand-logo-192.png",
         badge: "/icons/brand-symbol-192.png",
         tag: "preview-interest-notification-test",
@@ -167,6 +169,23 @@ export function PushManager({ publicKey, initialDeliveryHour, showTestButton = f
     >
       <span className="push-toggle-thumb">{pending || checking ? <LoaderCircle className="spinner-icon" size={14} aria-hidden="true" /> : null}</span>
     </button>
+    <div className="notification-time-setting">
+      <label htmlFor="privatePush">Thông báo kín đáo</label>
+      <button className="push-toggle" type="button" id="privatePush" role="switch"
+        aria-checked={discreet} aria-describedby="privatePushHint" disabled={pending}
+        onClick={() => startTransition(async () => {
+          const next = !discreet;
+          try {
+            if (await setPrivatePushAction(next)) {
+              setDiscreet(next);
+              setMessage(next ? "Đã ẩn chi tiết trên mọi thiết bị." : "Đã bật nội dung chi tiết trên mọi thiết bị.");
+              return;
+            }
+          } catch { /* Keep the last verified preference. */ }
+          setMessage("Chưa lưu được chế độ kín đáo. Hãy thử lại.");
+        })}><span className="push-toggle-thumb" /></button>
+    </div>
+    <p id="privatePushHint" className="push-config-note">Ẩn tên và số tiền trên thông báo của mọi thiết bị.</p>
     <div className="notification-time-setting">
       <label htmlFor="notificationDeliveryHour">Giờ nhận thông báo</label>
       <select id="notificationDeliveryHour" value={deliveryHour} onChange={(event) => saveDeliveryHour(Number(event.target.value))} disabled={pending}>

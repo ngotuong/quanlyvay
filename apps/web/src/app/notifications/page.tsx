@@ -9,7 +9,7 @@ import { NotificationAction } from "@/components/notifications/notification-acti
 import { PushManager } from "@/components/notifications/push-manager";
 import { requireAuthenticatedProfile } from "@/lib/auth/session";
 import { formatDate } from "@/lib/business/format";
-import { getNotificationCenter, getUnreadNotificationCount } from "@/lib/business/queries";
+import { getNotificationCenter, getBadgeState } from "@/lib/business/queries";
 
 export const maxDuration = 60;
 
@@ -21,7 +21,8 @@ export default async function NotificationsPage({ searchParams }: { searchParams
   const canonicalPage = clampPage(page, result.totalCount);
   if (page !== canonicalPage) redirect(pageHref(params.unread === "true" ? "/notifications?unread=true" : "/notifications", canonicalPage));
   const notifications = result.items;
-  const unreadCount = await getUnreadNotificationCount();
+  const badge = await getBadgeState();
+  const unreadCount = badge?.count ?? null;
   if (unreadCount === null) throw new Error("Không thể tải trung tâm thông báo.");
   const publicKey = process.env.NEXT_PUBLIC_WEB_PUSH_PUBLIC_KEY?.trim() ?? "";
 
@@ -36,7 +37,7 @@ export default async function NotificationsPage({ searchParams }: { searchParams
         const content = <><span className="notification-icon" data-overdue={overdue}>{overdue ? <CircleAlert size={20} /> : <BellRing size={20} />}</span><span className="notification-main"><span className="notification-title-row"><strong><PrivacyRegion>{item.title}</PrivacyRegion></strong>{!item.read_at ? <span className="unread-label">Mới</span> : null}</span><span className="notification-body"><PrivacyRegion>{item.body}</PrivacyRegion></span><small>Ngày thông báo: {formatDate(item.notification_date)}</small></span></>;
         return item.loan_id || item.type === "OPS_ALERT" || item.type === "OVERDRAFT_INTEREST" ? <NotificationAction id={item.id} read={Boolean(item.read_at)} key={item.id}>{content}</NotificationAction> : <article className="notification-item" data-read={Boolean(item.read_at)} key={item.id}>{content}</article>;
       })}</section>}
-    <PushManager publicKey={publicKey} initialDeliveryHour={profile.notification_delivery_hour} showTestButton={process.env.VERCEL_ENV !== "production"} />
+    <PushManager privatePush={badge?.privatePush ?? true} publicKey={publicKey} initialDeliveryHour={profile.notification_delivery_hour} showTestButton={process.env.VERCEL_ENV !== "production"} />
     <Pagination page={page} total={result.totalCount} href={params.unread === "true" ? "/notifications?unread=true" : "/notifications"} />
   </>;
 }

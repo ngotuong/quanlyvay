@@ -13,7 +13,7 @@ import { NetworkStatus } from "@/components/app/network-status";
 import { AppShell } from "@/components/app/app-shell";
 import { ApplicationBootLoading, ApplicationReadySignal } from "@/components/app/application-loading";
 import { getAuthenticatedProfile } from "@/lib/auth/session";
-import { getUnreadNotificationCount } from "@/lib/business/queries";
+import { getBadgeState } from "@/lib/business/queries";
 import { badgeAction } from "@/lib/notifications/badge-state.mjs";
 import { iosStartupImages } from "@/lib/app/ios-startup.mjs";
 
@@ -62,12 +62,12 @@ import { PrivacyProvider } from "@/components/app/privacy-provider";
 async function ResolvedApplication({ children }: { children: ReactNode }) {
   // The RLS-protected count does not depend on the profile query. Start both together;
   // neither identity nor badge is rendered until the profile has been validated.
-  const [profile, cookieStore, notificationCount] = await Promise.all([
-    getAuthenticatedProfile(), cookies(), getUnreadNotificationCount(),
+  const [profile, cookieStore, badge] = await Promise.all([
+    getAuthenticatedProfile(), cookies(), getBadgeState(),
   ]);
   const showAppShell = Boolean(profile && !profile.must_change_password);
   // Unknown is not zero: a failed count or missing session leaves the icon badge untouched.
-  const unreadCount = showAppShell ? notificationCount : null;
+  const unreadCount = showAppShell ? badge?.count ?? null : null;
   // This records the server decision only, never the count or an OS acknowledgement.
   const decision = badgeAction(unreadCount, showAppShell);
   const outcome = decision === "skip" ? (showAppShell ? "skip_error" : "skip_unauth") : decision;
@@ -76,7 +76,7 @@ async function ResolvedApplication({ children }: { children: ReactNode }) {
   return <PrivacyProvider initialPrivacy={cookieStore.get("qlv_privacy_mode")?.value !== "false"}>
     <ApplicationReadySignal />
     <a className="skip-link" href="#main-content">Bỏ qua đến nội dung chính</a>
-    <PwaRegister unreadCount={unreadCount} authenticated={showAppShell} />
+    <PwaRegister unreadCount={unreadCount} authenticated={showAppShell} revision={badge?.revision ?? null} scope={badge?.scope ?? null} />
     <NetworkStatus />
     <Suspense fallback={null}><NavigationFeedback /><NavigationTiming /></Suspense>
     {showAppShell && profile ? <AppShell profile={profile} unreadCount={unreadCount}>{children}</AppShell> : children}

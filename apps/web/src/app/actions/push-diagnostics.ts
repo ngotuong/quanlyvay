@@ -8,6 +8,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { pushAppOrigin } from "@/lib/notifications/origin";
 import { configureWebPush, sendWebPush } from "@/lib/notifications/send";
 import { buildPushPayload } from "@/lib/notifications/payload.mjs";
+import { pushStateSchema } from "@/lib/notifications/state";
 import { getUnreadNotificationCount } from "@/lib/business/queries";
 
 export async function schedulePushDiagnosticAction(endpoint: string) {
@@ -31,20 +32,29 @@ export async function schedulePushDiagnosticAction(endpoint: string) {
     p_delivery_id: null, p_subscription_id: subscription.id,
   });
   if (error || !receipt?.token) return { ok: false, message: "Chưa thể gửi lượt kiểm tra. Hãy chờ một phút rồi thử lại." };
-  const payload = buildPushPayload({
-    title: "Kiểm tra thông báo nền", body: "Đây là lượt kiểm tra trên thiết bị này. Không thay đổi khoản vay hoặc trạng thái đã đọc.",
-    path: "/notifications", tag: `push-check:${receipt.id}`, unreadCount: count, origin, receiptToken: receipt.token,
-    mutable: true,
-  });
   after(async () => {
     await new Promise(resolve => setTimeout(resolve, 20000));
     let result = "FAILED";
-    try { configureWebPush(); await sendWebPush(subscription, payload); result = "ACCEPTED"; }
+    try {
+      // Recheck after the diagnostic delay. The device could have signed out.
+      const current = await admin.rpc("get_push_state", { p_subscription_id: subscription.id, p_delivery_id: null });
+      const state = pushStateSchema.safeParse(current.data);
+      if (!current.error && state.success && state.data.endpoint === subscription.endpoint &&
+          state.data.p256dh === subscription.p256dh && state.data.auth === subscription.auth_secret) {
+        configureWebPush();
+        await sendWebPush(subscription, buildPushPayload({
+          title: "Kiểm tra thông báo nền", body: "Đây là lượt kiểm tra trên thiết bị này.",
+          path: "/notifications", tag: "push-check", unreadCount: state.data.count, origin,
+          receiptToken: receipt.token, mutable: true, state: state.data,
+        }));
+        result = "ACCEPTED";
+      }
+    }
     catch { /* Never log provider errors containing endpoints or keys. */ }
     await admin.rpc("complete_push_receipt_provider", { p_receipt_id: receipt.id, p_result: result });
   });
   return { ok: true, probeId: receipt.id as string,
-    message: `Sẽ gửi sau 20 giây. Hãy về Màn hình chính và khóa màn hình. Số trên icon sẽ là ${count}, bằng số chưa đọc hiện tại. Mở lại app sau một phút để xem kết quả.` };
+    message: `Sẽ gửi sau 20 giây. Hãy về Màn hình chính và khóa màn hình. Hiện có ${count} thông báo chưa đọc. Số trên icon được tính lại lúc gửi. Mở lại app sau một phút để xem kết quả.` };
 }
 
 export async function getPushDiagnosticAction(id: string) {

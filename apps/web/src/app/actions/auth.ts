@@ -1,5 +1,6 @@
 "use server";
 
+import { z } from "zod";
 import { redirect } from "next/navigation";
 import { internalEmailForUsername } from "@/lib/auth/config";
 import type { AuthActionState } from "@/lib/auth/types";
@@ -170,8 +171,23 @@ export async function changePasswordAction(
   redirect("/dashboard");
 }
 
-export async function logoutAction() {
+export async function logoutAction(form: FormData) {
   const supabase = await createClient();
+  try {
+    const endpoint = z.string().url().max(2048).safeParse(form.get("endpoint"));
+    const device = z.string().uuid().safeParse(form.get("device"));
+    const endpoints = new Set<string>();
+    if (endpoint.success) endpoints.add(endpoint.data);
+    if (device.success) {
+      // RLS and remove_push_subscription both enforce the current account.
+      const { data } = await supabase.from("push_subscriptions").select("endpoint").eq("id", device.data).maybeSingle();
+      if (data) endpoints.add(data.endpoint);
+    }
+    for (const value of endpoints) {
+      const { error } = await supabase.rpc("remove_push_subscription", { p_endpoint: value });
+      if (error) console.warn("push.logout.cleanup_failed");
+    }
+  } catch { console.warn("push.logout.cleanup_failed"); }
   await supabase.auth.signOut();
   redirect("/login");
 }

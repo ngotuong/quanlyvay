@@ -761,10 +761,21 @@ test("PWA manifest, service worker and notification center are available", async
       (window as Window & { __testNotification?: { title: string; body?: string } }).__testNotification = { title, body: options?.body };
     };
   });
-  await page.getByRole("button", { name: "Gửi thông báo thử" }).click();
+  const privacy = page.getByRole("switch", { name: "Thông báo kín đáo" });
+  const sendSample = page.getByRole("button", { name: "Gửi thông báo thử" });
+  await expect(privacy).toHaveAttribute("aria-checked", "true");
+  await sendSample.click();
+  await expect.poll(() => page.evaluate(() =>
+    (window as Window & { __testNotification?: { title: string; body?: string } }).__testNotification
+  )).toEqual({ title: "Có khoản đến hạn cần xử lý", body: "" });
+  await privacy.click();
+  await expect(privacy).toHaveAttribute("aria-checked", "false");
+  await sendSample.click();
   await expect.poll(() => page.evaluate(() => (window as Window & { __testNotification?: { title: string } }).__testNotification?.title)).toBe("Đến ngày thu lãi");
   await expect.poll(() => page.evaluate(() => (window as Window & { __testNotification?: { body?: string } }).__testNotification?.body)).toBe("Duy • 50.000.000\nGiải ngân : 24/07/2024\nSố lãi phải thu : 3.000.000");
   await expect(page.getByText("Không có dữ liệu nào được ghi vào hệ thống.", { exact: false })).toBeVisible();
+  await privacy.click();
+  await expect(privacy).toHaveAttribute("aria-checked", "true");
   await page.getByRole("button", { name: /Đến ngày thu lãi/ }).click();
   await expect(page).toHaveURL(/\/loans\/.*transaction=interest/);
   const interestDialog = page.getByRole("dialog", { name: "Ghi giao dịch" });

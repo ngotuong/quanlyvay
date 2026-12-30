@@ -22,6 +22,16 @@ const secondaryItems = [
 
 export function AppNav({ isOwner, unreadCount = null }: { isOwner: boolean; unreadCount?: number | null }) {
   const pathname = usePathname();
+  const [live, setLive] = useState<{ initial: number | null; count: number } | null>(null);
+  const count = live && live.initial === unreadCount ? live.count : unreadCount;
+  useEffect(() => {
+    const receive = (event: Event) => {
+      const next = (event as CustomEvent).detail?.count;
+      if (Number.isSafeInteger(next) && next >= 0) setLive({ initial: unreadCount, count: next });
+    };
+    window.addEventListener("qlv-badge", receive);
+    return () => window.removeEventListener("qlv-badge", receive);
+  }, [unreadCount]);
   const more = useRef<HTMLDialogElement>(null);
   const moreTrigger = useRef<HTMLButtonElement>(null);
   const closeTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -76,7 +86,7 @@ export function AppNav({ isOwner, unreadCount = null }: { isOwner: boolean; unre
           >
             <Icon aria-hidden="true" size={20} strokeWidth={1.8} />
             <span>{item.label}</span>
-            {item.notificationItem && unreadCount !== null && unreadCount > 0 ? <span className="nav-badge" aria-label={`${unreadCount} thông báo chưa đọc`}>{unreadCount > 99 ? "99+" : unreadCount}</span> : null}
+            {item.notificationItem && count !== null && count > 0 ? <span className="nav-badge" aria-label={`${count} thông báo chưa đọc`}>{count > 99 ? "99+" : count}</span> : null}
           </Link>
         );
       })}

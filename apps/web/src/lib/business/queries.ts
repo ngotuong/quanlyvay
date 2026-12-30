@@ -1,4 +1,6 @@
 import "server-only";
+import { cache } from "react";
+import { badgeSchema } from "@/lib/notifications/state";
 import { readWithTiming } from "@/lib/app/read-timing.mjs";
 
 import { fetchAllRows } from "@/lib/export/pagination.mjs";
@@ -92,16 +94,23 @@ export async function getNotificationCenter(page = 1, unreadOnly = false) {
 }
 
 /** Returns null when the count cannot be read; callers must not treat that as "no unread". */
-export async function getUnreadNotificationCount(): Promise<number | null> {
+export const getBadgeState = cache(async () => {
   if (await e2eFaultRequested("notifications-count")) return null;
   const supabase = await createClient();
-  const { count, error } = await readWithTiming("notifications.count", () => supabase
-    .from("notifications")
-    .select("id", { count: "exact", head: true })
-    .is("superseded_at", null)
-    .is("read_at", null));
-  if (error || typeof count !== "number") return null;
-  return count;
+  const { data, error } = await readWithTiming("notifications.count", () => supabase.rpc("get_badge_state"));
+  if (error?.code === "PGRST202") {
+    // Only the pre-C140 schema lacks the RPC. Never substitute zero on read errors.
+    const old = await supabase.from("notifications").select("id", { count: "exact", head: true })
+      .is("superseded_at", null).is("read_at", null);
+    return old.error || old.count === null ? null
+      : { count: old.count, revision: null, scope: null, privatePush: true };
+  }
+  const parsed = badgeSchema.safeParse(data);
+  return error || !parsed.success ? null : parsed.data;
+});
+
+export async function getUnreadNotificationCount(): Promise<number | null> {
+  return (await getBadgeState())?.count ?? null;
 }
 
 export async function getDashboard(periodStart: string, periodEnd: string) {
