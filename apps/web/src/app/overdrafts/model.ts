@@ -1,4 +1,5 @@
 import { formatDate, formatVnd } from "@/lib/business/format";
+import type { OverdraftIdentity } from "@/lib/business/types";
 import type { Kind } from "./schema";
 
 export const products = { SHOPCASH: "ShopCash", MYCASH: "MyCash" };
@@ -9,8 +10,14 @@ export const labels: Record<Kind, string> = {
   AUTO_PAYMENT: "Trích nợ lãi tự động", CLOSE: "Đóng hạn mức", REVERSE: "Đảo giao dịch", UNDO_LINE: "Đảo dòng sao kê",
 };
 
-export type Account = {
-  id: string; product: keyof typeof products; counterpartyId: string; openedOn: string;
+export function accountName(account: OverdraftIdentity) {
+  const suffix = account.number ? " #" + account.number : "";
+  return products[account.product] + suffix + (account.nickname ? " · " + account.nickname : "");
+}
+
+export type Account = OverdraftIdentity & {
+  unpostedAsOfVnd?: string; needsReview?: boolean; inferred?: boolean;
+  id: string; counterpartyId: string; openedOn: string;
   closed: boolean; limitVnd: string; outstandingVnd: string; availableVnd: string; annualPercent: string;
   dayBasis: number; graceDays: number; firstDrawOn: string | null; graceThrough: string | null;
   estimatedInterestVnd: string; chargedDays: number;
@@ -29,6 +36,7 @@ export type Entry = Row & {
 };
 export type Named = { id: string; name: string };
 export type Book = {
+  namedOpenings?: boolean;
   transfer: { id: string; day: string; source: TransferPreview | null } | null;
   selected: string | null; facilities: Account[]; history: Entry[]; banks: Named[];
   version: string; openVersion: string; from: string; through: string; outstandingVnd: string;

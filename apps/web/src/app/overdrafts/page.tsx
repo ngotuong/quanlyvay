@@ -9,7 +9,7 @@ import { formatDate, formatVnd } from "@/lib/business/format";
 import { barPercentage } from "@/lib/business/percentage.mjs";
 import { createClient } from "@/lib/supabase/server";
 import { EntryForm } from "./entry-form";
-import { annual, describe, period, products, type Account, type Book, type Entry, type Statement } from "./model";
+import { annual, describe, period, accountName, type Account, type Book, type Entry, type Statement } from "./model";
 import { TransferForm } from "./transfer-form";
 import { Preview } from "./preview";
 import "./overdrafts.css";
@@ -54,19 +54,21 @@ function journal(entries: Entry[]) {
 function Workspace({ book, writer, owner, manage }: { manage: boolean; owner: boolean; book: Book; writer: boolean }) {
   const account = book.facilities.find(a => a.id === book.selected);
   const bank = (a: Account) => book.banks.find(b => b.id === a.counterpartyId)?.name;
-  const title = account ? products[account.product] + " · " + bank(account) : "";
+  const title = account ? accountName(account) + " · " + bank(account) : "";
   const { billing } = book;
   const preview = writer && <Preview owner={owner} book={book} account={account} title={title} />;
   if (book.comparison) return preview;
   const back = account ? "/overdrafts?account=" + account.id : "/overdrafts";
   const settings = back + (account ? "&" : "?") + "manage=1";
+  const openingForm = book.namedOpenings ? <details key={book.openVersion}>
+    <summary className={account ? undefined : "finance-action"}>{account ? "Mở hạn mức mới" : "Mở hạn mức"}</summary>
+    <EntryForm accounts={book.facilities.map(({ id, product, counterpartyId, nickname, number, closed }) =>
+      ({ id, product, counterpartyId, nickname, number, closed }))} banks={book.banks} today={book.through} version={book.openVersion} />
+  </details> : <p>Chức năng mở hạn mức đang được cập nhật.</p>;
   if (manage && writer) return <>
     <Link href={back}>← Quay lại sổ thấu chi</Link>
     {account && <Card><h2>{title}</h2>
-      <details key={book.openVersion}>
-        <summary>Mở hạn mức mới</summary>
-        <EntryForm banks={book.banks} today={book.through} version={book.openVersion} />
-      </details>
+      {openingForm}
     </Card>}
     {owner && account && book.transfer?.source && <TransferForm key={book.transfer.id + book.version}
       account={account} latest={book.through} loan={book.transfer.source.loan} undo={book.transfer} />}
@@ -75,10 +77,7 @@ function Workspace({ book, writer, owner, manage }: { manage: boolean; owner: bo
   if (!account || !billing) return <Card>
     <h2>Chưa có tài khoản thấu chi</h2>
     {writer && <>
-      <details key={book.openVersion}>
-        <summary className="finance-action">Mở hạn mức</summary>
-        <EntryForm banks={book.banks} today={book.through} version={book.openVersion} />
-      </details>
+      {openingForm}
       <Link href={settings} prefetch={false}>Quản lý hạn mức</Link>
     </>}
   </Card>;
@@ -92,7 +91,7 @@ function Workspace({ book, writer, owner, manage }: { manage: boolean; owner: bo
       <div className="od-accounts">
         {book.facilities.map(a => <Link key={a.id} href={"/overdrafts?account=" + a.id} prefetch={false}
           aria-current={a.id === book.selected ? "page" : undefined}>
-          <strong>{products[a.product]} · {bank(a)}</strong>
+          <strong>{accountName(a)} · {bank(a)}</strong>
           <div>{a.closed ? "Đã đóng" : "Đã dùng " + formatVnd(a.outstandingVnd)}</div>
         </Link>)}
       </div>
@@ -101,7 +100,7 @@ function Workspace({ book, writer, owner, manage }: { manage: boolean; owner: bo
       <div className="od-row">
         <div className="od-product">
           <span className="page-title-icon"><Landmark aria-hidden size={22} /></span>
-          <div><h2>{products[account.product]}{account.closed && " · Đã đóng"}</h2>
+          <div><h2>{accountName(account)}{account.closed && " · Đã đóng"}</h2>
             <span>{annual(account.annualPercent)}</span></div>
         </div>
         {writer && <Link href={settings} className="od-settings" prefetch={false} aria-label="Quản lý hạn mức" title="Quản lý hạn mức">
@@ -116,8 +115,11 @@ function Workspace({ book, writer, owner, manage }: { manage: boolean; owner: bo
         </div>
         <div><dt>Hạn mức</dt><dd>{formatVnd(account.limitVnd)}</dd></div>
         <div><dt>Khả dụng</dt><dd>{formatVnd(account.availableVnd)}</dd></div>
+        {account.unpostedAsOfVnd != null && <div className="od-unpaid"><dt>Tạm tính chưa chốt</dt><dd>{formatVnd(account.unpostedAsOfVnd)}</dd></div>}
         <div className="od-unpaid"><dt>Lãi chốt chưa trả</dt><dd>{formatVnd(billing.unpaidVnd)}</dd></div>
       </dl>
+      {account.needsReview && <p className="od-warning">Cần đối chiếu sao kê với tổng lãi và lịch sử rút, trả.</p>}
+      {account.inferred && <p>Đã tạm coi dòng chốt còn lại là chốt đủ khi thiếu tổng sao kê.</p>}
       {!billing.noticeDay && <p className="od-warning">Cài ngày báo nợ trước khi mở kỳ sao kê.</p>}
       <details className="finance-extra">
         <summary>Điều khoản &amp; lịch báo nợ</summary>
@@ -158,9 +160,14 @@ export default async function OverdraftPage({ searchParams }: { searchParams: Pr
   const { role } = await requireAuthenticatedProfile();
   const writer = role !== "VIEWER";
   const params = query.safeParse(await searchParams);
-  const result = params.success && (writer || (!params.data.loan && !params.data.manage)) ? await (await createClient()).rpc("overdraft_workspace", {
-    p_facility: params.data.account ?? null, p_loan: params.data.loan ?? null,
-  }) : null;
+  async function readBook(params: z.infer<typeof query>) {
+    const client = await createClient();
+    const args = { p_facility: params.account ?? null, p_loan: params.loan ?? null };
+    const result = await client.rpc("overdraft_workspace_c158", args);
+    if (result.error?.code === "PGRST202") return client.rpc("overdraft_workspace", args);
+    return result;
+  }
+  const result = params.success && (writer || (!params.data.loan && !params.data.manage)) ? await readBook(params.data) : null;
   return <>
     <FinanceTabs active="overdrafts" isOwner={role === "OWNER"} />
     <PrivacyForm><div className="od-book">

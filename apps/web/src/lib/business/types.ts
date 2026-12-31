@@ -216,7 +216,23 @@ export type LoanManagementSummary = {
   principalRepaidVnd: string;
 };
 
+export type OverdraftIdentity = {
+  product: "SHOPCASH" | "MYCASH";
+  nickname?: string | null;
+  number?: number | null;
+};
+
+export type ProfitBridge = {
+  asOf: string; gapVnd: string; lendingVnd: string; borrowingVnd: string; overdraftVnd: string;
+  facilities: (OverdraftIdentity & {
+    id: string; bank: string; estimatedVnd: string; adjustmentVnd: string; accruedVnd: string;
+    postedVnd: string; paidVnd: string; unpostedAsOfVnd: string; postedUnpaidAsOfVnd: string;
+    needsReview: boolean; inferred: boolean;
+  })[];
+};
+
 export type DashboardData = {
+  profitBridge?: ProfitBridge;
   periodStartDate: string;
   periodEndDate: string;
   activeLendingOutstandingVnd: string;

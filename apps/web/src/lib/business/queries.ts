@@ -160,7 +160,12 @@ export async function getManagementDashboardBundle(
     p_reminder_as_of: reminderAsOf,
   };
   const [result, metadataResult] = await Promise.all([
-    readWithTiming("dashboard.bundle", () => readRpcWithGatewayRetry("get_management_dashboard_bundle_v5", () => supabase.rpc("get_management_dashboard_bundle_v5", args))),
+    readWithTiming("dashboard.bundle", async () => {
+      const current = await readRpcWithGatewayRetry("get_management_dashboard_bundle_c158",
+        () => supabase.rpc("get_management_dashboard_bundle_c158", args));
+      if (current.error?.code !== "PGRST202") return current;
+      return readRpcWithGatewayRetry("get_management_dashboard_bundle_v5", () => supabase.rpc("get_management_dashboard_bundle_v5", args));
+    }),
     readWithTiming("dashboard.attention-metadata", () => fetchAllRows((from, to) => supabase
       .from("loans")
       .select("id,disbursement_date,counterparties(name)")

@@ -6,11 +6,12 @@ import { useRouter } from "next/navigation";
 import { Button, DateInput, Input, Select, VndInput } from "@/components/ui";
 import { formatDate, formatVnd } from "@/lib/business/format";
 import { postOverdraft } from "./actions";
-import { annual, describe, labels, period, products, type Entry, type Named, type Statement } from "./model";
+import { accountName, type Account, annual, describe, labels, period, products, type Entry, type Named, type Statement } from "./model";
 import { command, type Kind } from "./schema";
 
 type Props = {
   today: string; version: string; banks: Named[]; facility?: string; title?: string;
+  accounts?: Pick<Account, "id" | "product" | "counterpartyId" | "nickname" | "number" | "closed">[];
   targets?: Entry[]; statements?: Statement[]; closed?: boolean; configured?: boolean;
 };
 const lines = ["MONTH_END","REMAINDER","PAYMENT","AUTO_PAYMENT"];
@@ -23,9 +24,12 @@ export function EntryForm(props: Props) {
   </>;
 }
 
-function Draft({ onSaved, today, version, banks, facility, title, targets = [], statements = [], closed, configured }: Props & { onSaved: (message: string) => void }) {
+function Draft({ onSaved, today, version, banks, accounts = [], facility, title, targets = [], statements = [], closed, configured }: Props & { onSaved: (message: string) => void }) {
   const router = useRouter();
   const [kind, setKind] = useState<Kind>(facility ? closed ? "REVERSE" : "DRAW" : "OPEN");
+  const [bank, setBank] = useState("");
+  const [product, setProduct] = useState("");
+  const siblings = accounts.filter(a => a.counterpartyId === bank && a.product === product);
   const [statement, setStatement] = useState(statements[0]?.id);
   const [targetId, setTargetId] = useState("");
   const [review, setReview] = useState<{ raw: unknown; details: string[] } | null>(null);
@@ -52,6 +56,13 @@ function Draft({ onSaved, today, version, banks, facility, title, targets = [], 
       if ("statementId" in target) input.kind = "UNDO_LINE";
       if (target.statementId) input.statement = target.statementId;
     }
+    if (opening && siblings.length) {
+      const nickname = String(input.nickname ?? "").trim().replace(/\s+/gu, " ").normalize().toLowerCase();
+      if (!nickname || siblings.some(a => a.nickname?.normalize().toLowerCase() === nickname)) {
+        setMessage("Hãy đặt biệt danh khác với tài khoản đã có.");
+        return;
+      }
+    }
     request.current ??= crypto.randomUUID();
     const raw = { id: request.current, version, facility: facility ?? null, input };
     const parsed = command.safeParse(raw);
@@ -62,6 +73,8 @@ function Draft({ onSaved, today, version, banks, facility, title, targets = [], 
     const v = parsed.data.input;
     const details = [labels[v.kind] + " · " + formatDate(v.day)];
     if (v.kind === "OPEN") {
+      if (v.additional) details.push("Mở thêm tài khoản cùng sản phẩm");
+      if (v.nickname) details.push("Biệt danh · " + v.nickname);
       details.push(products[v.product] + " · " + banks.find(b => b.id === v.bank)?.name,
         "Cơ sở " + v.basis + " ngày · Miễn " + v.grace + " ngày");
     } else if (title) details.push(title);
@@ -108,14 +121,26 @@ function Draft({ onSaved, today, version, banks, facility, title, targets = [], 
       {opening ? <>
         <input type="hidden" name="kind" value="OPEN" />
         <p className="od-wide">Mở hạn mức chưa làm tăng dư nợ. Chỉ ghi lần rút khi chưa có khoản vay tương ứng.</p>
-        <label>Ngân hàng<Select name="bank" required defaultValue="">
+        <label>Ngân hàng<Select name="bank" required value={bank} onChange={e => setBank(e.target.value)}>
           <option value="">Chọn đối tác</option>
           {banks.map(b => <option key={b.id} value={b.id}>{b.name}</option>)}
         </Select></label>
-        <label>Sản phẩm<Select name="product" required defaultValue="">
+        <label>Sản phẩm<Select name="product" required value={product} onChange={e => setProduct(e.target.value)}>
           <option value="">Chọn sản phẩm</option>
           {Object.entries(products).map(([id,name]) => <option key={id} value={id}>{name}</option>)}
         </Select></label>
+        <label>Biệt danh{!siblings.length && " (tuỳ chọn)"}
+          <Input name="nickname" required={!!siblings.length} maxLength={40} placeholder="Ví dụ, Cửa hàng" />
+        </label>
+        {!!siblings.length && <div className="od-wide od-line" key={bank + product}>
+          <strong>Tài khoản đã có</strong>
+          {siblings.map(a => <Link key={a.id} href={"/overdrafts?account=" + a.id} prefetch={false}>
+            {accountName(a)}{a.closed && " · Đã đóng"}
+          </Link>)}
+          <label className="od-confirm"><input name="additional" type="checkbox" required value="yes" />
+            Tôi đang mở thêm một tài khoản khác
+          </label>
+        </div>}
         <label>Số ngày trong năm<Select name="basis" required defaultValue="">
           <option value="">Theo hợp đồng</option>
           {[360,365,366].map(n => <option key={n}>{n}</option>)}

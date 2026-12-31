@@ -12,6 +12,7 @@ const schedule = { actual: date.optional(), due: date.optional(), reminder: date
 const reversal = { ...base, target: z.uuid(), note: base.note.min(1) };
 const input = z.discriminatedUnion("kind", [
   z.strictObject({ ...base, kind: z.literal("OPEN"), bank: z.uuid(), product: z.enum(["SHOPCASH", "MYCASH"]),
+    nickname: z.string().trim().max(40).transform(s => s.replace(/\s+/gu, " ")).optional(), additional: z.literal("yes").optional(),
     amount, rate, basis: z.enum(["360", "365", "366"]), grace: z.string().regex(/^\d{1,3}$/).refine(v => +v <= 366) }),
   z.strictObject({ ...base, kind: z.enum(["DRAW", "REPAY"]), amount }),
   z.strictObject({ ...base, kind: z.literal("RATE"), rate }),
@@ -25,6 +26,7 @@ const input = z.discriminatedUnion("kind", [
   z.strictObject({ ...reversal, kind: z.literal("REVERSE") }),
   z.strictObject({ ...reversal, kind: z.literal("UNDO_LINE"), statement: z.uuid().optional() }),
 ]).refine(v => {
+  if (v.kind === "OPEN" && v.additional) return !!v.nickname;
   if (v.kind !== "STATEMENT" && v.kind !== "SCHEDULE") return true;
   return (v.kind !== "STATEMENT" || v.through >= v.day) &&
     (!v.reminder || (!!v.due && v.reminder <= v.due)) && (!v.due || !v.actual || v.actual <= v.due);

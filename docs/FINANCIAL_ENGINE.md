@@ -271,3 +271,106 @@ lịch sử, cùng thời điểm ghi thực tế.
 [Kiểm thử sổ C148](../supabase/tests/database/231_c148_overdraft_statements.test.sql)
 và [kiểm thử ghi đồng thời qua API và Chrome](../apps/web/test/e2e/zz-overdraft-statements-c148.spec.ts)
 chỉ dùng dữ liệu giả. Giao diện nhập liệu và xem trước chuyển đổi thuộc C149.
+
+## 8. Lãi thấu chi theo ngày và đối chiếu C157
+
+`public.read_overdraft_accrual(p_start date, p_end date, p_as_of date)` chỉ đọc.
+OWNER, EDITOR, VIEWER hoạt động được gọi. Từng hạn mức có một `id` riêng, kể cả
+cùng ngân hàng, sản phẩm, hạn mức hoặc lãi suất. Không dùng tên hay lãi suất làm
+khóa. Không tạo bút toán, thu tiền, lên lịch hoặc thay đổi các RPC báo cáo cũ.
+
+### Ngày báo cáo và ngày đối chiếu
+
+- Chọn khoảng từ `p_start` đến hết `p_end`. Mốc đối chiếu `p_as_of` từ ngày
+  cuối khoảng đến hôm nay theo giờ Việt Nam. Mốc này quyết định dùng các bút
+  toán có ngày nghiệp vụ đến ngày nào. Giao dịch đảo sửa lại ngày gốc theo C147
+  và C148. Đây là lịch sử đã điều chỉnh, không phục dựng sổ theo thời điểm nhập.
+- Ví dụ, chọn tháng trước với mốc đối chiếu hôm nay để dùng số ngân hàng mới
+  chốt cho tháng trước. Chọn mốc cuối tháng trước để xem số khi chưa có các
+  bút toán ngày sau. Khi chia báo cáo thành nhiều khoảng, dùng chung mốc
+  đối chiếu để tổng tiền cộng lại khớp từng đồng.
+- Mỗi kỳ sao kê có biên ngày riêng. Các khoảng trống trước, giữa và sau kỳ
+  vẫn tính lãi. Không tự đặt ngày báo nợ hay ngày đến hạn từ ngày ngân hàng
+  hạch toán. Không tính trước ngày rút đầu, trong ưu đãi, vào ngày có dư cuối
+  ngày bằng 0 hoặc sau mốc đối chiếu.
+
+### Quy tắc tính và thay thế ước tính
+
+Mỗi ngày tính lãi có trọng số bằng dư gốc cuối ngày nhân với phần trăm lãi năm
+đang áp dụng. Dùng các khoảng cùng dư và lãi suất của C147, tính một lần cho
+mỗi hạn mức. Ước tính cả kỳ bằng tổng trọng số chia cho 100 lần cơ sở ngày.
+Làm tròn đến đồng, từ nửa đồng làm tròn lên. Từng kỳ và từng khoảng trống có
+mốc làm tròn riêng. Có thể lệch một vài đồng với C147 khi C147 làm tròn một
+lần cho toàn khoảng người dùng chọn.
+
+| Trạng thái trong `parts` | Cách xác định chi phí |
+| --- | --- |
+| `ESTIMATED` | Chưa có dòng chốt, tạm dùng lãi theo ngày. |
+| `PARTIAL` | Đã chốt một phần hoặc kỳ chưa kết thúc. Lấy số lớn hơn giữa tạm tính đến mốc đối chiếu và tổng đã chốt, tránh cộng hai lần. |
+| `MATCHED` | Đã hết kỳ và tổng thông báo khớp các dòng chốt, kể cả tổng 0. Dùng đúng tổng đã chốt. |
+| `REMAINDER` | Đã hết kỳ, có dòng chốt phần còn lại và chưa có tổng thông báo. Tạm coi đã chốt đủ, dùng tổng các dòng chốt. Cần kiểm tra đủ các dòng trước khi kết luận khớp ngân hàng. |
+| `MISMATCH` | Đã hết kỳ và tổng thông báo khác số đã chốt. Giữ quy tắc tạm tính như `PARTIAL` và yêu cầu đối chiếu. Không tự ghi số chênh. |
+| `NO_WEIGHT` | Có dòng chốt nhưng không có trọng số dương. Giữ chi phí ở ngày hạch toán và yêu cầu kiểm tra lại chứng từ. |
+
+Nếu chi phí khác ước tính và có trọng số, phân bổ tổng chi phí theo tỷ trọng
+từng ngày. Tính phần lũy kế tới hết khoảng trừ phần lũy kế trước khoảng, làm
+tròn từng mốc bằng `numeric`. Cách này cũng áp dụng cho ước tính theo ngày.
+Ví dụ kỳ có hai phần trọng số bằng nhau và chốt 393 đồng thì phần đầu 197 đồng,
+phần sau 196 đồng. Thanh toán kỳ này vào tháng sau chỉ tác động dòng tiền tháng sau.
+
+### Kết quả trả về
+
+Các số tiền là chuỗi VND nguyên. Chi phí và tiền chi mang dấu dương, phần điều
+chỉnh có thể mang dấu âm. Tổng toàn sổ và từng phần tử `facilities` có cùng quy ước.
+
+| Trường | Ý nghĩa |
+| --- | --- |
+| `estimatedVnd` | Ước tính theo ngày thuộc khoảng đã chọn. |
+| `accruedVnd` | Chi phí đã đối chiếu hoặc tạm tính thuộc khoảng đã chọn. |
+| `adjustmentVnd` | `accruedVnd` trừ `estimatedVnd`, đã nằm trong chi phí. |
+| `postedVnd` | Các dòng chốt có ngày hạch toán trong khoảng, kể cả cho kỳ trước. |
+| `paidVnd` | Tiền thực trả trong khoảng, gồm cả trích nợ tự động. |
+| `unpostedAsOfVnd` | Phần chi phí chưa chốt trên toàn bộ lịch sử đến mốc đối chiếu. |
+| `postedUnpaidAsOfVnd` | Tổng đã chốt còn phải trả đến mốc đối chiếu. |
+
+Hai trường `AsOfVnd` là số dư, không cộng qua các tháng. `parts` liệt kê các
+kỳ giao với khoảng, kỳ có chốt hoặc trả trong khoảng và các kỳ còn dư tại mốc
+đối chiếu. `statementId` trống chỉ khoảng chưa mở kỳ. `through` của kỳ đang mở
+có thể sau mốc đọc. Các trường `segment*Vnd` và `bankTotalVnd` áp dụng cho cả
+kỳ tính đến mốc đọc. Tổng ngân hàng chưa biết trả về null.
+
+Trên Tổng quan C158, chi phí thấu chi trong lãi phát sinh dùng
+`accruedVnd` thay cho phần chốt C148 đã tính. Lãi thực thu giữ nguyên phần
+`paidVnd` đã có. Không trừ thêm lần nữa. Nếu ngừng sử dụng, có thể quay về
+cách đọc C148, giữ nguyên hai sổ và các hàm đã bổ sung.
+
+[Migration C157](../supabase/migrations/20261231090657_c157_overdraft_accrual.sql)
+và [kiểm thử pgTAP](../supabase/tests/database/238_c157_overdraft_accrual.test.sql).
+
+## 9. Đối chiếu hai chỉ số lãi ròng C158
+
+[Migration C158](../supabase/migrations/20261231094715_c158_overdraft_reporting.sql)
+và [kiểm thử](../supabase/tests/database/239_c158_overdraft_reporting.test.sql)
+chỉ áp dụng local trước C159. RPC đọc `get_management_dashboard_bundle_c158`
+kết hợp v5 và `private.od_accrual_parts` của C157 trong cùng snapshot. Cả hai
+khoảng báo cáo dùng thông tin đến hôm nay theo giờ Việt Nam. Ngày tương lai
+chưa phát sinh chi phí thấu chi. Chỉ trả chi tiết theo hạn mức cho kỳ được chọn.
+
+- Lãi đi vay phát sinh bằng số v5 trừ phần thấu chi đã chốt trong khoảng rồi
+  cộng phần thấu chi phân bổ vào khoảng đó. Biểu đồ dùng cùng số đã thay thế.
+- Chênh lệch bằng lãi ròng phát sinh trừ lãi ròng thực thu. Ba thành phần lần
+  lượt là lãi cho vay phát sinh trừ đã thu, lãi vay thông thường đã trả trừ
+  phát sinh và lãi thấu chi đã trả trừ phát sinh. Chi phí khác triệt tiêu.
+- Số dư chưa chốt và đã chốt chưa trả lấy tại ngày đối chiếu. Dòng chốt
+  cuối kỳ thiếu tổng ngân hàng có chỉ dẫn riêng. Kỳ lệch hoặc thiếu trọng
+  số hiển thị cảnh báo trên hạn mức. Số dư và cảnh báo bao gồm các kỳ cũ.
+
+`open_overdraft_c158` ghi biệt danh và xác nhận trong `private.od_opening_names`
+cùng giao dịch mở sổ. Không đổi ghi chú hay mã UUID. Mở thêm cùng cặp ngân
+hàng và sản phẩm cần xác nhận và biệt danh riêng kể cả khi tài khoản trước
+đã đóng. Số thứ tự theo thứ tự mở sổ giúp phân biệt cả các bản ghi cũ.
+Bản ghi tên bất biến, có audit và không cấp quyền đọc trực tiếp. C149 và
+C147 giữ hợp đồng cũ. Web chỉ mở qua RPC mới. Nếu thiếu RPC đọc (PGRST202),
+web có thể đọc phiên bản trước và ẩn thao tác mở mới khi thiếu sổ C158.
+Khi quay về giao diện cũ cần tạm ngừng nhập nếu có nhiều tài khoản cùng
+loại vì phiên bản cũ không hiển thị biệt danh. Giữ lại migration và sổ.

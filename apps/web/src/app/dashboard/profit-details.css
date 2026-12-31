@@ -1,0 +1,15 @@
+.profit-details { margin-top:12px; min-width:0; overflow-wrap:anywhere; font-size:.9rem; font-variant-numeric:tabular-nums; }
+.profit-details summary { min-height:44px; padding:12px 2px; color:var(--primary); font-weight:600; cursor:pointer; }
+.profit-details summary span { margin-inline-start:6px; }
+.profit-breakdown { border:1px solid var(--border); border-radius:var(--radius-md); padding:clamp(12px,2vw,20px); }
+.profit-breakdown :is(h2,h3) { font-size:1rem; font-weight:650; }
+.profit-breakdown h2:not(:first-child) { margin-top:18px; }
+.profit-breakdown p { color:var(--foreground-muted); margin-top:5px; }
+.profit-breakdown .profit-warning { color:var(--warning); }
+.profit-breakdown dl { margin-block:10px; }
+.profit-breakdown dl div { display:flex; gap:2px 12px; flex-wrap:wrap; padding-block:4px; }
+.profit-breakdown dd { margin-inline-start:auto; font-weight:600; }
+.profit-accounts { display:grid; gap:14px; grid-template-columns:repeat(auto-fit,minmax(min(100%,290px),1fr)); margin-top:12px; }
+.profit-accounts section { border-top:1px solid var(--border); }
+.profit-accounts a { display:block; padding-block:11px; min-height:44px; color:var(--primary); }
+.profit-accounts h4 { border-top:1px solid var(--border); padding-top:10px; }

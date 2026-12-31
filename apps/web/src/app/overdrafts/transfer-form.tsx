@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { Button, Card, DateInput } from "@/components/ui";
 import { formatDate, formatVnd } from "@/lib/business/format";
 import { transferOverdraft } from "./actions";
-import { annual, products, type Account, type TransferPreview } from "./model";
+import { annual, accountName, type Account, type TransferPreview } from "./model";
 
 type Props = {
   loan: string; account: Account; latest: string;
@@ -46,7 +46,7 @@ export function TransferForm({ loan, account, latest, undo }: Props) {
 
   const item = review?.data;
   return <Card>
-    <h2>{undo ? "Hoàn tác chuyển sổ" : "Chuyển gốc sang " + products[account.product]}</h2>
+    <h2>{undo ? "Hoàn tác chuyển sổ" : "Chuyển gốc sang " + accountName(account)}</h2>
     <form className="od-review" onSubmit={submit}>
       {!item ? <>
         {undo ? <p>Khôi phục khoản đi vay cũ và đảo lần rút tương ứng. Cần kiểm tra giao dịch phát sinh trước.</p> : <>
@@ -59,7 +59,7 @@ export function TransferForm({ loan, account, latest, undo }: Props) {
           {undo ? "Xem trước hoàn tác" : "Xem trước chuyển gốc"}
         </Button></div>
       </> : <>
-        <p>{item.name} · Ghi cũ {formatDate(item.originalDay)} · {products[item.product]} · Hạn mức {formatVnd(item.limitVnd)}</p>
+        <p>{item.name} · Ghi cũ {formatDate(item.originalDay)} · {accountName(account)} · Hạn mức {formatVnd(item.limitVnd)}</p>
         <dl className="od-metrics">
           <div><dt>Gốc khoản cũ sau thao tác</dt><dd>{formatVnd(undo ? item.amountVnd : "0")}</dd></div>
           <div><dt>Thấu chi sau thao tác</dt><dd>{formatVnd(undo ? "0" : item.amountVnd)}</dd></div>

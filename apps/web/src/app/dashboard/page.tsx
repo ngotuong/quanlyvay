@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import { ProfitDetails } from "./profit-details";
 import { OpsHealth } from "./ops-health";
 import { NameDisclosure } from "@/components/business/name-disclosure";
 import { ResponsiveTable } from "@/components/ui/responsive-table";
@@ -270,6 +271,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
       <div className="dashboard-main-grid dashboard-focus-grid"><DashboardPayments><AttentionList upcoming={dashboard.upcoming} overdue={dashboard.overdue} reminderWindow={reminderWindow} canWrite={profile.role !== "VIEWER"} /></DashboardPayments><CashFlowChart rows={dashboard.cashFlow} periodLabel={periodLabel} /></div>
 
       </div>
+      {dashboard.profitBridge && <ProfitDetails bridge={dashboard.profitBridge} period={periodLabel} />}
       <details className="dashboard-analysis">
         <summary><span><strong>Phân tích chi tiết</strong></span></summary>
         <div className="dashboard-analysis-content">

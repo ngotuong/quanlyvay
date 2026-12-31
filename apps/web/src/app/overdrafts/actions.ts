@@ -14,6 +14,9 @@ const explanations: Record<string, string> = {
   "Invalid transfer terms": "Kiểm tra đối tác, hạn mức, ngày mở và khoảng miễn lãi so với ngày ghi sổ cũ.",
   "Check destination journal": "Cần lịch báo nợ và hạn mức không có giao dịch khác còn hiệu lực.",
   "Possible duplicate loan": "Đã có khoản đi vay cùng đối tác và số tiền trong khoảng ngày rút đến ngày bắt đầu chịu lãi. Hãy xem trước chuyển đổi để tránh ghi trùng.",
+  "Nickname already used": "Biệt danh đã được dùng. Hãy chọn tên khác để phân biệt hai hạn mức.",
+  "Check additional facility": "Kiểm tra lại tài khoản đã mở và xác nhận nếu muốn mở thêm.",
+  "Invalid opening name or confirmation": "Kiểm tra biệt danh và xác nhận mở thêm hạn mức.",
   "Facility already open": "Đang có hạn mức này tại cùng ngân hàng. Hãy chọn tài khoản đã mở.",
   "Bank reference already posted": "Mã tham chiếu này đã được ghi. Hãy đối chiếu lịch sử.",
   "Overdraft balance outside bounds": "Dư nợ vượt hạn mức hoặc âm tại một thời điểm. Chỉ đóng khi đã hết gốc.",
@@ -30,9 +33,12 @@ export async function postOverdraft(raw: unknown) {
   const result = command.safeParse(raw);
   if (!result.success) return { error: "Dữ liệu chưa hợp lệ. Kiểm tra lại thông tin." };
   const { id, facility, version, input } = result.data;
-  const { error } = await (await createClient()).rpc("post_overdraft_ui", {
-    p_id: id, p_facility: facility, p_version: version, p_input: input,
-  });
+  const client = await createClient();
+  const args = { p_id: id, p_version: version, p_input: input };
+  const { error } = input.kind === "OPEN"
+    ? await client.rpc("open_overdraft_c158", args)
+    : await client.rpc("post_overdraft_ui", { ...args, p_facility: facility });
+  if (error?.code === "PGRST202") return { error: "Chưa hỗ trợ ghi phiên bản này. Vui lòng thử lại sau." };
   if (error?.code === "PT409") return { stale: true, error: "Sổ đã thay đổi. Tải lại, kiểm tra và xác nhận lại giao dịch." };
   if (error) return { error: explanations[error.message] ?? (
     error.code === "23505" ? "Yêu cầu đã tồn tại. Tải lại để kiểm tra lịch sử." :
