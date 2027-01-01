@@ -45,3 +45,11 @@ test("C158 retries the dashboard read only, never a facility opening", async () 
   await assert.rejects(readRpcWithGatewayRetry("open_overdraft_c158", read), /not approved/);
   assert.equal(attempts, 2);
 });
+
+test("C141 only permits retries for the three read RPCs", async () => {
+  const result = { data: {}, error: null, status: 200 };
+  for (const name of ["calculate_loan_v2", "list_loan_summaries_page_v2", "get_management_dashboard_bundle_v6"]) {
+    assert.equal(await readRpcWithGatewayRetry(name, async () => result), result);
+  }
+  await assert.rejects(readRpcWithGatewayRetry("generate_due_notifications_v2", async () => result), /not approved/);
+});

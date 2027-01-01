@@ -78,8 +78,12 @@ async function deliver(request: NextRequest, supabase: ReturnType<typeof createA
   try { await supabase.rpc("prune_push_receipts").abortSignal(AbortSignal.timeout(1000)); } catch { /* Diagnostic maintenance cannot block reminders. */ }
   const date = todayInVietnam();
   const deliveryHour = currentHourInVietnam();
-  // C145 reconciles paid cards and refreshes open ones in the same transaction.
-  const { data: generated, error: generationError } = await supabase.rpc("generate_due_notifications", { p_notification_date: date });
+  // Daily scan plus same-day changes. Always drain the queue, even on a no-op.
+  const args = { p_notification_date: date };
+  const daily = await supabase.rpc("generate_due_notifications_v2", args);
+  const { data: generated, error: generationError } = daily.error?.code === "PGRST202"
+    ? await supabase.rpc("generate_due_notifications", args)
+    : daily;
   if (generationError) return NextResponse.json({ error: "Không thể tạo thông báo" }, { status: 500 });
 
   try {

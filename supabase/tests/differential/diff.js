@@ -213,11 +213,16 @@ async function compare(
         rejected++;
       }
     }
-    const db = (
-      await c.query("select public.calculate_loan($1,$2) v", [loanId, asOf])
-    ).rows[0].v;
+    const { db, identical } = (
+      await c.query(
+        `with baseline as materialized (select public.calculate_loan($1,$2) as db)
+         select db, db = public.calculate_loan_v2($1,$2) as identical from baseline`,
+        [loanId, asOf],
+      )
+    ).rows[0];
     const ref = R.compute(loan, events, asOf);
     const label = "seed " + initialSeed + ", loan " + i;
+    assert.equal(identical, true, label + ": C141 full calculation differs");
     assert.equal(
       db.principalOutstandingVnd,
       String(ref.principal),

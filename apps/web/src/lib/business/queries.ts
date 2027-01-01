@@ -159,21 +159,15 @@ export async function getManagementDashboardBundle(
     p_reminder_end: reminderEnd,
     p_reminder_as_of: reminderAsOf,
   };
-  const [result, metadataResult] = await Promise.all([
-    readWithTiming("dashboard.bundle", async () => {
-      const current = await readRpcWithGatewayRetry("get_management_dashboard_bundle_c158",
-        () => supabase.rpc("get_management_dashboard_bundle_c158", args));
-      if (current.error?.code !== "PGRST202") return current;
-      return readRpcWithGatewayRetry("get_management_dashboard_bundle_v5", () => supabase.rpc("get_management_dashboard_bundle_v5", args));
-    }),
-    readWithTiming("dashboard.attention-metadata", () => fetchAllRows((from, to) => supabase
-      .from("loans")
-      .select("id,disbursement_date,counterparties(name)")
-      .eq("is_test_data", false)
-      .lte("disbursement_date", [periodEnd, reminderEnd].sort().at(-1)!)
-      .order("id")
-      .range(from, to))),
-  ]);
+  const result = await readWithTiming("dashboard.bundle", async () => {
+    const current = await readRpcWithGatewayRetry("get_management_dashboard_bundle_v6",
+      () => supabase.rpc("get_management_dashboard_bundle_v6", args));
+    if (current.error?.code !== "PGRST202") return current;
+    const c158 = await readRpcWithGatewayRetry("get_management_dashboard_bundle_c158",
+      () => supabase.rpc("get_management_dashboard_bundle_c158", args));
+    if (c158.error?.code !== "PGRST202") return c158;
+    return readRpcWithGatewayRetry("get_management_dashboard_bundle_v5", () => supabase.rpc("get_management_dashboard_bundle_v5", args));
+  });
   let diagnosticResult = result;
   let data = result.data as Record<string, unknown> | null;
   let error = result.error;
@@ -197,20 +191,32 @@ export async function getManagementDashboardBundle(
       error = v2Fallback.error;
     }
   }
-  if (error || !data || metadataResult.error) {
+  if (error || !data) {
     console.error("dashboard.read_failed", readFailureDiagnostic(diagnosticResult));
     throw new Error("Không thể tải số liệu tổng quan.");
   }
   const bundle = data as unknown as { dashboard: DashboardData; analytics: ManagementAnalytics; previousDashboard: DashboardData; previousBalanceDashboard: DashboardData };
-  const metadataById = new Map((metadataResult.data ?? []).map((row) => {
-    const relation = row.counterparties as unknown as { name: string } | { name: string }[] | null;
-    const counterparty = Array.isArray(relation) ? relation[0] : relation;
-    return [row.id, { counterpartyName: counterparty?.name ?? "", disbursementDate: row.disbursement_date }];
-  }));
+  // Older bundles lack these fields. Only fetch the IDs on the two cards
+  // during a rolling upgrade, never the entire portfolio.
+  const missing = [...new Set([...bundle.dashboard.upcoming, ...bundle.dashboard.overdue]
+    .filter((item) => !item.disbursementDate || !item.counterpartyName)
+    .map((item) => item.id))];
+  if (!missing.length) return bundle;
+  const metadataById = new Map<string, { counterpartyName: string; disbursementDate: string }>();
+  for (let i = 0; i < missing.length; i += 50) {
+    const metadata = await supabase.from("loans").select("id,disbursement_date,counterparties(name)")
+      .eq("is_test_data", false).in("id", missing.slice(i, i + 50));
+    if (metadata.error) throw new Error("Không thể tải thông tin khoản vay.");
+    for (const row of metadata.data ?? []) {
+      const relation = row.counterparties as unknown as { name: string } | { name: string }[] | null;
+      const counterparty = Array.isArray(relation) ? relation[0] : relation;
+      metadataById.set(row.id, { counterpartyName: counterparty?.name ?? "", disbursementDate: row.disbursement_date });
+    }
+  }
   const enrichAttention = (items: DashboardData["upcoming"]) => items.map((item) => ({
     ...item,
-    counterpartyName: metadataById.get(item.id)?.counterpartyName || item.name,
-    disbursementDate: metadataById.get(item.id)?.disbursementDate ?? "",
+    counterpartyName: item.counterpartyName || metadataById.get(item.id)?.counterpartyName || item.name,
+    disbursementDate: item.disbursementDate || metadataById.get(item.id)?.disbursementDate || "",
   }));
   bundle.dashboard = {
     ...bundle.dashboard,
@@ -271,7 +277,12 @@ export async function listLoans(filters: LoanListFilters = {}, page = 1) {
     p_page: page,
     p_size: 25,
   };
-  const pageResult = await readWithTiming("loans.page", () => readRpcWithGatewayRetry("list_loan_summaries_page", () => supabase.rpc("list_loan_summaries_page", args)));
+  const pageResult = await readWithTiming("loans.page", async () => {
+    const current = await readRpcWithGatewayRetry("list_loan_summaries_page_v2",
+      () => supabase.rpc("list_loan_summaries_page_v2", args));
+    if (current.error?.code !== "PGRST202") return current;
+    return readRpcWithGatewayRetry("list_loan_summaries_page", () => supabase.rpc("list_loan_summaries_page", args));
+  });
   let data: unknown = pageResult.data;
 
   if (pageResult.error?.code === "PGRST202") {
@@ -374,10 +385,14 @@ export async function getLoanWorkspace(id: string, section: LoanWorkspaceSection
       .select("id, as_of_date, principal_outstanding_vnd::text, interest_collected_vnd::text, bad_debt_since, note, idempotency_key, created_at")
       .eq("loan_id", id)
       .maybeSingle() : Promise.resolve({ data: null, error: null }),
-    readRpcWithGatewayRetry("calculate_loan", () => supabase.rpc("calculate_loan", {
+    readRpcWithGatewayRetry("calculate_loan_v2", () => supabase.rpc("calculate_loan_v2", {
       p_loan_id: id,
       p_as_of_date: asOfDate,
-    })),
+    })).then((current) => current.error?.code === "PGRST202"
+      ? readRpcWithGatewayRetry("calculate_loan", () => supabase.rpc("calculate_loan", {
+        p_loan_id: id, p_as_of_date: asOfDate,
+      }))
+      : current),
     section === "settings" ? readRpcWithGatewayRetry("get_loan_term_summary", () => supabase.rpc("get_loan_term_summary", { p_loan_id: id })) : Promise.resolve({ data: null, error: null }),
     section === "overview" ? readRpcWithGatewayRetry("get_loan_schedule_summary", () => supabase.rpc("get_loan_schedule_summary", { p_loan_id: id, p_as_of_date: asOfDate })) : Promise.resolve({ data: null, error: null }),
     section === "overview" ? readRpcWithGatewayRetry("get_loan_management_summary", () => supabase.rpc("get_loan_management_summary", { p_loan_id: id, p_as_of_date: asOfDate })) : Promise.resolve({ data: null, error: null }),
