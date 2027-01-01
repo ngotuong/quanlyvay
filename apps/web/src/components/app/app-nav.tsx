@@ -5,7 +5,15 @@ import Image from "next/image";
 import { isFinancePath } from "./finance-routes";
 import { usePathname } from "next/navigation";
 import { useEffect, useId, useRef, useState } from "react";
-import { BellDot, ContactRound, LayoutGrid, MoreHorizontal, ScrollText, SlidersHorizontal, WalletCards } from "lucide-react";
+import {
+  BellDot,
+  ContactRound,
+  LayoutGrid,
+  MoreHorizontal,
+  ScrollText,
+  SlidersHorizontal,
+  WalletCards,
+} from "lucide-react";
 import { BottomSheet, Button } from "@/components/ui";
 
 const primaryItems = [
@@ -38,13 +46,24 @@ export function AppNav({ isOwner, unreadCount = null }: { isOwner: boolean; unre
   const moreDialogId = useId();
   const [moreOpen, setMoreOpen] = useState(false);
   useEffect(() => {
-    if (closeTimer.current) { clearTimeout(closeTimer.current); closeTimer.current = null; }
+    if (closeTimer.current) {
+      clearTimeout(closeTimer.current);
+      closeTimer.current = null;
+    }
     if (more.current?.open) more.current.close();
     more.current?.classList.remove("is-closing");
   }, [pathname]);
-  useEffect(() => () => { if (closeTimer.current) clearTimeout(closeTimer.current); }, []);
+  useEffect(
+    () => () => {
+      if (closeTimer.current) clearTimeout(closeTimer.current);
+    },
+    [],
+  );
   function openMore() {
-    if (closeTimer.current) { clearTimeout(closeTimer.current); closeTimer.current = null; }
+    if (closeTimer.current) {
+      clearTimeout(closeTimer.current);
+      closeTimer.current = null;
+    }
     more.current?.classList.remove("is-closing");
     if (more.current && !more.current.open) {
       more.current.showModal();
@@ -86,24 +105,69 @@ export function AppNav({ isOwner, unreadCount = null }: { isOwner: boolean; unre
           >
             <Icon aria-hidden="true" size={20} strokeWidth={1.8} />
             <span>{item.label}</span>
-            {item.notificationItem && count !== null && count > 0 ? <span className="nav-badge" aria-label={`${count} thông báo chưa đọc`}>{count > 99 ? "99+" : count}</span> : null}
+            {item.notificationItem && count !== null && count > 0 ? (
+              <span className="nav-badge" aria-label={`${count} thông báo chưa đọc`}>
+                {count > 99 ? "99+" : count}
+              </span>
+            ) : null}
           </Link>
         );
       })}
       {visibleSecondaryItems.map((item) => {
         const active = pathname.startsWith(item.href);
         const Icon = item.icon;
-        return <Link className="nav-link desktop-secondary-nav-item" data-active={active} href={item.href} key={item.href} aria-current={active ? "page" : undefined} prefetch={false}><Icon aria-hidden="true" size={20} strokeWidth={1.8} /><span>{item.label}</span></Link>;
+        return (
+          <Link
+            className="nav-link desktop-secondary-nav-item"
+            data-active={active}
+            href={item.href}
+            key={item.href}
+            aria-current={active ? "page" : undefined}
+            prefetch={false}
+          >
+            <Icon aria-hidden="true" size={20} strokeWidth={1.8} />
+            <span>{item.label}</span>
+          </Link>
+        );
       })}
       <div className="mobile-more-nav">
-        <Button ref={moreTrigger} variant="ghost" className="nav-link mobile-more-trigger" data-active={secondaryActive} aria-haspopup="dialog" aria-expanded={moreOpen} aria-controls={moreDialogId} onClick={openMore}><MoreHorizontal aria-hidden="true" size={20} strokeWidth={1.8} /><span>Thêm</span></Button>
-        <BottomSheet id={moreDialogId} className="mobile-more-sheet" title="Tiện ích khác" ref={more} onClose={() => setMoreOpen(false)} onRequestClose={closeMore}>
+        <Button
+          ref={moreTrigger}
+          variant="ghost"
+          className="nav-link mobile-more-trigger"
+          data-active={secondaryActive}
+          aria-haspopup="dialog"
+          aria-expanded={moreOpen}
+          aria-controls={moreDialogId}
+          onClick={openMore}
+        >
+          <MoreHorizontal aria-hidden="true" size={20} strokeWidth={1.8} />
+          <span>Thêm</span>
+        </Button>
+        <BottomSheet
+          id={moreDialogId}
+          className="mobile-more-sheet"
+          title="Tiện ích khác"
+          ref={more}
+          onClose={() => setMoreOpen(false)}
+          onRequestClose={closeMore}
+        >
           <div className="mobile-more-sheet-links">
-          {visibleSecondaryItems.map((item) => {
-            const active = pathname.startsWith(item.href);
-            const Icon = item.icon;
-            return <Link data-active={active} aria-current={active ? "page" : undefined} href={item.href} key={item.href}><Icon aria-hidden="true" size={20} /><span>{item.label}</span></Link>;
-          })}
+            {visibleSecondaryItems.map((item) => {
+              const active = pathname.startsWith(item.href);
+              const Icon = item.icon;
+              return (
+                <Link
+                  data-active={active}
+                  aria-current={active ? "page" : undefined}
+                  href={item.href}
+                  key={item.href}
+                >
+                  <Icon aria-hidden="true" size={20} />
+                  <span>{item.label}</span>
+                </Link>
+              );
+            })}
           </div>
         </BottomSheet>
       </div>
@@ -112,5 +176,14 @@ export function AppNav({ isOwner, unreadCount = null }: { isOwner: boolean; unre
 }
 
 export function BrandIcon() {
-  return <Image className="brand-symbol" src="/icons/brand-symbol-192.png" alt="" width={32} height={32} priority />;
+  return (
+    <Image
+      className="brand-symbol"
+      src="/icons/brand-symbol-192.png"
+      alt=""
+      width={32}
+      height={32}
+      priority
+    />
+  );
 }

@@ -1,12 +1,23 @@
 "use client";
 
-import { useEffect, useId, useLayoutEffect, useRef, useState, type RefObject, type ComponentPropsWithoutRef } from "react";
+import {
+  useEffect,
+  useId,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type RefObject,
+  type ComponentPropsWithoutRef,
+} from "react";
 import { formatVndDigits, normalizeVnd } from "@/lib/business/vnd.mjs";
 import { addQuickVnd, PRINCIPAL_QUICK_AMOUNTS } from "@/lib/business/quick-vnd.mjs";
 import { Button } from "./button";
 import { cx } from "./utils";
 
-type VndInputProps = Omit<ComponentPropsWithoutRef<"input">, "type" | "inputMode" | "value" | "defaultValue" | "onChange"> & {
+type VndInputProps = Omit<
+  ComponentPropsWithoutRef<"input">,
+  "type" | "inputMode" | "value" | "defaultValue" | "onChange"
+> & {
   defaultValue?: string | number;
   onValueChange?: (normalizedValue: string) => void;
   quickAmounts?: { maximumVnd?: string };
@@ -28,7 +39,14 @@ export function formatVndInput(value: string | number) {
   return /^\d*$/.test(digits) ? formatVndDigits(digits) : String(value);
 }
 
-export function VndInput({ className, defaultValue = "", onValueChange, quickAmounts, suggestedAmountVnd, ...props }: VndInputProps) {
+export function VndInput({
+  className,
+  defaultValue = "",
+  onValueChange,
+  quickAmounts,
+  suggestedAmountVnd,
+  ...props
+}: VndInputProps) {
   const [value, setValue] = useState(() => formatVndInput(defaultValue));
   const inputRef = useRef<HTMLInputElement>(null);
   const selection = useRef<number | null>(null);
@@ -53,40 +71,96 @@ export function VndInput({ className, defaultValue = "", onValueChange, quickAmo
     selection.current = null;
   }, [value]);
 
-  const input = <input {...props} className={cx("ui-input", className)} ref={inputRef} type="text" inputMode="numeric" value={value} pattern="[0-9]+(\.[0-9]{3})*"
-    onKeyDown={(event) => { if ([".", ",", "-", "+"].includes(event.key)) event.preventDefault(); }}
-    onPaste={(event) => {
-      const text = event.clipboardData.getData("text");
-      if (!/^\d+$/.test(normalizeVnd(text))) {
-        event.preventDefault();
-        event.currentTarget.setCustomValidity("Nhập số nguyên VND dương, ví dụ 1.000.000. Không dùng dấu âm hoặc phần thập phân.");
-        event.currentTarget.reportValidity();
-      }
-    }}
-    onChange={(event) => {
-      const input = event.currentTarget;
-      const raw = input.value;
-      clearQuickError.current?.();
-      input.setCustomValidity("");
-      if (!/^[\d.]*$/.test(raw)) { setValue(raw); onValueChange?.(raw); return; }
-      const digitsBefore = raw.slice(0, input.selectionStart ?? raw.length).replaceAll(".", "").length;
-      const formatted = formatVndDigits(raw.replaceAll(".", ""));
-      let cursor = 0;
-      let digits = 0;
-      while (cursor < formatted.length && digits < digitsBefore) { if (/\d/.test(formatted[cursor])) digits++; cursor++; }
-      selection.current = cursor;
-      input.value = formatted;
-      input.setSelectionRange(cursor, cursor);
-      setValue(formatted);
-      onValueChange?.(formatted.replaceAll(".", ""));
-    }} />;
-  return <>{input}{suggestedAmountVnd && /^\d+$/.test(suggestedAmountVnd) && BigInt(suggestedAmountVnd) > BigInt(0) ? <Button variant="secondary" type="button" disabled={props.disabled || props.readOnly} className="payment-balance-suggestion" onClick={() => {
-    const input = inputRef.current;
-    if (input && !input.matches(":disabled") && !input.readOnly) applyInputValue(input, formatVndDigits(suggestedAmountVnd));
-  }}>Theo số còn lại</Button> : null}{quickAmounts ? <QuickAmounts key={quickAmounts.maximumVnd ?? "system"} inputRef={inputRef} clearErrorRef={clearQuickError} maximumVnd={quickAmounts.maximumVnd} disabled={props.disabled || props.readOnly} /> : null}</>;
+  const input = (
+    <input
+      {...props}
+      className={cx("ui-input", className)}
+      ref={inputRef}
+      type="text"
+      inputMode="numeric"
+      value={value}
+      pattern="[0-9]+(\.[0-9]{3})*"
+      onKeyDown={(event) => {
+        if ([".", ",", "-", "+"].includes(event.key)) event.preventDefault();
+      }}
+      onPaste={(event) => {
+        const text = event.clipboardData.getData("text");
+        if (!/^\d+$/.test(normalizeVnd(text))) {
+          event.preventDefault();
+          event.currentTarget.setCustomValidity(
+            "Nhập số nguyên VND dương, ví dụ 1.000.000. Không dùng dấu âm hoặc phần thập phân.",
+          );
+          event.currentTarget.reportValidity();
+        }
+      }}
+      onChange={(event) => {
+        const input = event.currentTarget;
+        const raw = input.value;
+        clearQuickError.current?.();
+        input.setCustomValidity("");
+        if (!/^[\d.]*$/.test(raw)) {
+          setValue(raw);
+          onValueChange?.(raw);
+          return;
+        }
+        const digitsBefore = raw.slice(0, input.selectionStart ?? raw.length).replaceAll(".", "").length;
+        const formatted = formatVndDigits(raw.replaceAll(".", ""));
+        let cursor = 0;
+        let digits = 0;
+        while (cursor < formatted.length && digits < digitsBefore) {
+          if (/\d/.test(formatted[cursor])) digits++;
+          cursor++;
+        }
+        selection.current = cursor;
+        input.value = formatted;
+        input.setSelectionRange(cursor, cursor);
+        setValue(formatted);
+        onValueChange?.(formatted.replaceAll(".", ""));
+      }}
+    />
+  );
+  return (
+    <>
+      {input}
+      {suggestedAmountVnd && /^\d+$/.test(suggestedAmountVnd) && BigInt(suggestedAmountVnd) > BigInt(0) ? (
+        <Button
+          variant="secondary"
+          type="button"
+          disabled={props.disabled || props.readOnly}
+          className="payment-balance-suggestion"
+          onClick={() => {
+            const input = inputRef.current;
+            if (input && !input.matches(":disabled") && !input.readOnly)
+              applyInputValue(input, formatVndDigits(suggestedAmountVnd));
+          }}
+        >
+          Theo số còn lại
+        </Button>
+      ) : null}
+      {quickAmounts ? (
+        <QuickAmounts
+          key={quickAmounts.maximumVnd ?? "system"}
+          inputRef={inputRef}
+          clearErrorRef={clearQuickError}
+          maximumVnd={quickAmounts.maximumVnd}
+          disabled={props.disabled || props.readOnly}
+        />
+      ) : null}
+    </>
+  );
 }
 
-function QuickAmounts({ inputRef, clearErrorRef, maximumVnd, disabled }: { inputRef: RefObject<HTMLInputElement | null>; clearErrorRef: RefObject<(() => void) | null>; maximumVnd?: string; disabled?: boolean }) {
+function QuickAmounts({
+  inputRef,
+  clearErrorRef,
+  maximumVnd,
+  disabled,
+}: {
+  inputRef: RefObject<HTMLInputElement | null>;
+  clearErrorRef: RefObject<(() => void) | null>;
+  maximumVnd?: string;
+  disabled?: boolean;
+}) {
   const [error, setError] = useState("");
   const errorId = useId();
   useEffect(() => {
@@ -94,18 +168,26 @@ function QuickAmounts({ inputRef, clearErrorRef, maximumVnd, disabled }: { input
     // render the old controlled value before React has consumed the user's edit.
     const clear = () => setError("");
     clearErrorRef.current = clear;
-    return () => { if (clearErrorRef.current === clear) clearErrorRef.current = null; };
+    return () => {
+      if (clearErrorRef.current === clear) clearErrorRef.current = null;
+    };
   }, [clearErrorRef]);
   useEffect(() => {
     const input = inputRef.current;
     if (!input) return;
     const remove = () => {
-      const ids = (input.getAttribute("aria-describedby") ?? "").split(" ").filter(id => id && id !== errorId);
+      const ids = (input.getAttribute("aria-describedby") ?? "")
+        .split(" ")
+        .filter((id) => id && id !== errorId);
       if (ids.length) input.setAttribute("aria-describedby", ids.join(" "));
       else input.removeAttribute("aria-describedby");
     };
     remove();
-    if (error) input.setAttribute("aria-describedby", [input.getAttribute("aria-describedby"), errorId].filter(Boolean).join(" "));
+    if (error)
+      input.setAttribute(
+        "aria-describedby",
+        [input.getAttribute("aria-describedby"), errorId].filter(Boolean).join(" "),
+      );
     return remove;
   }, [error, errorId, inputRef]);
 
@@ -113,10 +195,38 @@ function QuickAmounts({ inputRef, clearErrorRef, maximumVnd, disabled }: { input
     const input = inputRef.current;
     if (!input || input.matches(":disabled") || input.readOnly) return;
     const result = addQuickVnd(input.value, increment, maximumVnd);
-    if (!result.ok) { setError(result.error); input.focus({ preventScroll: true }); input.setSelectionRange(input.value.length, input.value.length); return; }
+    if (!result.ok) {
+      setError(result.error);
+      input.focus({ preventScroll: true });
+      input.setSelectionRange(input.value.length, input.value.length);
+      return;
+    }
     // React's normal change path updates display/callback and BusinessForm's dirty guard once.
     setError("");
-    if (!applyInputValue(input, result.formattedValue)) setError("Không thể cập nhật ô nhập. Hãy nhập số tiền trực tiếp.");
+    if (!applyInputValue(input, result.formattedValue))
+      setError("Không thể cập nhật ô nhập. Hãy nhập số tiền trực tiếp.");
   }
-  return <><div className="vnd-quick-amounts" role="group" aria-label="Nhập nhanh tiền gốc">{PRINCIPAL_QUICK_AMOUNTS.map(({ amount, label, accessibleLabel }) => <Button key={amount} variant="secondary" type="button" disabled={disabled} aria-label={accessibleLabel} onClick={() => apply(amount)}>{label}</Button>)}</div>{error ? <p id={errorId} className="field-error quick-amount-error" role="alert">{error}</p> : null}</>;
+  return (
+    <>
+      <div className="vnd-quick-amounts" role="group" aria-label="Nhập nhanh tiền gốc">
+        {PRINCIPAL_QUICK_AMOUNTS.map(({ amount, label, accessibleLabel }) => (
+          <Button
+            key={amount}
+            variant="secondary"
+            type="button"
+            disabled={disabled}
+            aria-label={accessibleLabel}
+            onClick={() => apply(amount)}
+          >
+            {label}
+          </Button>
+        ))}
+      </div>
+      {error ? (
+        <p id={errorId} className="field-error quick-amount-error" role="alert">
+          {error}
+        </p>
+      ) : null}
+    </>
+  );
 }
