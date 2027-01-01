@@ -36,6 +36,8 @@ export default defineConfig({
       OPS_MONITORING_ENABLED: "true",
       OPS_HEARTBEAT_SECRET: "test-only-synthetic-ops-heartbeat-key",
       SYNC_SECRET: "e2e-sync-secret",
+      INVESTMENT_SYNC_SECRET: "test-only-investment-sync-secret-c144",
+      INVESTMENT_SYNC_OWNER_ID: "c1440000-0000-4000-8000-000000000001",
       E2E_PLAYGROUND: "true",
       E2E_AUTH_DELAY_ENABLED: "true",
     },

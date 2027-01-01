@@ -146,7 +146,7 @@ function synchronizeSheet_(forceFull) {
     const headers = { "x-sync-secret": secret };
     if (protectionBypass) headers["x-vercel-protection-bypass"] = protectionBypass;
     const response = UrlFetchApp.fetch(buildExportUrl_(baseUrl, cursor), {
-      method: "get",
+      method: "get", followRedirects: false,
       headers: headers,
       muteHttpExceptions: true,
     });
@@ -165,6 +165,7 @@ function synchronizeSheet_(forceFull) {
     }
     properties.setProperty("SYNC_WRITE_STATE", "IN_PROGRESS");
     applyPayloadToSpreadsheet_(spreadsheet, payload);
+    SpreadsheetApp.flush();
     properties.setProperty("SYNC_CURSOR", payload.sourceVersion);
     properties.setProperty("LAST_SYNC_AT", new Date().toISOString());
     properties.setProperty("SYNC_WRITE_STATE", "COMPLETED");
@@ -212,48 +213,20 @@ function runGoogleSheetFullSync() {
 
 /** @param {GoogleAppsScript.Spreadsheet.Spreadsheet} spreadsheet @param {*} payload */
 function applyPayloadToSpreadsheet_(spreadsheet, payload) {
+  const rows = SYNC_SHEETS.map(definition => buildSheetRows_(definition, payload.tables[definition.table] || []));
   ensureSpreadsheetContract_(spreadsheet);
-  SYNC_SHEETS.forEach(function (definition) {
+  SYNC_SHEETS.forEach(function (definition, i) {
     const sheet = spreadsheet.getSheetByName(definition.name) || spreadsheet.insertSheet(definition.name);
-    const rows = buildSheetRows_(definition, payload.tables[definition.table] || []);
-    sheet.clear();
-    sheet.getRange(1, 1, 1, definition.headers.length).setValues([definition.headers]);
-    if (rows.length) sheet.getRange(2, 1, rows.length, definition.headers.length).setValues(rows);
-    formatDataSheet_(sheet, definition, rows.length);
+    replaceSheetRows_(sheet, definition, rows[i]);
   });
   writeOverview_(spreadsheet, payload);
-}
-
-/** @param {GoogleAppsScript.Spreadsheet.Sheet} sheet @param {SyncSheetDefinition} definition @param {number} rowCount */
-function formatDataSheet_(sheet, definition, rowCount) {
-  const existingFilter = sheet.getFilter();
-  if (existingFilter) existingFilter.remove();
-  sheet.setFrozenRows(1);
-  sheet.setHiddenGridlines(true);
-  sheet.getRange(1, 1, 1, definition.headers.length).setBackground("#164E63").setFontColor("#FFFFFF").setFontWeight("bold").setWrap(true);
-  definition.types.forEach(function (type, index) {
-    if (!rowCount) return;
-    const range = sheet.getRange(2, index + 1, rowCount, 1);
-    if (type === "money" || type === "integer") range.setNumberFormat("#,##0;[Red](#,##0);-");
-    if (type === "rate") range.setNumberFormat("0.0000000000");
-    if (type === "date") range.setNumberFormat("yyyy-mm-dd");
-    if (type === "datetime") range.setNumberFormat("yyyy-mm-dd hh:mm:ss");
-    if (type === "text") range.setNumberFormat("@");
-  });
-  sheet.autoResizeColumns(1, definition.headers.length);
-  /** @type {Record<string, number>} */
-  const minimumWidths = { text: 150, money: 120, integer: 100, rate: 120, date: 105, datetime: 165 };
-  definition.types.forEach(function (type, index) {
-    sheet.setColumnWidth(index + 1, Math.max(sheet.getColumnWidth(index + 1), minimumWidths[type] || 100));
-  });
-  sheet.getRange(1, 1, Math.max(rowCount + 1, 1), definition.headers.length).createFilter();
 }
 
 /** @param {GoogleAppsScript.Spreadsheet.Spreadsheet} spreadsheet @param {*} payload */
 function writeOverview_(spreadsheet, payload) {
   const sheet = spreadsheet.getSheetByName("Tổng quan") || spreadsheet.insertSheet("Tổng quan", 0);
   sheet.clear();
-  const rows = [["QUẢN LÝ VAY — BẢN ĐỐI CHIẾU", ""], ["Nguồn chuẩn", "Supabase (Sheet chỉ đọc/đối chiếu)"], ["Phiên bản nguồn", payload.sourceVersion], ["Xuất lúc", new Date(payload.generatedAt)], ["Số tab dữ liệu", SYNC_SHEETS.length]];
+  const rows = [["QUẢN LÝ VAY — BẢN ĐỐI CHIẾU", ""], ["Nguồn chuẩn", "Supabase (Sheet chỉ đọc/đối chiếu)"], ["Phiên bản nguồn", normalizeCell_(payload.sourceVersion, "text")], ["Xuất lúc", new Date(payload.generatedAt)], ["Số tab dữ liệu", SYNC_SHEETS.length]];
   SYNC_SHEETS.forEach(function (definition) { rows.push([definition.name, (payload.tables[definition.table] || []).length]); });
   sheet.getRange(1, 1, rows.length, 2).setValues(rows);
   sheet.getRange("A1:B1").merge().setBackground("#164E63").setFontColor("#FFFFFF").setFontWeight("bold").setFontSize(16);

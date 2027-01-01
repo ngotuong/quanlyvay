@@ -96,3 +96,61 @@ test("C131 portfolio, receipts, bank interest, privacy and competing returns", a
   expect(results.filter(r=>!r.error)).toHaveLength(1);
   expect(results.find(r=>r.error)?.error?.message).toBe("negative_balance");
 });
+
+test("C144 owner records a loss and a zero period without generating receivables", async ({page,request}) => {
+  const secret = "test-only-investment-sync-secret-c144";
+  const url = "/api/google-sync/investments";
+  const headers = {"x-investment-sync-secret": secret};
+  expect((await request.get(url)).status()).toBe(401);
+  expect((await request.get(url, {headers:{"x-investment-sync-secret":"e2e-sync-secret"}})).status()).toBe(401);
+  expect((await request.get("/api/google-sync/export", {headers:{"x-sync-secret":secret}})).status()).toBe(401);
+  const initial = await request.get(url,{headers});
+  expect(initial.status()).toBe(200);
+  const {sourceVersion} = await initial.json();
+  const unchanged = await request.get(url+"?cursor="+encodeURIComponent(sourceVersion),{headers});
+  expect(await unchanged.json()).toEqual({scope:"investments",schemaVersion:4,sourceVersion,unchanged:true});
+  await page.setViewportSize({width:375,height:812});
+  await page.context().addCookies([{name:"qlv_privacy_mode",value:"false",url:"http://127.0.0.1:3101"}]);
+  await page.goto("/login");
+  await page.getByLabel("Tên đăng nhập").fill("c6_owner_e2e");
+  const passwords = ["global-setup.ts","business-flow.spec.ts"].map((file,i) =>
+    readFileSync("test/e2e/"+file,"utf8").match(i ? /Mật khẩu mới.*?fill\("([^"]+)"/ : /password: "([^"]+)"/)![1]);
+  // The suite changes the shared synthetic password. Check its current state via local Auth.
+  const local=localSupabaseEnvironment();
+  const client=createClient(local.API_URL,local.PUBLISHABLE_KEY||local.ANON_KEY,
+    {auth:{persistSession:false,autoRefreshToken:false}});
+  const signed=await client.auth.signInWithPassword({email:"c6_owner_e2e@auth.local",password:passwords[0]});
+  await page.getByLabel("Mật khẩu",{exact:true}).fill(passwords[signed.error ? 1 : 0]);
+  await page.getByRole("button",{name:"Đăng nhập",exact:true}).click();
+  await expect(page).toHaveURL(/dashboard/);
+  await page.goto("/investments");
+  for (const outcome of ["loss","even"]) {
+    const title="C144 sample "+outcome;
+    await page.locator(".investments .finance-action").first().click();
+    await page.getByLabel("Tên dự án").fill(title);
+    await page.getByRole("button",{name:"Tạo dự án"}).click();
+    const project=page.locator(".investments article").filter({hasText:title});
+    await project.locator(".inv-project").click();
+    await project.locator(".finance-action").click();
+    await project.locator('[name="kind"]').selectOption("period");
+    await project.locator('[name="outcome"]').selectOption(outcome);
+    if (outcome==="loss") await project.locator('[name="amount"]').fill("25000");
+    else await expect(project.locator('[name="amount"]')).toHaveCount(0);
+    await project.getByRole("button",{name:"Ghi giao dịch"}).click();
+    await expect(project.locator(".inv-entry")).toContainText(outcome==="loss" ? "Kỳ lỗ" : "Kỳ hòa vốn");
+    if (outcome==="loss") await expect(project.locator(".inv-entry")).toContainText("-25.000");
+    await project.locator('[name="kind"]').selectOption("receipt");
+    await expect(project.getByRole("button",{name:"Ghi giao dịch"})).toBeDisabled();
+    expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
+  }
+  const next=await request.get(url+"?cursor="+encodeURIComponent(sourceVersion),{headers});
+  expect(next.headers()["cache-control"]).toContain("no-store");
+  const payload=await next.json();
+  expect(payload.sourceVersion).not.toBe(sourceVersion);
+  expect(payload.tables.entries).toEqual(expect.arrayContaining([
+    expect.objectContaining({kind:"period",amount:"-25000",project_name:"C144 sample loss"}),
+    expect.objectContaining({kind:"period",amount:"0",project_name:"C144 sample even"}),
+  ]));
+  const credit=await request.get("/api/google-sync/export",{headers:{"x-sync-secret":"e2e-sync-secret"}});
+  expect(await credit.text()).not.toContain("C144 sample");
+});

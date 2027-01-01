@@ -18,6 +18,7 @@ export default async function globalSetup() {
     await admin.rpc("record_ops_heartbeat", {p_kind:job,p_ok:true}).throwOnError();
   }
   const { data, error } = await admin.auth.admin.createUser({
+    id: "c1440000-0000-4000-8000-000000000001",
     email: "c6_owner_e2e@auth.local",
     password: "OwnerE2eTemp123",
     email_confirm: true,

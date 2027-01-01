@@ -94,14 +94,14 @@ export function verifyInvestments(query, owner, before) {
   for (const row of investmentLogs) {
     assert.deepEqual(Object.keys(row).sort(), ["action","actor_user_id","changed_at","id","record_id","request_id","table_name"]);
   }
-  const code = ["Config", "Core"].map(name =>
+  const code = ["Config", "Shared", "Core"].map(name =>
     readFileSync(new URL(`../../apps/google-sync/src/${name}.js`,import.meta.url),"utf8")).join("\n");
   const mapped = runInNewContext(code + `
     validatePayload_(snapshot);
     SYNC_SHEETS.map(d => { buildSheetRows_(d, snapshot.tables[d.table]); return d.table; });`, { snapshot: original });
-  assert.equal(new Set(mapped).size, 13);
+  assert.equal(new Set(mapped).size, 14);
   const unmapped = Object.keys(original.tables).filter(name => !mapped.includes(name));
-  assert.deepEqual(unmapped, ["interestCycleResets"]);
+  assert.deepEqual(unmapped, []);
   assert.equal(query(audit), before.logs);
   return { sync:{exported:14, mapped:mapped.length, unmapped, auditMetadataOnly:true, cursorChanged:true, otherTablesUnchanged:true},
     rows:14, auditRows:14, summary:before.portfolio.summary, benchmarkVnd:"51000",

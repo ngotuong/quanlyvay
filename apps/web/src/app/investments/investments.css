@@ -22,3 +22,9 @@
 .inv-entry { border-top:1px solid var(--border); padding-block:12px; }
 .inv-entry > div { display:flex; flex-wrap:wrap; justify-content:space-between; gap:6px; }
 @media(max-width:600px) { .inv-metrics { grid-template-columns:repeat(2,minmax(0,1fr)); } }
+
+.inv-returns { display:flex; flex-wrap:wrap; align-items:center; gap:4px 18px; margin:12px 0; }
+.inv-returns strong { font-variant-numeric:tabular-nums; }
+.inv-returns details { flex-basis:100%; }
+.investments .inv-returns summary { color:var(--primary); font-size:.9rem; min-height:44px; }
+.inv-returns details p { color:var(--foreground-muted); font-size:.9rem; margin-bottom:6px; }

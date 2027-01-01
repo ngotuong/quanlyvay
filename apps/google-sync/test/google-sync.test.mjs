@@ -3,9 +3,10 @@ import { readFile } from "node:fs/promises";
 import path from "node:path";
 import test from "node:test";
 import vm from "node:vm";
+import { GOOGLE_SYNC_SELECTS } from "../../web/src/lib/export/columns.mjs";
 
 const appRoot = path.resolve(import.meta.dirname, "..");
-const source = (await Promise.all(["Config.js", "Core.js", "Code.js"].map((file) => readFile(path.join(appRoot, "src", file), "utf8")))).join("\n");
+const source = (await Promise.all(["Config.js", "Shared.js", "Core.js", "Code.js", "Investment.js"].map((file) => readFile(path.join(appRoot, "src", file), "utf8")))).join("\n");
 
 class MockRange {
   constructor(sheet, row = 1, column = 1, rows = 1, columns = 1) { this.sheet = sheet; this.row = row; this.column = column; this.rows = rows; this.columns = columns; }
@@ -16,6 +17,9 @@ class MockRange {
   setNumberFormat() { return this; } createFilter() { this.sheet.filterCount += 1; return this; } merge() { return this; } setFontSize() { return this; }
 }
 class MockSheet {
+  capacity = 1000;
+  getMaxRows() { return this.capacity; }
+  insertRowsAfter(last,count) { assert.equal(last,this.capacity); this.capacity+=count; }
   constructor(name, dataValues = [[""]]) { this.name = name; this.dataValues = dataValues; this.cells = {}; this.clearCount = 0; this.filterCount = 0; this.columnWidths = new Map(); }
   getName() { return this.name; } clear() { this.cells = {}; this.dataValues = [[""]]; this.clearCount += 1; return this; }
   getRange(row, column, rows, columns) { return typeof row === "string" ? new MockRange(this) : new MockRange(this, row, column, rows, columns); }
@@ -37,6 +41,7 @@ class MockSpreadsheet {
 
 function makeContext(overrides = {}) {
   const context = vm.createContext({ console, Date, JSON, Number, String, Error, encodeURIComponent, ...overrides });
+  if (context.SpreadsheetApp) context.SpreadsheetApp.flush ??= () => {};
   vm.runInContext(source, context);
   return context;
 }
@@ -116,7 +121,7 @@ test("partial sheet failure preserves last success and blocks snapshots until fu
 
 test("sheet contract includes every reconciliation dataset", () => {
   const context = makeContext();
-  assert.deepEqual(Array.from(call(context, "SYNC_SHEETS.map(item => item.name)")), ["Đối tác", "Khoản vay", "Giao dịch", "Sự kiện", "Điều chỉnh khoản vay", "Hoàn tác tất toán", "Giảm gốc mở kỳ mới", "Hoàn tác giảm gốc", "Khởi tạo khoản cũ", "Kỳ lãi", "Chi phí", "Thông báo", "Lịch sử"]);
+  assert.deepEqual(Array.from(call(context, "SYNC_SHEETS.map(item => item.name)")), ["Đối tác", "Khoản vay", "Giao dịch", "Sự kiện", "Điều chỉnh khoản vay", "Hoàn tác tất toán", "Giảm gốc mở kỳ mới", "Hoàn tác giảm gốc", "Khởi tạo khoản cũ", "Kỳ lãi", "Chi phí", "Thông báo", "Lịch sử", "Mốc chu kỳ lãi"]);
 });
 
 test("row mapping keeps IDs as text and VND as numeric when safe", () => {
@@ -243,7 +248,7 @@ test("full snapshot writes overview and all data tabs idempotently", () => {
   context.payload = { schemaVersion: 3, sourceVersion: "v1", generatedAt: "2026-08-01T00:00:00Z", tables: emptyTables({ counterparties: [{ id: "c1", name: "A" }] }) };
   call(context, "applyPayloadToSpreadsheet_(spreadsheet, payload)");
   call(context, "applyPayloadToSpreadsheet_(spreadsheet, payload)");
-  assert.equal(spreadsheet.sheets.length, 14);
+  assert.equal(spreadsheet.sheets.length, 15);
   assert.equal(spreadsheet.getSheetByName("Đối tác").cells["2,1"], "c1");
   assert.equal(spreadsheet.getSheetByName("Đối tác").clearCount, 2);
   assert.equal(spreadsheet.getSheetByName("Đối tác").filterCount, 1);
@@ -281,7 +286,7 @@ test("contract refresh repairs timezone and headers without clearing data", () =
   });
   const result = call(context, "refreshGoogleSheetContract()");
   assert.equal(result.timeZone, "Asia/Ho_Chi_Minh");
-  assert.equal(result.sheetCount, 13);
+  assert.equal(result.sheetCount, 14);
   assert.equal(spreadsheet.getSheetByName("Khoản vay").cells["1,8"], "Số ngày (nếu có)");
   assert.equal(spreadsheet.getSheetByName("Khoản vay").cells["2,1"], "loan-kept");
 });
@@ -348,7 +353,7 @@ test("infrastructure setup defers hourly sync until API configuration exists", (
   const configuredResult = call(context, "installGoogleSyncInfrastructure()");
   assert.equal(configuredResult.triggerCount, 2);
   assert.equal(configuredResult.syncTriggerInstalled, true);
-  assert.equal(folderCreates, 1); assert.equal(triggers.length, 2); assert.equal(spreadsheet.sheets.length, 14);
+  assert.equal(folderCreates, 1); assert.equal(triggers.length, 2); assert.equal(spreadsheet.sheets.length, 15);
   assert.equal(spreadsheet.getSheetByName("Sheet1"), null);
 });
 
@@ -528,4 +533,155 @@ test("C136 reports completion only after commit and redacts sync failures", () =
   context.synchronizeSheet_ = () => {throw new Error("source error");};
   assert.throws(()=>context.runGoogleSheetSync(),/source error/);
   assert.deepEqual(requests,[{kind:"google_sync",ok:true},{kind:"google_sync",ok:false,code:"SYNC_FAILED"}]);
+});
+
+test("C144 maps all 14 credit datasets, gates the v4 cycle table and still reads v3", () => {
+  const c=makeContext();
+  c.payload={schemaVersion:4,sourceVersion:"v4:demo",generatedAt:"2027-01-01T00:00:00Z",tables:emptyTables()};
+  assert.throws(()=>call(c,"validatePayload_(payload)"),/interestCycleResets/);
+  c.payload.schemaVersion=3;
+  assert.equal(call(c,"validatePayload_(payload).schemaVersion"),3);
+  c.payload.schemaVersion=4;
+  const defs=JSON.parse(call(c,"JSON.stringify(SYNC_SHEETS)"));
+  assert.equal(new Set(defs.map(x=>x.table)).size,14);
+  c.payload.tables.interestCycleResets=[];
+  assert.deepEqual(defs.map(x=>x.table).sort(), Object.keys(c.payload.tables).sort());
+  for(const def of defs) {
+    assert.deepEqual(def.fields, GOOGLE_SYNC_SELECTS[def.table].replaceAll("::text","").split(","));
+    assert.equal(def.headers.length,def.fields.length);
+    assert.equal(def.fields.length,def.types.length);
+    c.payload.tables[def.table]=[Object.fromEntries(def.fields.map((key,i)=>[key,
+      {date:"2027-01-01",datetime:"2026-12-31T17:00:00Z",rate:"6.5",money:"10000",integer:7}[def.types[i]]??def.table+"-"+key]))];
+  }
+  c.spreadsheet=new MockSpreadsheet();
+  call(c,"applyPayloadToSpreadsheet_(spreadsheet,validatePayload_(payload))");
+  for(const def of defs) {
+    const sheet=c.spreadsheet.getSheetByName(def.name);
+    assert.equal(sheet.getLastRow(),2);
+    for(const [i,key] of def.fields.entries()) {
+      const actual=sheet.cells["2,"+(i+1)];
+      const value=c.payload.tables[def.table][0][key];
+      assert.equal(sheet.cells["1,"+(i+1)],def.headers[i]);
+      if(def.types[i].startsWith("date")) assert.equal(actual.toISOString(),"2026-12-31T17:00:00.000Z");
+      else assert.equal(String(actual),String(value));
+    }
+  }
+  delete c.payload.tables.interestCycleResets[0].loan_id;
+  assert.throws(()=>call(c,"validatePayload_(payload)"),/interestCycleResets/);
+  c.payload.scope="investments";
+  assert.throws(()=>call(c,"validatePayload_(payload)"),/không hợp lệ/);
+});
+
+function investmentHarness() {
+  const book=new MockSpreadsheet("investment-test");
+  const props=new Map([["INVESTMENT_SYNC_SECRET","test".repeat(10)],["INVESTMENT_SHEET_ID",book.id]]);
+  const file={ getOwner:()=>({getEmail:()=>"owner@example.test"}),getSharingAccess:()=>"private",
+    getViewers:()=>[],getEditors:()=>[] };
+  const sent=[];
+  const payload={schemaVersion:4,scope:"investments",sourceVersion:"inv4:"+"a".repeat(32),
+    generatedAt:"2027-01-01T00:00:00Z",unchanged:false,tables:{
+      projects:[{id:"p",name:"=bad",funded:"9007199254740993",returned:"0",capital:"9007199254740993",
+        allocated:"-9",received:"0",pending:"0",debt:"0",interest:"0",net:"0",roi:"0.00",xirr:null}],
+      entries:[{id:"e",project:"p",project_name:"=bad",day:"2027-01-01",kind:"period",amount:"-9",
+        until_day:"2027-01-01",rate:null,note:"=bad",reversed:false,target:null,created_at:"2027-01-01T00:00:00Z"}],
+    }};
+  let locked=false;
+  const c=makeContext({
+    PropertiesService:{getScriptProperties:()=>({getProperty:k=>props.get(k)||"",setProperty:(k,v)=>props.set(k,v)})},
+    SpreadsheetApp:{getActive:()=>book,flush(){}},
+    DriveApp:{getFileById:()=>file,Access:{PRIVATE:"private"}},
+    LockService:{getScriptLock:()=>({waitLock(){locked=true},releaseLock(){locked=false}})},
+    UrlFetchApp:{fetch(url,options){assert(locked);sent.push({url,options});return {getResponseCode:()=>200,getContentText:()=>JSON.stringify(payload)}}}
+  });
+  for(const d of call(c,"INVESTMENT_SHEETS"))book.insertSheet(d.name);
+  return {c,props,book,payload,sent,file,run:()=>call(c,"runInvestmentSync()"),locked:()=>locked};
+}
+
+test("C144 private workbook uses independent key, protects formulas, preserves bigint and verifies cursor",()=>{
+  const {props,book,payload,sent,run,locked}=investmentHarness();
+  assert.equal(run().unchanged,false);
+  assert.equal(locked(),false);
+  assert.equal(sent[0].url,"https://tindung.vercel.app/api/google-sync/investments");
+  assert.equal(sent[0].options.followRedirects,false);
+  assert.deepEqual(Object.keys(sent[0].options.headers),["x-investment-sync-secret"]);
+  assert.equal(props.has("SYNC_CURSOR"),false);
+  assert.equal(book.sheets[0].cells["2,1"],"'=bad");
+  assert.equal(book.sheets[0].cells["2,2"],"9007199254740993");
+  assert.equal(book.sheets[1].cells["2,3"],"Kỳ lỗ");
+  assert.equal(book.sheets[1].cells["2,4"],-9);
+  assert.equal(book.sheets[1].cells["2,7"],"'=bad");
+  payload.unchanged=true;delete payload.tables;
+  assert.equal(run().unchanged,true);
+  assert.match(sent[1].url,/cursor=inv4%3A/);
+  payload.sourceVersion="wrong";
+  assert.throws(run,/không khớp/);
+  assert.equal(book.sheets[0].clearCount,1);
+});
+
+test("C144 rejects other workbooks, non-private Drive and incomplete data before clearing",()=>{
+  const {file,book,props,payload,sent,run,locked}=investmentHarness();
+  file.getViewers=()=>[{}];
+  assert.throws(run,/chủ sở hữu/);file.getViewers=()=>[];
+  props.set("INVESTMENT_SHEET_ID","credit");
+  assert.throws(run,/Sai bảng/);props.set("INVESTMENT_SHEET_ID",book.id);
+  assert.equal(sent.length,0);
+  payload.scope="credit";assert.throws(run,/Sai nguồn/);
+  payload.scope="investments";delete payload.tables.entries[0].amount;
+  assert.throws(run,/không hợp lệ/);
+  assert.equal(book.sheets[0].clearCount,0);assert.equal(locked(),false);
+});
+
+test("C144 incomplete writes force full investment refresh",()=>{
+  const {book,props,payload,sent,run}=investmentHarness();
+  run();
+  const sheet=book.sheets[1], clear=sheet.clear;
+  sheet.clear=()=>{throw Error("write failed")};
+  payload.sourceVersion="inv4:"+"b".repeat(32);
+  assert.throws(run,/write failed/);
+  assert.equal(props.get("INVESTMENT_STATE"),"IN_PROGRESS");
+  sheet.clear=clear;run();
+  assert.doesNotMatch(sent.at(-1).url,/cursor/);
+  assert.equal(props.get("INVESTMENT_STATE"),"COMPLETED");
+});
+
+test("C144 investment rechecks privacy after fetch even on an unchanged response",()=>{
+  const {book,c,run,props,file,payload}=investmentHarness();
+  run();
+  const last=props.get("INVESTMENT_LAST_SYNC_AT");
+  c.UrlFetchApp.fetch=()=>{
+    file.getViewers=()=>[{}];
+    return {getResponseCode:()=>200,getContentText:()=>JSON.stringify({...payload,unchanged:true})};
+  };
+  assert.throws(run,/chủ sở hữu/);
+  assert.equal(props.get("INVESTMENT_LAST_SYNC_AT"),last);
+  assert.equal(book.sheets[0].clearCount,1);
+});
+
+test("C144 grows sheets, distinguishes zero from blank and rejects invalid inputs before clearing",()=>{
+  const {book,payload,run,props}=investmentHarness();
+  const entries=payload.tables.entries, item=entries[0];
+  entries.push(...Array.from({length:1000},(_,i)=>({...item,id:String(i+1),amount:"0"})));
+  run();
+  assert.equal(book.sheets[1].getMaxRows(),1002);
+  assert.equal(book.sheets[1].cells["1002,3"],"Kỳ hòa vốn");
+  assert.equal(book.sheets[1].cells["1002,4"],0);
+  assert.equal(book.sheets[1].cells["1002,6"],"");
+  const cursor=props.get("INVESTMENT_CURSOR");
+  payload.sourceVersion="inv4:"+"b".repeat(32);
+  for (const [k,value] of [["rate","NaN"],["amount","=1+1"],["day","bad"]]) {
+    const prev=item[k];item[k]=value;
+    assert.throws(run,/không hợp lệ/);
+    item[k]=prev;
+    assert.equal(book.sheets[0].clearCount,1);
+    assert.equal(props.get("INVESTMENT_CURSOR"),cursor);
+  }
+});
+
+test("C144 invalid credit amounts never replace an earlier tab",()=>{
+  const c=makeContext();
+  c.spreadsheet=new MockSpreadsheet();
+  const sheet=c.spreadsheet.insertSheet("Đối tác");
+  c.payload={tables:emptyTables({transactions:[{amount_vnd:"=1+1"}]})};
+  assert.throws(()=>call(c,"applyPayloadToSpreadsheet_(spreadsheet,payload)"),/không hợp lệ/);
+  assert.equal(sheet.clearCount,0);
 });

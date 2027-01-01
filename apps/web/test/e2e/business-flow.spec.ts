@@ -804,7 +804,7 @@ test("Google Sync export requires its secret and supports an unchanged cursor", 
   });
   expect(exported.ok()).toBe(true);
   const payload = await exported.json();
-  expect(payload).toMatchObject({ schemaVersion: 3, unchanged: false });
+  expect(payload).toMatchObject({ schemaVersion: 4, unchanged: false });
   expect(Object.keys(payload.tables).sort()).toEqual([
     "auditLogs",
     "counterparties",
@@ -841,7 +841,7 @@ test("Google Sync export requires its secret and supports an unchanged cursor", 
   );
   expect(unchanged.ok()).toBe(true);
   expect(await unchanged.json()).toEqual({
-    schemaVersion: 3,
+    schemaVersion: 4,
     sourceVersion: payload.sourceVersion,
     unchanged: true,
   });

@@ -4,10 +4,11 @@ import { useRef, useState } from "react";
 import { Button, Input, Select, VndInput, DateInput } from "@/components/ui";
 import { formatDate, formatVnd } from "@/lib/business/format";
 import { saveInvestment } from "./actions";
-import { labels, type Entry, type Kind } from "./model";
+import { entryLabel, labels, type Entry, type Kind } from "./model";
 
 export function EntryForm({ project, entries = [], today }: { project?: string; entries?: Entry[]; today: string }) {
   const [kind, setKind] = useState<Kind>("fund");
+  const [outcome, setOutcome] = useState("gain");
   const [message, setMessage] = useState("");
   const [pending, setPending] = useState(false);
   const request = useRef<string | null>(null);
@@ -32,6 +33,7 @@ export function EntryForm({ project, entries = [], today }: { project?: string; 
       if (error) return setMessage(error);
       request.current = null;
       form.reset();
+      setOutcome("gain");
       setMessage(project ? "Đã ghi giao dịch." : "Đã tạo dự án.");
     } catch {
       setMessage("Chưa xác nhận lưu. Kết nối lại và thử lại cùng nội dung.");
@@ -43,19 +45,26 @@ export function EntryForm({ project, entries = [], today }: { project?: string; 
     <fieldset disabled={pending} className="inv-fields">
       {project ? <>
         <input type="hidden" name="project" value={project} />
-        <label>Nghiệp vụ<Select name="kind" value={kind} onChange={e => { setKind(e.target.value as Kind); setMessage(""); }}>
+        <label>Nghiệp vụ<Select name="kind" value={kind} onChange={e => { setKind(e.target.value as Kind); setOutcome("gain"); setMessage(""); }}>
           {Object.entries(labels).map(([value,title]) => <option value={value} key={value}>{title}</option>)}
         </Select></label>
         {linked && <label key={kind}>{kind === "receipt" ? "Kỳ chia" : "Giao dịch cần đảo"}
           <Select name="target" required defaultValue="">
             <option value="">{targets.length ? "Chọn giao dịch" : "Chưa có giao dịch phù hợp"}</option>
-            {targets.map(e => <option key={e.id} value={e.id}>{formatDate(e.day)} · {labels[e.kind]} · {e.rate ? e.rate+"%" : formatVnd(e.remaining ?? e.amount)} {e.note}</option>)}
+            {targets.map(e => <option key={e.id} value={e.id}>{formatDate(e.day)} · {entryLabel(e)} · {e.rate ? e.rate+"%" : formatVnd(kind === "receipt" ? e.remaining : e.amount)} {e.note}</option>)}
           </Select></label>}
         <label>{kind === "period" ? "Từ ngày" : rate ? "Ngày hiệu lực" : "Ngày giao dịch"}
           <DateInput name="day" required defaultValue={today} max={today} /></label>
         {kind === "period" && <label>Đến ngày<DateInput name="until" required defaultValue={today} max={today} /></label>}
+        {kind === "period" && <label>Kết quả kỳ
+          <Select name="outcome" value={outcome} onChange={event => { setOutcome(event.target.value); setMessage(""); }}>
+            <option value="gain">Có lãi</option>
+            <option value="even">Hòa vốn</option>
+            <option value="loss">Lỗ</option>
+          </Select>
+        </label>}
         {rate ? <label>Lãi suất (%/năm)<Input name="rate" inputMode="decimal" required placeholder="Ví dụ 5,5" /></label>
-          : kind !== "reverse" && <label>{kind === "period" ? "Phần được chia (VND)" : "Số tiền (VND)"}<VndInput key={kind} name="amount" required /></label>}
+          : kind !== "reverse" && outcome !== "even" && <label>{outcome === "loss" ? "Số tiền lỗ (VND)" : kind === "period" ? "Phần được chia (VND)" : "Số tiền (VND)"}<VndInput key={kind+outcome} name="amount" required /></label>}
         <label>{kind === "reverse" ? "Lý do đảo" : "Ghi chú"}<Input name="note" maxLength={500} required={kind === "reverse"} /></label>
       </> : <>
         <input type="hidden" name="kind" value="project" /><input type="hidden" name="day" value={today} />
@@ -65,7 +74,7 @@ export function EntryForm({ project, entries = [], today }: { project?: string; 
         {pending ? "Đang lưu…" : project ? kind === "reverse" ? "Đảo giao dịch" : "Ghi giao dịch" : "Tạo dự án"}
       </Button>
     </fieldset>
-    {project && <p className="inv-hint">{rate ? kind === "loan_rate" ? "Lưu mức lãi vay để đối chiếu. Ghi tiền lãi thực trả riêng." : "Lãi đơn theo vốn cuối ngày, tính cả hai ngày đầu và cuối kỳ, chia 365." : "Vay và trả gốc chỉ đổi dư nợ. Ghi góp vốn và tiền lãi thực trả riêng."}</p>}
+    {project && <p className="inv-hint">{kind === "period" ? "Kỳ lỗ hoặc hòa vốn không tạo khoản chờ nhận và không tự trừ vốn góp." : rate ? kind === "loan_rate" ? "Lưu mức lãi vay để đối chiếu. Ghi tiền lãi thực trả riêng." : "Lãi đơn theo vốn cuối ngày, tính cả hai ngày đầu và cuối kỳ, chia 365." : "Vay và trả gốc chỉ đổi dư nợ. Ghi góp vốn và tiền lãi thực trả riêng."}</p>}
     <p role="status">{message}</p>
   </form>;
 }

@@ -1,5 +1,3 @@
-/** @typedef {{name:string, table:string, headers:string[], fields:string[], types:string[]}} SyncSheetDefinition */
-
 /** @type {SyncSheetDefinition[]} */
 const SYNC_SHEETS = [
   { name: "Đối tác", table: "counterparties", headers: ["ID", "Tên", "Ghi chú", "Ngày tạo", "Cập nhật"], fields: ["id", "name", "notes", "created_at", "updated_at"], types: ["text", "text", "text", "datetime", "datetime"] },
@@ -15,6 +13,10 @@ const SYNC_SHEETS = [
   { name: "Chi phí", table: "expenses", headers: ["Giao dịch ID", "Danh mục"], fields: ["transaction_id", "category"], types: ["text", "text"] },
   { name: "Thông báo", table: "notifications", headers: ["ID", "User ID", "Khoản vay ID", "Loại", "Ngày nhắc", "Tiêu đề", "Nội dung", "Đã đọc lúc", "Ngày tạo"], fields: ["id", "user_id", "loan_id", "type", "notification_date", "title", "body", "read_at", "created_at"], types: ["text", "text", "text", "text", "date", "text", "text", "datetime", "datetime"] },
   { name: "Lịch sử", table: "auditLogs", headers: ["STT", "User ID", "Bảng", "Bản ghi ID", "Thao tác", "Thời điểm", "Request ID"], fields: ["id", "actor_user_id", "table_name", "record_id", "action", "changed_at", "request_id"], types: ["text", "text", "text", "text", "text", "datetime", "text"] },
+  { name: "Mốc chu kỳ lãi", table: "interestCycleResets",
+    headers: ["ID","Khoản vay ID","Sự kiện ID","Ngày hiệu lực","Khóa idempotency","Ngày tạo"],
+    fields: ["id","loan_id","lifecycle_event_id","effective_date","idempotency_key","created_at"],
+    types: ["text","text","text","date","text","datetime"] },
 ];
 
 const SYNC_TIME_ZONE = "Asia/Ho_Chi_Minh";

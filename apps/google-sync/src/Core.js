@@ -1,29 +1,6 @@
-/** @param {*} value @param {string} type @returns {*} */
-function normalizeCell_(value, type) {
-  if (value === null || value === undefined) return "";
-  if (type === "integer" || type === "rate") return Number(value);
-  if (type === "money") {
-    const amount = Number(value);
-    return Number.isSafeInteger(amount) ? amount : String(value);
-  }
-  if (type === "date") return new Date(String(value).slice(0, 10) + "T00:00:00+07:00");
-  if (type === "datetime") return new Date(String(value));
-  const text = String(value);
-  return type === "text" && /^[=+\-@\t\r]/.test(text) ? "'" + text : text;
-}
-
-/** @param {SyncSheetDefinition} definition @param {Record<string, *>[]} records */
-function buildSheetRows_(definition, records) {
-  return records.map(function (record) {
-    return definition.fields.map(function (field, index) {
-      return normalizeCell_(record[field], definition.types[index]);
-    });
-  });
-}
-
 /** @param {*} payload */
 function validatePayload_(payload) {
-  if (!payload || payload.schemaVersion !== 3 || typeof payload.sourceVersion !== "string" || !payload.sourceVersion.trim()) {
+  if (!payload || ![3,4].includes(payload.schemaVersion) || payload.scope !== undefined || typeof payload.sourceVersion !== "string" || !payload.sourceVersion.trim()) {
     throw new Error("Payload đồng bộ không hợp lệ.");
   }
   if (payload.unchanged) return payload;
@@ -35,8 +12,11 @@ function validatePayload_(payload) {
   }
   SYNC_SHEETS.forEach(function (definition) {
     const records = payload.tables[definition.table];
+    // Older v3 deployments may not yet send cycle resets.
+    if (payload.schemaVersion === 3 && definition.table === "interestCycleResets" && records === undefined) return;
     if (!Array.isArray(records) || records.some(function (record) {
-      return !record || typeof record !== "object" || Array.isArray(record);
+      return !record || typeof record !== "object" || Array.isArray(record) ||
+        (payload.schemaVersion === 4 && definition.fields.some(key => !Object.prototype.hasOwnProperty.call(record,key)));
     })) {
       throw new Error("Payload bảng " + definition.table + " không hợp lệ.");
     }
