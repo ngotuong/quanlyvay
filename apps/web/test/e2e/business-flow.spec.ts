@@ -707,6 +707,7 @@ test("PWA manifest, service worker and notification center are available", async
   const manifest = await page.request.get("/manifest.webmanifest");
   expect(manifest.ok()).toBe(true);
   const manifestBody = await manifest.json();
+  expect(manifestBody).toMatchObject({ id: "/dashboard", start_url: "/dashboard", scope: "/" });
   expect(manifestBody.display).toBe("standalone");
   expect(manifestBody.icons).toEqual([
     { src: "/icons/brand-logo-192.png", sizes: "192x192", type: "image/png", purpose: "any" },

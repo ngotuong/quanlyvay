@@ -32,16 +32,16 @@ test("success, Auth, SQL, missing RPC and aborted reads are never retried", asyn
   }
 });
 test("financial writes and arbitrary RPC names are rejected before any call", async () => {
-  for (const name of ["create_loan_v3", "record_loan_transaction", "settle_loan", "reverse_loan_settlement", "set_notification_read", "calculate_loan?token=secret"]) {
+  for (const name of ["get_management_dashboard_bundle_c158", "list_loan_summaries", "create_loan_v3", "record_loan_transaction", "settle_loan", "reverse_loan_settlement", "set_notification_read", "calculate_loan?token=secret"]) {
     await assert.rejects(readRpcWithGatewayRetry(name, async () => assert.fail("mutation must not run")), /not approved/);
   }
 });
 
-test("C158 retries the dashboard read only, never a facility opening", async () => {
+test("C142 retries the dashboard read only, never a facility opening", async () => {
   const success = { error: null, status: 200 };
   let attempts = 0;
   const read = async () => ++attempts === 1 ? { error: {}, status: 503 } : success;
-  assert.equal(await readRpcWithGatewayRetry("get_management_dashboard_bundle_c158", read, async () => {}), success);
+  assert.equal(await readRpcWithGatewayRetry("get_management_dashboard_bundle_v6", read, async () => {}), success);
   await assert.rejects(readRpcWithGatewayRetry("open_overdraft_c158", read), /not approved/);
   assert.equal(attempts, 2);
 });

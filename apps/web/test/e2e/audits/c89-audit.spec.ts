@@ -5,8 +5,8 @@ import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { resolve, dirname } from "node:path";
 import { createRequire } from "node:module";
 import { spawn } from "node:child_process";
-import { localSupabaseEnvironment, resetLocalDatabase } from "./helpers";
-import globalSetup from "./global-setup";
+import { localSupabaseEnvironment, resetLocalDatabase } from "../helpers";
+import globalSetup from "../global-setup";
 
 const enabled = process.env.C89_AUDIT === "true";
 const base = "http://127.0.0.1:3101";

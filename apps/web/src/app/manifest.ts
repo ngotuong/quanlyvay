@@ -5,6 +5,9 @@ export default function manifest(): MetadataRoute.Manifest {
     name: "Quản Lý Vay Cá Nhân",
     short_name: "Quản Lý Vay",
     description: "Quản lý khoản đi vay, cho vay, lãi và dòng tiền cá nhân.",
+    // Match the previous implicit identity so existing installations keep it.
+    id: "/dashboard",
+    scope: "/",
     start_url: "/dashboard",
     display: "standalone",
     background_color: "#f6f7fb",

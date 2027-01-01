@@ -4,8 +4,6 @@ import { badgeSchema } from "@/lib/notifications/state";
 import { readWithTiming } from "@/lib/app/read-timing.mjs";
 
 import { fetchAllRows } from "@/lib/export/pagination.mjs";
-import { buildLegacyGeneralExpensesPage } from "./expense-list-pagination.mjs";
-import { paginateLegacyLoanSummaries } from "./loan-list-pagination.mjs";
 import { readFailureDiagnostic } from "./read-failure-diagnostics.mjs";
 import { readRpcWithGatewayRetry } from "./read-rpc-retry.mjs";
 import { notFound } from "next/navigation";
@@ -45,21 +43,8 @@ export async function listManagedProfiles() {
 export async function listGeneralExpenses(page = 1) {
   const supabase = await createClient();
   const pageResult = await supabase.rpc("get_general_expenses_page", { p_page: page, p_size: 25 });
-  let data: unknown = pageResult.data;
-  if (pageResult.error?.code === "PGRST202") {
-    console.warn("expense.list_page_rpc_missing", { fallback: "rls_protected_rows" });
-    const legacyResult = await fetchAllRows((from, to) => supabase
-      .from("transactions")
-      .select("id, type, transaction_date, amount_vnd::text, note, reversal_of_id, created_at, expenses(category)")
-      .is("loan_id", null)
-      .in("type", ["EXPENSE", "REVERSAL"])
-      .order("transaction_date", { ascending: false })
-      .order("created_at", { ascending: false })
-      .order("id", { ascending: false })
-      .range(from, to));
-    if (legacyResult.error) throw new Error("Không thể tải chi phí.");
-    data = buildLegacyGeneralExpensesPage(legacyResult.data ?? [], page, 25);
-  } else if (pageResult.error || !data) {
+  const { data, error } = pageResult;
+  if (error || !data) {
     throw new Error("Không thể tải chi phí.");
   }
   return data as { items: Array<GeneralExpense & { reversed: boolean }>; totalCount: number; totalVnd: string; categories: Array<{ category: string; amountVnd: string }> };
@@ -98,39 +83,12 @@ export const getBadgeState = cache(async () => {
   if (await e2eFaultRequested("notifications-count")) return null;
   const supabase = await createClient();
   const { data, error } = await readWithTiming("notifications.count", () => supabase.rpc("get_badge_state"));
-  if (error?.code === "PGRST202") {
-    // Only the pre-C140 schema lacks the RPC. Never substitute zero on read errors.
-    const old = await supabase.from("notifications").select("id", { count: "exact", head: true })
-      .is("superseded_at", null).is("read_at", null);
-    return old.error || old.count === null ? null
-      : { count: old.count, revision: null, scope: null, privatePush: true };
-  }
   const parsed = badgeSchema.safeParse(data);
   return error || !parsed.success ? null : parsed.data;
 });
 
 export async function getUnreadNotificationCount(): Promise<number | null> {
   return (await getBadgeState())?.count ?? null;
-}
-
-export async function getDashboard(periodStart: string, periodEnd: string) {
-  const supabase = await createClient();
-  const { data, error } = await supabase.rpc("get_management_dashboard", {
-    p_period_start: periodStart,
-    p_period_end: periodEnd,
-  });
-  if (error || !data) throw new Error("Không thể tải số liệu tổng quan.");
-  return data as DashboardData;
-}
-
-export async function getManagementAnalytics(periodStart: string, periodEnd: string) {
-  const supabase = await createClient();
-  const { data, error } = await supabase.rpc("get_management_analytics", {
-    p_period_start: periodStart,
-    p_period_end: periodEnd,
-  });
-  if (error || !data) throw new Error("Không thể tải biểu đồ quản trị.");
-  return data as ManagementAnalytics;
 }
 
 export async function getManagementDashboardBundle(
@@ -145,85 +103,31 @@ export async function getManagementDashboardBundle(
   reminderAsOf: string,
 ) {
   const supabase = await createClient();
-  const baseArgs = {
+  const args = {
     p_period_start: periodStart,
     p_period_end: periodEnd,
     p_previous_start: previousStart,
     p_previous_end: previousEnd,
     p_balance_start: balanceStart,
     p_balance_end: balanceEnd,
-  };
-  const args = {
-    ...baseArgs,
     p_reminder_start: reminderStart,
     p_reminder_end: reminderEnd,
     p_reminder_as_of: reminderAsOf,
   };
-  const result = await readWithTiming("dashboard.bundle", async () => {
-    const current = await readRpcWithGatewayRetry("get_management_dashboard_bundle_v6",
-      () => supabase.rpc("get_management_dashboard_bundle_v6", args));
-    if (current.error?.code !== "PGRST202") return current;
-    const c158 = await readRpcWithGatewayRetry("get_management_dashboard_bundle_c158",
-      () => supabase.rpc("get_management_dashboard_bundle_c158", args));
-    if (c158.error?.code !== "PGRST202") return c158;
-    return readRpcWithGatewayRetry("get_management_dashboard_bundle_v5", () => supabase.rpc("get_management_dashboard_bundle_v5", args));
-  });
-  let diagnosticResult = result;
-  let data = result.data as Record<string, unknown> | null;
-  let error = result.error;
-  if (error?.code === "PGRST202") {
-    const v4Fallback = await readRpcWithGatewayRetry("get_management_dashboard_bundle_v4", () => supabase.rpc("get_management_dashboard_bundle_v4", baseArgs));
-    diagnosticResult = v4Fallback;
-    data = v4Fallback.data as Record<string, unknown> | null;
-    error = v4Fallback.error;
-    if (error?.code === "PGRST202") {
-      const v2Fallback = await readRpcWithGatewayRetry("get_management_dashboard_bundle_v2", () => supabase.rpc("get_management_dashboard_bundle_v2", {
-        p_period_start: periodStart,
-        p_period_end: periodEnd,
-        p_previous_start: previousStart,
-        p_previous_end: previousEnd,
-      }));
-      diagnosticResult = v2Fallback;
-      data = v2Fallback.data ? {
-        ...v2Fallback.data as Record<string, unknown>,
-        previousBalanceDashboard: (v2Fallback.data as Record<string, unknown>).previousDashboard,
-      } : null;
-      error = v2Fallback.error;
-    }
-  }
-  if (error || !data) {
-    console.error("dashboard.read_failed", readFailureDiagnostic(diagnosticResult));
+  const result = await readWithTiming("dashboard.bundle", () => readRpcWithGatewayRetry(
+    "get_management_dashboard_bundle_v6",
+    () => supabase.rpc("get_management_dashboard_bundle_v6", args),
+  ));
+  if (result.error || !result.data) {
+    console.error("dashboard.read_failed", readFailureDiagnostic(result));
     throw new Error("Không thể tải số liệu tổng quan.");
   }
-  const bundle = data as unknown as { dashboard: DashboardData; analytics: ManagementAnalytics; previousDashboard: DashboardData; previousBalanceDashboard: DashboardData };
-  // Older bundles lack these fields. Only fetch the IDs on the two cards
-  // during a rolling upgrade, never the entire portfolio.
-  const missing = [...new Set([...bundle.dashboard.upcoming, ...bundle.dashboard.overdue]
-    .filter((item) => !item.disbursementDate || !item.counterpartyName)
-    .map((item) => item.id))];
-  if (!missing.length) return bundle;
-  const metadataById = new Map<string, { counterpartyName: string; disbursementDate: string }>();
-  for (let i = 0; i < missing.length; i += 50) {
-    const metadata = await supabase.from("loans").select("id,disbursement_date,counterparties(name)")
-      .eq("is_test_data", false).in("id", missing.slice(i, i + 50));
-    if (metadata.error) throw new Error("Không thể tải thông tin khoản vay.");
-    for (const row of metadata.data ?? []) {
-      const relation = row.counterparties as unknown as { name: string } | { name: string }[] | null;
-      const counterparty = Array.isArray(relation) ? relation[0] : relation;
-      metadataById.set(row.id, { counterpartyName: counterparty?.name ?? "", disbursementDate: row.disbursement_date });
-    }
-  }
-  const enrichAttention = (items: DashboardData["upcoming"]) => items.map((item) => ({
-    ...item,
-    counterpartyName: item.counterpartyName || metadataById.get(item.id)?.counterpartyName || item.name,
-    disbursementDate: item.disbursementDate || metadataById.get(item.id)?.disbursementDate || "",
-  }));
-  bundle.dashboard = {
-    ...bundle.dashboard,
-    upcoming: enrichAttention(bundle.dashboard.upcoming),
-    overdue: enrichAttention(bundle.dashboard.overdue),
+  return result.data as {
+    dashboard: DashboardData;
+    analytics: ManagementAnalytics;
+    previousDashboard: DashboardData;
+    previousBalanceDashboard: DashboardData;
   };
-  return bundle;
 }
 
 export async function listCounterparties() {
@@ -233,21 +137,6 @@ export async function listCounterparties() {
     () => supabase.rpc("list_counterparties_with_financials", { p_as_of_date: todayInVietnam() }),
   ));
   if (!result.error && result.data) return result.data as Counterparty[];
-
-  if (result.error?.code === "PGRST202") {
-    const legacy = await fetchAllRows((from, to) => supabase
-      .from("counterparties")
-      .select("id, name, notes, created_at, updated_at")
-      .eq("is_test_data", false)
-      .order("name").order("id").range(from, to));
-    if (!legacy.error) return (legacy.data ?? []).map((counterparty) => ({
-      ...counterparty,
-      lendingOutstandingVnd: "0",
-      borrowingOutstandingVnd: "0",
-      interestCollectedVnd: "0",
-      interestPaidVnd: "0",
-    })) as Counterparty[];
-  }
 
   throw new Error("Không thể tải danh sách đối tác.");
 }
@@ -277,31 +166,12 @@ export async function listLoans(filters: LoanListFilters = {}, page = 1) {
     p_page: page,
     p_size: 25,
   };
-  const pageResult = await readWithTiming("loans.page", async () => {
-    const current = await readRpcWithGatewayRetry("list_loan_summaries_page_v2",
-      () => supabase.rpc("list_loan_summaries_page_v2", args));
-    if (current.error?.code !== "PGRST202") return current;
-    return readRpcWithGatewayRetry("list_loan_summaries_page", () => supabase.rpc("list_loan_summaries_page", args));
-  });
-  let data: unknown = pageResult.data;
-
-  if (pageResult.error?.code === "PGRST202") {
-    console.warn("loan.list_page_rpc_missing", { fallback: "list_loan_summaries" });
-    const legacyResult = await readRpcWithGatewayRetry("list_loan_summaries", () => supabase.rpc("list_loan_summaries", {
-      p_as_of_date: args.p_as_of_date,
-      p_query: args.p_query,
-      p_direction: args.p_direction,
-      p_status: args.p_status,
-      p_disbursed_from: args.p_disbursed_from,
-      p_disbursed_to: args.p_disbursed_to,
-      p_sort: args.p_sort,
-    }));
-    if (legacyResult.error || !legacyResult.data) {
-      console.error("loan.list_read_failed", readFailureDiagnostic(legacyResult));
-      throw new Error("Không thể tải danh sách khoản vay.");
-    }
-    data = paginateLegacyLoanSummaries(legacyResult.data, page, args.p_size);
-  } else if (pageResult.error || !data) {
+  const pageResult = await readWithTiming("loans.page", () => readRpcWithGatewayRetry(
+    "list_loan_summaries_page_v2",
+    () => supabase.rpc("list_loan_summaries_page_v2", args),
+  ));
+  const { data } = pageResult;
+  if (pageResult.error || !data) {
     console.error("loan.list_read_failed", readFailureDiagnostic(pageResult));
     throw new Error("Không thể tải danh sách khoản vay.");
   }
@@ -388,11 +258,7 @@ export async function getLoanWorkspace(id: string, section: LoanWorkspaceSection
     readRpcWithGatewayRetry("calculate_loan_v2", () => supabase.rpc("calculate_loan_v2", {
       p_loan_id: id,
       p_as_of_date: asOfDate,
-    })).then((current) => current.error?.code === "PGRST202"
-      ? readRpcWithGatewayRetry("calculate_loan", () => supabase.rpc("calculate_loan", {
-        p_loan_id: id, p_as_of_date: asOfDate,
-      }))
-      : current),
+    })),
     section === "settings" ? readRpcWithGatewayRetry("get_loan_term_summary", () => supabase.rpc("get_loan_term_summary", { p_loan_id: id })) : Promise.resolve({ data: null, error: null }),
     section === "overview" ? readRpcWithGatewayRetry("get_loan_schedule_summary", () => supabase.rpc("get_loan_schedule_summary", { p_loan_id: id, p_as_of_date: asOfDate })) : Promise.resolve({ data: null, error: null }),
     section === "overview" ? readRpcWithGatewayRetry("get_loan_management_summary", () => supabase.rpc("get_loan_management_summary", { p_loan_id: id, p_as_of_date: asOfDate })) : Promise.resolve({ data: null, error: null }),

@@ -5,6 +5,9 @@ const local = localSupabaseEnvironment();
 
 export default defineConfig({
   testDir: "./test/e2e",
+  // Evidence probes keep their own per-audit opt-in flags and disposable fixtures.
+  testIgnore: process.env.E2E_AUDITS_ONLY === "true" ? [] : ["**/audits/**"],
+  testMatch: process.env.E2E_AUDITS_ONLY === "true" ? "**/audits/*.spec.ts" : "**/*.spec.ts",
   timeout: process.env.CI ? 60_000 : 30_000,
   expect: { timeout: 15_000 },
   fullyParallel: false,
@@ -33,6 +36,7 @@ export default defineConfig({
       OPS_MONITORING_ENABLED: "true",
       OPS_HEARTBEAT_SECRET: "test-only-synthetic-ops-heartbeat-key",
       SYNC_SECRET: "e2e-sync-secret",
+      E2E_PLAYGROUND: "true",
       E2E_AUTH_DELAY_ENABLED: "true",
     },
   },

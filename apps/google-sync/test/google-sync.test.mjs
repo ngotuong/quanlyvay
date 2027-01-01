@@ -143,6 +143,17 @@ test("user text that resembles a formula is escaped before writing to Sheets", (
   assert.equal(call(context, `normalizeCell_("Ghi chú bình thường", "text")`), "Ghi chú bình thường");
 });
 
+test("text cells escape leading formula operators, tabs and carriage returns only", () => {
+  const context = makeContext();
+  for (const prefix of ["=", "+", "-", "@", "\t", "\r", "\r\n"]) {
+    context.value = prefix + "=1+2";
+    assert.equal(call(context, 'normalizeCell_(value, "text")'), "'" + context.value);
+  }
+  context.value = "A\tB\rC";
+  assert.equal(call(context, 'normalizeCell_(value, "text")'), context.value);
+  assert.equal(call(context, 'normalizeCell_("-123", "money")'), -123);
+});
+
 test("export URL carries encoded incremental cursor", () => {
   const context = makeContext();
   assert.equal(call(context, `buildExportUrl_("https://example.test/", "2026-08-01T10:00:00+00:00")`), "https://example.test/api/google-sync/export?cursor=2026-08-01T10%3A00%3A00%2B00%3A00");

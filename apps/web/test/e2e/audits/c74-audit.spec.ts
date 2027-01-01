@@ -2,7 +2,7 @@ import { expect, test, type Page } from "@playwright/test";
 import { createClient } from "@supabase/supabase-js";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
-import { localSupabaseEnvironment } from "./helpers";
+import { localSupabaseEnvironment } from "../helpers";
 
 // Opt-in observation harness. Product defects are recorded, not hidden by PASS assertions.
 const out = resolve(process.cwd(), "../../docs/audit-c74");

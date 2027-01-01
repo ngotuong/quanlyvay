@@ -5,8 +5,8 @@ import { spawn } from "node:child_process";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { createRequire } from "node:module";
-import { localSupabaseEnvironment, resetLocalDatabase } from "./helpers";
-import globalSetup from "./global-setup";
+import { localSupabaseEnvironment, resetLocalDatabase } from "../helpers";
+import globalSetup from "../global-setup";
 
 // Observation harness: successful capture is not a claim that the product has no defects.
 test.use({ actionTimeout: 15000 });

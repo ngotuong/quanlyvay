@@ -1,66 +1,11 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test } from "@playwright/test";
 import { randomUUID } from "node:crypto";
-import { createClient, type SupabaseClient } from "@supabase/supabase-js";
-import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
-import { dirname, resolve } from "node:path";
-import { createRequire } from "node:module";
-import { spawn } from "node:child_process";
-import { localSupabaseEnvironment, resetLocalDatabase } from "./helpers";
-import globalSetup from "./global-setup";
+import { createClient } from "@supabase/supabase-js";
+import { resolve } from "node:path";
+import { localSupabaseEnvironment } from "./helpers";
+import { installFixtures, out, capture, evidence, admin, base, unbrokenName, editedId, login, ready, pendingDelay, abortAction } from "./c84-fixtures";
 
-const out = resolve(process.cwd(), "../../docs/remediation-c84");
-const cache = resolve(process.cwd(), "../../.cache/c84");
-const capture = process.env.C84_EVIDENCE === "true";
-const evidence: { matrix: unknown[]; checks: string[] } = { matrix: [], checks: [] };
-let owner: SupabaseClient;
-let admin: SupabaseClient;
-const base = "http://127.0.0.1:3101";
-const password = "OwnerE2eTemp123";
-const unbrokenName = `C84 ${"L".repeat(116)}`;
-const unbrokenNote = "N".repeat(500);
-let editedId = "";
-
-test.beforeAll(async () => {
-  test.setTimeout(300000);
-  // A dedicated guarded baseline isolates counts and account lifecycle from other suites.
-  if (process.env.E2E_DATABASE_PREPARED === "true") resetLocalDatabase();
-  await globalSetup();
-  const local = localSupabaseEnvironment();
-  owner = createClient(local.API_URL, local.PUBLISHABLE_KEY || local.ANON_KEY, { auth: { persistSession: false } });
-  admin = createClient(local.API_URL, local.SECRET_KEY || local.SERVICE_ROLE_KEY, { auth: { persistSession: false } });
-  const signed = await owner.auth.signInWithPassword({ email: "c6_owner_e2e@auth.local", password });
-  expect(signed.error).toBeNull();
-  expect((await admin.from("profiles").update({ must_change_password: false }).eq("user_id", signed.data.user!.id)).error).toBeNull();
-  for (let i = 0; i < 26; i++) {
-    const cp = await owner.rpc("create_counterparty", { p_name: i === 0 ? unbrokenName : `C84 Mẫu ${String(i).padStart(2, "0")}`, p_notes: i === 0 ? unbrokenNote : "Ghi chú giả" });
-    expect(cp.error).toBeNull(); if (i === 0) editedId = cp.data;
-    const expense = await owner.rpc("record_expense", { p_loan_id: null, p_transaction_date: "2026-10-01", p_amount_vnd: i === 0 ? 9999999999 : 100000 + i * 1000, p_category: i === 0 ? "C".repeat(80) : "Vận hành", p_idempotency_key: `c84-expense-${i}`, p_note: i === 0 ? unbrokenNote : "Chi phí giả" });
-    expect(expense.error).toBeNull();
-  }
-  const loan = await admin.from("loans").select("id").eq("name", "Khoản thông báo E2E").single(); expect(loan.error).toBeNull();
-  expect((await admin.from("notifications").insert(Array.from({ length: 26 }, (_, i) => ({ user_id: signed.data.user!.id, loan_id: loan.data!.id, type: "LOAN_OVERDUE", notification_date: "2026-10-01", title: `C84 nhắc mẫu ${i}`, body: "Đối tác giả • 1.000.000\nDư gốc quá hạn : 30.000", idempotency_key: `c84-notification-${i}` })))).error).toBeNull();
-  if (capture) { mkdirSync(out, { recursive: true }); mkdirSync(cache, { recursive: true }); }
-});
-test.afterAll(() => { if (capture) writeFileSync(resolve(out, "browser-evidence.json"), JSON.stringify({ method: "Chrome local production build; guarded synthetic API55321/DB55322", ...evidence }, null, 2)); });
-async function login(page: Page) {
-  await page.context().addCookies([{ name: "qlv_privacy_mode", value: "false", url: base }]);
-  await page.goto("/login"); await page.getByLabel("Tên đăng nhập").fill("c6_owner_e2e"); await page.getByLabel("Mật khẩu", { exact: true }).fill(password);
-  await page.getByRole("button", { name: "Đăng nhập", exact: true }).click(); await expect(page).toHaveURL(/dashboard/);
-}
-async function ready(page: Page, route: string) {
-  await page.goto(route);
-  // Authenticated /login streams a redirect through / to /dashboard. Wait for the
-  // destination rather than measuring the temporary shell before navigation finishes.
-  if (route === "/login") await expect(page).toHaveURL(/\/dashboard$/);
-  await expect(page.locator("#main-content")).toBeVisible();
-  await expect(page.locator(".content-loading")).toHaveCount(0);
-}
-async function pendingDelay(page: Page) {
-  await page.route("**/*", async route => { if (route.request().method() === "POST" && route.request().headers()["next-action"]) await new Promise(done => setTimeout(done, 2000)); await route.continue(); });
-}
-async function abortAction(page: Page) {
-  await page.route("**/*", async route => { if (route.request().method() === "POST" && route.request().headers()["next-action"]) await route.abort("failed"); else await route.continue(); });
-}
+installFixtures();
 
 test("C84 canonical pagination keeps count, filter, boundary and browser traversal", async ({ page }) => {
   test.setTimeout(90000); await login(page);
@@ -253,19 +198,4 @@ test("C84 first-paint startup/login and financial drawer share manual theme", as
   const date = drawer.locator('input[type="date"]').first(); if (await date.count()) expect(await date.evaluate(e => getComputedStyle(e).colorScheme)).toBe("dark");
   await page.keyboard.press("Escape"); await expect(drawer).toBeHidden();
   evidence.checks.push("Manual contrary OS present during delayed first-paint startup/login; financial drawer/date theme and Escape unchanged");
-});
-
-test("C84 Evon fixed/sweep evidence", async ({ page }) => {
-  test.skip(process.env.C84_EVON !== "true", "Opt-in Evon rendered evidence"); test.setTimeout(1200000);
-  mkdirSync(out, { recursive: true }); mkdirSync(cache, { recursive: true }); await login(page);
-  await page.context().storageState({ path: resolve(cache, "synthetic-storage.json") });
-  const original = readFileSync("/Users/ngotuong/.codex/skills/evondev-ui-ux/scripts/probe.mjs", "utf8"); expect(original.split("await browser.newContext({").length - 1).toBe(3);
-  writeFileSync(resolve(cache, "probe.mjs"), original.replaceAll("await browser.newContext({", "await browser.newContext({ storageState: process.env.C84_STORAGE_STATE,"));
-  for (const route of ["counterparties","expenses","notifications","settings"]) for (const dark of [false,true]) {
-    const probeOut = resolve(cache, `evon-${route}-${dark ? "dark" : "light"}`);
-    const args = [resolve(cache,"probe.mjs"),`${base}/${route}`,"--pw",dirname(createRequire(createRequire(resolve(process.cwd(),"package.json")).resolve("@playwright/test/package.json")).resolve("playwright/package.json")),"--widths","375,390,768,1024,1440","--wait","300","--out",probeOut];
-    if (dark) args.push("--dark"); else args.push("--sweep","1440,375,20");
-    const log = await new Promise<string>((done,reject) => { const child=spawn(process.execPath,args,{env:{...process.env,C84_STORAGE_STATE:resolve(cache,"synthetic-storage.json")}}); let output=""; child.stdout.on("data",d=>output+=d); child.stderr.on("data",d=>output+=d); child.on("error",reject); child.on("close",code=>code===0?done(output):reject(new Error(`Evon ${route} ${code}`))); });
-    writeFileSync(resolve(out,`evon-${route}-${dark?"dark":"light"}.txt`),log.replaceAll(cache,".cache/c84"));
-  }
 });

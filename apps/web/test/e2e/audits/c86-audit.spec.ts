@@ -5,7 +5,7 @@ import { spawn } from "node:child_process";
 import { createRequire } from "node:module";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { resolve, dirname } from "node:path";
-import { localSupabaseEnvironment } from "./helpers";
+import { localSupabaseEnvironment } from "../helpers";
 
 const enabled = process.env.C86_AUDIT === "true";
 const out = resolve(process.cwd(), "../../docs/audit-c86");

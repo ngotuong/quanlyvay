@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { Geist_Mono, Inter } from "next/font/google";
+import localFont from "next/font/local";
 import { Suspense, type ReactNode } from "react";
 import { cookies } from "next/headers";
 import "./globals.css";
@@ -17,16 +17,19 @@ import { getBadgeState } from "@/lib/business/queries";
 import { badgeAction } from "@/lib/notifications/badge-state.mjs";
 import { iosStartupImages } from "@/lib/app/ios-startup.mjs";
 
-const inter = Inter({
+// Full variable fonts from inter-ui 4.1.1 and geist 1.10.0 (OFL in ./fonts).
+const Inter = localFont({
+  src: "./fonts/InterVariable.woff2",
   variable: "--font-inter",
-  subsets: ["latin", "vietnamese"],
-  weight: ["400", "500", "600", "700", "800"],
+  weight: "100 900",
   display: "swap",
 });
 
-const geistMono = Geist_Mono({
+const GeistMono = localFont({
+  src: "./fonts/GeistMono-Variable.woff2",
   variable: "--font-geist-mono",
-  subsets: ["latin"],
+  weight: "100 900",
+  display: "swap",
 });
 
 const baseMetadata: Metadata = {
@@ -90,7 +93,7 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
     <html
       lang="vi"
       data-theme={preference}
-      className={`${inter.variable} ${geistMono.variable} h-full antialiased`}
+      className={`${Inter.variable} ${GeistMono.variable} h-full antialiased`}
     >
       <body className="min-h-full flex flex-col">
         <ThemeProvider initialPreference={preference}>

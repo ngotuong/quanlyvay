@@ -2,7 +2,7 @@ import { expect, test, type Page } from "@playwright/test";
 import { createClient } from "@supabase/supabase-js";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
-import { localSupabaseEnvironment } from "./helpers";
+import { localSupabaseEnvironment } from "../helpers";
 
 // Read-only browser audit; fixtures exist only in the guarded disposable local DB.
 test.skip(process.env.C77_AUDIT !== "true", "C77 evidence audit opt-in");

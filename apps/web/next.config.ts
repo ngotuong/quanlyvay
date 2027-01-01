@@ -8,7 +8,12 @@ const securityHeaders = [
   { key: "Cross-Origin-Opener-Policy", value: "same-origin" },
 ];
 
+const includePlayground = process.env.VERCEL_ENV === "preview" ||
+  (!process.env.VERCEL_ENV && (process.env.NODE_ENV === "development" || process.env.E2E_PLAYGROUND === "true"));
+
 const nextConfig: NextConfig = {
+  env: { NEXT_PUBLIC_INCLUDE_PLAYGROUND: String(includePlayground) },
+  pageExtensions: [...(includePlayground ? ["preview.tsx"] : []), "tsx", "ts", "jsx", "js"],
   allowedDevOrigins: ["127.0.0.1"],
   experimental: {
     // Keep Next.js' default same-origin Server Action CSRF check; add no cross-origin bypass.

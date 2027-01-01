@@ -2,7 +2,7 @@ import { expect, test, type Page } from "@playwright/test";
 import { createClient } from "@supabase/supabase-js";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
-import { localSupabaseEnvironment } from "./helpers";
+import { localSupabaseEnvironment } from "../helpers";
 
 // Observation only: a completed audit capture does not assert that the product is defect-free.
 const enabled = process.env.C80_AUDIT === "true";
