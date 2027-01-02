@@ -38,8 +38,9 @@ function hostnameOf(value) {
 function singaporeFunctions(deployment, expected = EXPECTED_VERCEL) {
   const functions = deployment.builds
     ?.flatMap((build) => build.output ?? [])
-    .filter((output) => output.type === "lambda" && output.lambda);
-  return Boolean(functions?.length) && functions.every((output) => output.lambda.deployedTo?.includes(expected.region));
+    .filter((output) => output.type === "lambda");
+  return Boolean(functions?.length) && functions.every(({ lambda }) =>
+    Array.isArray(lambda?.deployedTo) && lambda.deployedTo.length === 1 && lambda.deployedTo[0] === expected.region);
 }
 
 export function parseProjectInspection(rawOutput) {

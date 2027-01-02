@@ -20,6 +20,7 @@
     "deploy:preview": "node scripts/deploy-preview.mjs"
   },
   "devDependencies": {
+    "parse5": "8.1.1",
     "pg": "8.22.0"
   }
 }

@@ -63,6 +63,11 @@ test("blocks a candidate that is not Preview, READY and entirely in sin1", () =>
   const wrongRegion = fixture("correct");
   wrongRegion.deployment.builds[0].output[0].lambda.deployedTo = ["iad1"];
   assert.throws(() => assertDeploymentProvenance(wrongRegion), /Functions đều ở sin1/);
+  wrongRegion.deployment.builds[0].output[0].lambda.deployedTo = ["sin1", "iad1"];
+  assert.throws(() => assertDeploymentProvenance(wrongRegion), /Functions đều ở sin1/);
+  wrongRegion.deployment.builds[0].output[0].lambda.deployedTo = ["sin1"];
+  wrongRegion.deployment.builds[0].output.push({ type: "lambda" });
+  assert.throws(() => assertDeploymentProvenance(wrongRegion), /Functions đều ở sin1/);
 });
 
 test("parses fail-closed project and org evidence from Vercel CLI output", () => {
