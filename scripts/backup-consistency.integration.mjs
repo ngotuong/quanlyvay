@@ -1,11 +1,12 @@
 // Opt-in C126 rehearsal: schema-only input from the guarded local test project;
 // all data are generated here in newly created databases. Never uses linked/remote config.
+import { seedTransfer, reproduceRegression, undoTransfer } from "./lib/portfolio-rehearsal.mjs";
 import { seedOverdrafts, verifyOverdrafts } from "./lib/overdraft-rehearsal.mjs";
 import { seedInvestments, mutateInvestment, verifyInvestments } from "./lib/investment-rehearsal.mjs";
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { randomBytes } from "node:crypto";
-import { mkdir, mkdtemp, readdir, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, readdir, readFile, writeFile } from "node:fs/promises";
 import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { createConsistentBackup } from "./lib/consistent-backup.mjs";
@@ -39,6 +40,15 @@ function sql(database, input) {
 function bootstrap(database) {
   sql(database, 'drop schema public; create schema extensions; create extension pgcrypto with schema extensions; create extension citext with schema extensions; create extension "uuid-ossp" with schema extensions;');
 }
+const checks = await readFile(new URL("./lib/restore-portfolio.sql", import.meta.url), "utf8");
+function checkPortfolio(database, calculation, denial) {
+  const report = JSON.parse(sql(database, checks));
+  assert.deepEqual(report, {
+    portfolioCalculation: calculation, transferredSourceDenied: denial, dashboardReminderMonth: "PASS",
+  });
+  assert.equal(sql(database, `select must_change_password from public.profiles where user_id='${user}';`), "f");
+  return report;
+}
 const calculation = `set request.jwt.claim.sub='${user}'; select public.calculate_loan('${loan}',date '2026-11-15')::text;`;
 try {
   // Read schema only, not user/financial rows from the existing local test database.
@@ -52,12 +62,19 @@ try {
   }
   sql(source, schema);
   const versions = (await readdir(join(root, "supabase/migrations"))).map(name => name.match(/^(\d{14})_/i)?.[1]).filter(Boolean).sort();
+  assert.equal(sql("postgres", "select max(version) from supabase_migrations.schema_migrations;"),
+    versions.at(-1), "Update the disposable test schema before rehearsing");
   sql(source, `
     insert into supabase_migrations.schema_migrations(version) values ${versions.map(v => `('${v}')`).join(",")};
     insert into auth.users(id,email,encrypted_password) values ('${user}','c126@example.test',extensions.crypt('SyntheticPasswordV1!',extensions.gen_salt('bf')));
     insert into public.profiles(user_id,username,display_name,role,is_active,must_change_password,password_reset_generation)
       values('${user}','c126_owner','Synthetic C126','OWNER',true,false,1);
     insert into public.counterparties(id,name) values('${party}','Synthetic C126');
+  `);
+  const empty = checkPortfolio(source, "NO_ELIGIBLE_LOANS", "NOT_APPLICABLE");
+  seedTransfer(input => sql(source, input), user, party);
+  const transferredOnly = checkPortfolio(source, "NO_ELIGIBLE_LOANS", "PASS");
+  sql(source, `
     insert into public.loans(id,counterparty_id,name,direction,original_principal_vnd,disbursement_date,term_days,interest_cycle_days,initial_daily_rate_percent)
       values('${loan}','${party}','Synthetic C126','LENDING',10000000,'2026-11-01',90,15,0.1);
     insert into public.transactions(loan_id,type,transaction_date,amount_vnd,idempotency_key)
@@ -89,7 +106,7 @@ try {
   });
   assert(mutated, "Mutation must occur while pg_dump owns a snapshot");
   assert.equal(result.manifest.migrationVersion, versions.at(-1));
-  assert.equal(result.manifest.rowCounts["public.transactions"], 3);
+  assert.equal(result.manifest.rowCounts["public.transactions"], 4);
   assert.equal(result.manifest.rowCounts["private.investment_entries"], 14);
   assert.equal(sql(source, "select count(*) from private.investment_entries;"), "15");
   const ciphertext = join(result.destination, result.manifest.files[0].path);
@@ -101,6 +118,10 @@ try {
   });
   const restoreStarted = Date.now();
   sql(restored, plaintext);
+  const restoredQuery = input => sql(restored, input);
+  reproduceRegression(restoredQuery, user);
+  assert.equal(result.manifest.rowCounts["private.od_transfers"], 1);
+  const mixed = checkPortfolio(restored, "PASS", "PASS");
   const after = JSON.parse(sql(restored, calculation));
   assert.deepEqual(after, before, "Actual financial RPC output must round-trip exactly");
   assert.equal(sql(restored, `select password_reset_generation || ':' || must_change_password from public.profiles where user_id='${user}';`), "1:false");
@@ -122,7 +143,15 @@ try {
     end loop; end $$;`);
   const investmentChecks = verifyInvestments(input => sql(restored, input), user, investments);
   const overdraftChecks = verifyOverdrafts(input => sql(restored, input), user, loan, overdrafts, result.manifest.rowCounts);
-  const evidence = { checkpoint: "C150", investmentChecks, overdraftChecks, syntheticOnly: true, snapshotMutationObserved: mutated,
+  undoTransfer(restoredQuery, user);
+  const reversed = checkPortfolio(restored, "PASS", "NOT_APPLICABLE");
+  restoredQuery(`set request.jwt.claim.sub='${user}'; set role authenticated;
+    select public.create_loan_v3('${party}','C165 scheduled','LENDING',1000000,
+      (now() at time zone 'Asia/Ho_Chi_Minh')::date + 1,null,30::smallint,1.5,0::smallint,'c165-scheduled');`);
+  const scheduled = checkPortfolio(restored, "PASS", "NOT_APPLICABLE");
+  const evidence = { checkpoint: "C165", baseline: ["P0002", "22023"],
+    portfolio: { empty, transferredOnly, mixed, reversed, scheduled },
+    investmentChecks, overdraftChecks, syntheticOnly: true, snapshotMutationObserved: mutated,
     migrationVersion: result.manifest.migrationVersion, files: result.manifest.files.length,
     schemaAndDataSingleSnapshot: true, authGenerationAndPassword: "PASS", rlsAndAcl: "PASS", foreignKeys: "PASS",
     financialRpcRoundTrip: "PASS", principalVnd: after.principalOutstandingVnd,

@@ -73,21 +73,12 @@ try {
     end loop; end $$;`);
   if (sql("select count(*) from public.transactions where amount_vnd<=0;") !== "0") throw new Error("Non-positive transaction invariant");
   if (sql("select count(*) from public.profiles where password_reset_generation<0;") !== "0") throw new Error("Reset generation invariant");
-  const ready = "select user_id from public.profiles where is_active and not must_change_password order by (role='OWNER') desc limit 1";
-  if (sql(`select exists(${ready});`) !== "t") throw new Error("No ready profile for RLS smoke");
-  const claim = `select set_config('request.jwt.claim.sub',(${ready})::text,false);`;
-  // Consume private query results in memory; print only aggregate pass/fail evidence.
-  const calculated = sql(`${claim} select coalesce(bool_and((public.calculate_loan(id,(now() at time zone 'Asia/Ho_Chi_Minh')::date)->>'principalOutstandingVnd')::numeric>=0),true) from public.loans;`);
-  if (calculated.split("\n").at(-1) !== "t") throw new Error("Financial calculation invariant");
-  const total = sql("select count(*) from public.loans;");
-  const visible = sql(`${claim} set role authenticated; select count(*) from public.loans;`).split("\n").at(-1);
-  if (visible !== total) throw new Error("Restored authenticated RLS mismatch");
-  const blocked = sql(`begin; ${claim} update public.profiles set must_change_password=true where user_id=auth.uid(); set local role authenticated; select count(*) from public.loans; rollback;`).split("\n").at(-1);
-  if (blocked !== "0") throw new Error("Reset gate RLS invariant");
+  const checks = await readFile(new URL("./lib/restore-portfolio.sql", import.meta.url), "utf8");
+  const portfolio = JSON.parse(sql(checks));
   if (sql("select count(*) from information_schema.role_table_grants where table_schema='public' and grantee in ('anon','authenticated') and privilege_type in ('TRUNCATE','TRIGGER','REFERENCES','MAINTAIN');") !== "0") throw new Error("Restored dangerous ACL");
   console.log(JSON.stringify({ checkpoint: mirror ? "C136" : "C128", source: mirror ? "mirror-download" : "primary", backupId, migrationVersion: manifest.migrationVersion,
     layout: manifest.dumpLayout, gcmAndMetadata: "PASS", rowCounts: "PASS", foreignKeys: "PASS", authProfileResetGate: "PASS",
-    rlsAndAcl: "PASS", calculationAllLoans: "PASS", transactionInvariant: "PASS", restoreMs, totalMs: Date.now() - started,
+    rlsAndAcl: "PASS", ...portfolio, transactionInvariant: "PASS", restoreMs, totalMs: Date.now() - started,
     networkIsolated: true, dataOnTmpfs: true, privateDataPrinted: false }));
 } finally {
   if (created) {

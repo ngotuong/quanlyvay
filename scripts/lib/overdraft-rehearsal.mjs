@@ -1,9 +1,9 @@
-// Synthetic C150 data. The caller only provides queries bound to disposable databases.
+// Synthetic C150 data plus the C165 transfer. The caller only provides queries bound to disposable databases.
 import assert from "node:assert/strict";
 
 const id = n => "15000000-0000-4000-8000-" + String(n).padStart(12, "0");
 const login = user => `set request.jwt.claim.sub='${user}'; set role authenticated;`;
-const tables = ["public.principal_wait_events","private.overdraft_entries","private.overdraft_statement_entries"];
+const tables = ["public.principal_wait_events","private.overdraft_entries","private.overdraft_statement_entries","private.od_transfers"];
 const journals = tables.map(t => t.split(".")[1]);
 const snapshot = `set role service_role; set request.jwt.claims='{"role":"service_role"}';
   select public.get_google_sync_snapshot();`;
@@ -53,12 +53,13 @@ export function seedOverdrafts(query, user, party, loan) {
       p_amount_vnd=>15000,p_bank_ref=>'C150-3');`);
   const saved = read(query,user,loan);
   assert.notEqual(saved.version, original.sourceVersion);
-  assert.deepEqual(saved.rows.map(r => r.length), [1,3,6]);
-  assert.equal(saved.audit.length,10);
+  assert.deepEqual(saved.rows.map(r => r.length), [1,5,7,1]);
+  assert.equal(saved.audit.length,14);
   const { dashboard, book, loan: paused } = saved.data;
   assert.equal(paused.principalWait.waiting,true);
   assert.equal(dashboard.activeLendingOutstandingVnd,"10000000");
-  assert.equal(dashboard.activeBorrowingOutstandingVnd,"3500000");
+  // 3,500,000 on the original facility plus one draw of 3,650,000, with no duplicate credit.
+  assert.equal(dashboard.activeBorrowingOutstandingVnd,"7150000");
   assert.equal(dashboard.activeBorrowingOutstandingVnd,book.outstandingVnd);
   assert.equal(dashboard.borrowingAccruedVnd,"31500");
   assert.equal(dashboard.interestPaidVnd,"15000");
@@ -75,8 +76,8 @@ export function verifyOverdrafts(query, user, loan, before, counts) {
       from pg_class where oid='${table}'::regclass;`),"t");
   }
   assert.equal(query(`select bool_and(has_function_privilege('authenticated',oid,'execute')
-    and not has_function_privilege('anon',oid,'execute')) and count(*)=7 from pg_proc
-    where pronamespace='public'::regnamespace and proname in ('change_principal_wait','overdraft_workspace',
+    and not has_function_privilege('anon',oid,'execute')) and count(*)=8 from pg_proc
+    where pronamespace='public'::regnamespace and proname in ('change_principal_wait','transfer_overdraft','overdraft_workspace',
     'post_overdraft_ui','record_overdraft','record_overdraft_statement','read_overdrafts','read_overdraft_statements');`),"t");
   const restored = read(query,user,loan);
   assert.deepEqual(restored,before);
